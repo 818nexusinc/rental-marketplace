@@ -10,6 +10,9 @@ const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
+  /** Salt for anonymous daily visitor hashes in share attribution. */
+  SHARE_VISITOR_SALT: z.string().min(16).optional(),
   STRIPE_CONNECT_MODE: mode,
   STRIPE_IDENTITY_MODE: mode,
   STRIPE_SECRET_KEY: z.string().optional(),

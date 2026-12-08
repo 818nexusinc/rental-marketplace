@@ -123,4 +123,4 @@ do $$ begin
 end $$;
 reset role;
 
-\echo 'ALL DATABASE INVARIANTS PASSED'
+\echo 'core invariants passed'

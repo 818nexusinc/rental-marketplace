@@ -8,3 +8,8 @@
 | 2026-12-08 | Double-booking prevention in Postgres (exclusion constraint + locked pool function) | Concurrency safety cannot depend on app code |
 | 2026-12-08 | Individual vendors get an `individual` organization with no legal name | Never label an individual as a registered business (spec §14) |
 | 2026-12-08 | Default verification thresholds: rentals over $500 and purchases over $2,000 need ID | Placeholder defaults, configurable; founder to confirm |
+| 2026-12-08 | Pilot market: New Brunswick province-wide; NB is the only open region | Founder decision |
+| 2026-12-08 | English and French at launch | NB is officially bilingual; about a third of residents are francophone |
+| 2026-12-08 | 20 founder-ranked pilot categories, rent and sell; Baby & Kids listings reviewed before publishing | Founder list; child product safety and recall rules |
+| 2026-12-08 | Vendor social sharing is an MVP feature: public listing and storefront links, share buttons, previews, per-platform attribution | Founder priority |
+| 2026-12-08 | Auto-posting to vendors' social accounts deferred | Needs Meta/TikTok/X app review and OAuth per platform |

@@ -7,3 +7,7 @@
 - French translations are not written yet; Quebec launch waits for them.
 - `app.reserve_pool` checks peak usage at reservation start points; it serializes on the pool row, which is fine for pilot volumes but should be load-tested before scale.
 - The local database tests stub Supabase's `auth` schema; RLS is also to be verified on a real Supabase project.
+- Listing pages stream under Partial Prerendering, so a missing or unpublished listing shows the not-found page (with noindex) but returns HTTP 200 rather than 404.
+- Instagram and TikTok have no web share intent: vendors copy the caption and link, and can download the share image to post.
+- Share attribution is skipped (logged) until `SUPABASE_SERVICE_ROLE_KEY` and `SHARE_VISITOR_SALT` are set.
+

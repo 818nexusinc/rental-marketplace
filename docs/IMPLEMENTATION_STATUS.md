@@ -16,6 +16,17 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [ ] Auth flows (sign-up, sign-in, phone OTP) and session proxy (Phase 1)
 - [ ] Demo seed data (Phase 1, once flows exist to show it)
 
+## Phase 1 slice: New Brunswick pilot and vendor sharing (in review)
+
+- [x] `0005`: NB open as the first market (others closed), 20 pilot categories in English and French with risk tiers; Baby & Kids listings held for manual review by a trigger
+- [x] Storefront handles, 8-character listing share codes, `public_listings` / `public_storefronts` read models exposing only public fields (city and province, never street addresses)
+- [x] Public listing page `/l/[code]` and storefront `/v/[handle]`, English/French by browser or `?lang=fr`, with Open Graph and X previews and generated 1200x630 share images
+- [x] Share panel: phone share sheet, Facebook, WhatsApp, X, LinkedIn, Pinterest, email, SMS, copy-for-Instagram/TikTok, copy link, download share image
+- [x] Attribution: tagged links per platform, share clicks via `/api/share-events`, visits recorded once per anonymous visitor per day (salted daily hash, no IPs), crawler previews ignored; `vendor_share_stats` view for the vendor dashboard
+- [x] Verified end to end on local Postgres + PostgREST: published listing renders with price and preview tags, drafts and review-held listings 404, French storefront, PNG preview image
+- [ ] Vendor dashboard card showing share stats (needs vendor sign-in, Phase 1 auth)
+- [ ] Visit and share recording verified against the real Supabase project (needs service role key in Vercel env)
+
 ## Integrations
 
 | Provider | Status |
