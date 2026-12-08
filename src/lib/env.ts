@@ -37,3 +37,16 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
   if (source === process.env) cached = parsed.data;
   return parsed.data;
 }
+
+/**
+ * The site's public base URL for share links, email links and previews.
+ * Vercel previews use their own branch URL, so links shared from a preview open that preview.
+ * Production uses NEXT_PUBLIC_SITE_URL, else Vercel's production domain.
+ */
+export function siteUrl(source: Record<string, string | undefined> = process.env): string {
+  const https = (host?: string) => (host ? `https://${host}` : undefined);
+  const url = source.VERCEL_ENV === "preview"
+    ? https(source.VERCEL_BRANCH_URL) ?? https(source.VERCEL_URL)
+    : source.NEXT_PUBLIC_SITE_URL ?? https(source.VERCEL_PROJECT_PRODUCTION_URL);
+  return (url ?? "http://localhost:3000").replace(/\/$/, "");
+}

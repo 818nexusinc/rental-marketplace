@@ -22,7 +22,7 @@ in order, from the project files) and run it once on the empty project.
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://ikxibyjwdnhbkvpubabe.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | the secret key (Supabase > Project Settings > API Keys). Mark as sensitive. |
-| `NEXT_PUBLIC_SITE_URL` | the site's public URL |
+| `NEXT_PUBLIC_SITE_URL` | only once the site has its own domain (e.g. `https://example.ca`). Leave it unset before that: production uses Vercel's production domain and previews use their own URL automatically. |
 | `SHARE_VISITOR_SALT` | any random string of 16+ characters |
 
 ## Storage buckets

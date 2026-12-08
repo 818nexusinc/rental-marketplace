@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata = { title: "Become a vendor" };
 
 async function Gate() {
   await requireUser("/sell/onboarding");
-  return <OnboardingForm siteUrl={serverEnv().NEXT_PUBLIC_SITE_URL} />;
+  return <OnboardingForm siteUrl={siteUrl()} />;
 }
 
 export default function OnboardingPage() {

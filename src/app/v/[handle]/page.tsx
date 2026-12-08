@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels, formatCad, pickLocale } from "@/modules/sharing/format";
 import { getPublicStorefront } from "@/modules/sharing/queries";
@@ -38,7 +38,6 @@ async function StorefrontView({ params, searchParams }: Props) {
   const sp = await searchParams;
   const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
   const fr = locale === "fr-CA";
-  const env = serverEnv();
   const badges = badgeLabels(store.badges, locale);
 
   return (
@@ -62,7 +61,7 @@ async function StorefrontView({ params, searchParams }: Props) {
       {store.bio ? <p className="max-w-3xl whitespace-pre-line text-zinc-700">{store.bio}</p> : null}
 
       <SharePanel
-        baseUrl={env.NEXT_PUBLIC_SITE_URL}
+        baseUrl={siteUrl()}
         target={{ kind: "storefront", handle: store.handle }}
         text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
         imagePath={`/v/${store.handle}/opengraph-image`}

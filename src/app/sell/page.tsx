@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { requireUser } from "@/lib/auth";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { getShareStats, listMyOrganizations } from "@/modules/vendors/service";
 
 export const metadata = { title: "Your store" };
@@ -22,8 +22,8 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
   const { store: storeId, welcome } = await searchParams;
   const org = orgs.find((o) => o.id === storeId) ?? orgs[0];
   const stats = await getShareStats(org.id);
-  const siteUrl = serverEnv().NEXT_PUBLIC_SITE_URL;
-  const storeUrl = org.handle ? `${siteUrl.replace(/\/$/, "")}/v/${org.handle}` : null;
+  const baseUrl = siteUrl();
+  const storeUrl = org.handle ? `${baseUrl.replace(/\/$/, "")}/v/${org.handle}` : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -45,7 +45,7 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
 
       {org.handle ? (
         <div className="rounded-xl border border-zinc-200 p-5">
-          <SharePanel baseUrl={siteUrl} target={{ kind: "storefront", handle: org.handle }} text={`Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={user.locale} />
+          <SharePanel baseUrl={baseUrl} target={{ kind: "storefront", handle: org.handle }} text={`Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={user.locale} />
         </div>
       ) : null}
 

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels, formatCad, pickLocale, type Locale } from "@/modules/sharing/format";
 import { defaultShareText } from "@/modules/sharing/links";
@@ -49,7 +49,6 @@ async function ListingView({ params, searchParams }: Props) {
   const fr = locale === "fr-CA";
   const canRent = listing.daily_rate_cents != null;
   const canBuy = listing.sale_price_cents != null;
-  const env = serverEnv();
   const badges = badgeLabels(listing.vendor_badges, locale);
 
   return (
@@ -97,7 +96,7 @@ async function ListingView({ params, searchParams }: Props) {
         </p>
 
         <SharePanel
-          baseUrl={env.NEXT_PUBLIC_SITE_URL}
+          baseUrl={siteUrl()}
           target={{ kind: "listing", shareCode: listing.share_code }}
           text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy })}
           imagePath={`/l/${listing.share_code}/opengraph-image`}

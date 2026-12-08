@@ -1,3 +1,8 @@
+-- Supabase installs extensions such as pgcrypto into an "extensions" schema, not public;
+-- do the same so functions that rely on public-only search paths fail here too.
+create schema if not exists extensions;
+create extension if not exists pgcrypto schema extensions;
+
 -- Minimal stand-in for Supabase's auth schema so migrations can be tested on plain Postgres.
 -- Never applied to a Supabase project (Supabase provides the real auth schema).
 create schema if not exists auth;
@@ -35,3 +40,5 @@ create table if not exists storage.objects (
   unique (bucket_id, name)
 );
 alter table storage.objects enable row level security;
+-- As on Supabase, API roles can use extension functions.
+grant usage on schema extensions to anon, authenticated, service_role;

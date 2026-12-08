@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { requireUser } from "@/lib/auth";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { centsToDollars } from "@/modules/listings/schema";
 import { getMyListing, listCategories } from "@/modules/listings/service";
@@ -36,7 +36,7 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
   const rent = listing.offers.find((o) => o.offer_type === "rent");
   const sale = listing.offers.find((o) => o.offer_type === "sale");
   const status = STATUS_LABEL[listing.status];
-  const siteUrl = serverEnv().NEXT_PUBLIC_SITE_URL;
+  const baseUrl = siteUrl();
   const isLive = listing.status === "published";
   const locked = listing.status === "rejected" || listing.status === "archived";
 
@@ -73,7 +73,7 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
       {isLive ? (
         <section id="share" className="rounded-xl border border-zinc-200 p-5">
           <SharePanel
-            baseUrl={siteUrl}
+            baseUrl={baseUrl}
             target={{ kind: "listing", shareCode: listing.share_code }}
             text={defaultShareText(user.locale, {
               title: listing.title, vendorName: store.display_name,
