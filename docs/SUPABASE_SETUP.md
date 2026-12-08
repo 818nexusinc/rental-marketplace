@@ -13,7 +13,7 @@ npx supabase db push
 ```
 
 Option B, Dashboard: open SQL Editor, paste the combined `supabase-setup.sql` (all migrations
-0001-0005 in order, from the project files) and run it once on the empty project.
+in order, from the project files) and run it once on the empty project.
 
 ## Environment variables (Vercel > Project > Settings > Environment Variables)
 
@@ -27,5 +27,6 @@ Option B, Dashboard: open SQL Editor, paste the combined `supabase-setup.sql` (a
 
 ## Storage buckets
 
-Create two public buckets for images: `listing-photos` and `vendor-logos`. Private buckets for
-inspection photos and insurance certificates come with those features.
+Migration `0007` creates the two public image buckets, `listing-photos` and `vendor-logos`,
+with their upload rules (if you already created them by hand, it updates them). Private buckets
+for inspection photos and insurance certificates come with those features.

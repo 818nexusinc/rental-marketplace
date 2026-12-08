@@ -73,7 +73,7 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
       <section aria-labelledby="next" className="rounded-xl border border-zinc-200 p-5">
         <h2 id="next" className="font-semibold text-zinc-900">Next steps</h2>
         <ul className="mt-2 list-disc pl-5 text-sm text-zinc-700">
-          <li>Add your first item: listing creation is coming next.</li>
+          <li><Link href={`/sell/listings?store=${org.id}`} className="text-emerald-800 underline">Add and manage your items</Link>. Each one gets its own link to share.</li>
           <li>{org.payouts_enabled ? "Payouts are set up." : "Payouts: set up before your first paid order (coming with checkout)."}</li>
         </ul>
       </section>

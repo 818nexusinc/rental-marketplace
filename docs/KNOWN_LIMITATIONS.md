@@ -11,3 +11,6 @@
 - Instagram and TikTok have no web share intent: vendors copy the caption and link, and can download the share image to post.
 - Share attribution is skipped (logged) until `SUPABASE_SERVICE_ROLE_KEY` and `SHARE_VISITOR_SALT` are set.
 
+- Photos uploaded to a listing form that is then abandoned stay in storage (harmless, not shown anywhere); a cleanup job can remove files no listing references.
+- The vendor screens (`/sell`) are English only for now; public listing and storefront pages are bilingual.
+- A listing's stock sits at the store's first pickup location; multiple locations per store come later.

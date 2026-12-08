@@ -69,3 +69,18 @@ export async function getShareStats(organizationId: string): Promise<ShareStatRo
   }
   return [...byChannel.values()].sort((a, b) => b.visits - a.visits);
 }
+
+/**
+ * The store a /sell page works on: the one named by ?store=, else the user's first.
+ * Returns null when the user has no store yet (send them to onboarding).
+ */
+export async function getActiveStore(userId: string, storeId?: string | null): Promise<{ store: MyOrganization; stores: MyOrganization[] } | null> {
+  const stores = await listMyOrganizations(userId);
+  if (stores.length === 0) return null;
+  return { store: stores.find((o) => o.id === storeId) ?? stores[0], stores };
+}
+
+/** Roles that may create and edit listings (matches save_listing in the database). */
+export function canManageListings(role: string): boolean {
+  return role === "owner" || role === "manager";
+}

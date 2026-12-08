@@ -1,0 +1,128 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { SharePanel } from "@/components/share-panel";
+import { requireUser } from "@/lib/auth";
+import { serverEnv } from "@/lib/env";
+import { publicStorageUrl } from "@/lib/supabase/public";
+import { centsToDollars } from "@/modules/listings/schema";
+import { getMyListing, listCategories } from "@/modules/listings/service";
+import { defaultShareText } from "@/modules/sharing/links";
+import { canManageListings, getActiveStore } from "@/modules/vendors/service";
+import { listingStatusAction } from "../actions";
+import { ListingForm } from "../listing-form";
+import { SAVED_MESSAGE, STATUS_LABEL } from "../status";
+
+export const metadata = { title: "Edit listing" };
+
+type Params = Promise<{ id: string }>;
+type SP = Promise<{ store?: string; saved?: string }>;
+
+const smallButton = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 hover:bg-zinc-50";
+
+async function EditListing({ params, searchParams }: { params: Params; searchParams: SP }) {
+  const { id } = await params;
+  const user = await requireUser(`/sell/listings/${id}`);
+  const { store: storeId, saved } = await searchParams;
+  const active = await getActiveStore(user.id, storeId);
+  if (!active) redirect("/sell/onboarding");
+  const { store } = active;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const listing = await getMyListing(store.id, id);
+  if (!listing) notFound();
+  const categories = await listCategories();
+  const canEdit = canManageListings(store.role);
+
+  const rent = listing.offers.find((o) => o.offer_type === "rent");
+  const sale = listing.offers.find((o) => o.offer_type === "sale");
+  const status = STATUS_LABEL[listing.status];
+  const siteUrl = serverEnv().NEXT_PUBLIC_SITE_URL;
+  const isLive = listing.status === "published";
+  const locked = listing.status === "rejected" || listing.status === "archived";
+
+  const statusButton = (action: "pause" | "resume" | "archive", label: string) => (
+    <form action={listingStatusAction}>
+      <input type="hidden" name="organizationId" value={store.id} />
+      <input type="hidden" name="productId" value={listing.id} />
+      <button type="submit" name="action" value={action} className={smallButton}>{label}</button>
+    </form>
+  );
+
+  return (
+    <>
+      <header className="flex flex-col gap-2">
+        <p className="text-sm text-zinc-500"><Link href={`/sell/listings?store=${store.id}`} className="underline">Your listings</Link></p>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{listing.title}</h1>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.label}</span>
+        </div>
+        {canEdit && !locked ? (
+          <div className="flex flex-wrap gap-2">
+            {isLive ? <a href={`/l/${listing.share_code}`} className={smallButton}>View public page</a> : null}
+            {isLive || listing.status === "pending_review" ? statusButton("pause", "Pause") : null}
+            {listing.status === "paused" ? statusButton("resume", "Resume") : null}
+            {statusButton("archive", "Archive")}
+          </div>
+        ) : null}
+      </header>
+
+      {saved && SAVED_MESSAGE[saved] ? (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{SAVED_MESSAGE[saved]}</p>
+      ) : null}
+
+      {isLive ? (
+        <section id="share" className="rounded-xl border border-zinc-200 p-5">
+          <SharePanel
+            baseUrl={siteUrl}
+            target={{ kind: "listing", shareCode: listing.share_code }}
+            text={defaultShareText(user.locale, {
+              title: listing.title, vendorName: store.display_name,
+              canRent: Boolean(rent?.is_active), canBuy: Boolean(sale?.is_active),
+            })}
+            imagePath={`/l/${listing.share_code}/opengraph-image`}
+            locale={user.locale}
+          />
+        </section>
+      ) : null}
+
+      {canEdit && !locked ? (
+        <ListingForm
+          organizationId={store.id}
+          categories={categories}
+          photos={listing.photo_paths.map((path) => ({ path, url: publicStorageUrl(path) }))}
+          defaults={{
+            productId: listing.id,
+            category: listing.category?.slug,
+            title: listing.title,
+            description: listing.description,
+            condition: listing.condition,
+            brand: listing.brand ?? "",
+            model: listing.model ?? "",
+            rents: Boolean(rent?.is_active),
+            dailyRate: centsToDollars(rent?.daily_rate_cents),
+            weeklyRate: centsToDollars(rent?.weekly_rate_cents),
+            deposit: rent?.deposit_cents ? centsToDollars(rent.deposit_cents) : "",
+            minDays: rent ? String(rent.min_rental_days) : "1",
+            bookingMode: rent?.booking_mode ?? "instant",
+            sells: Boolean(sale?.is_active),
+            salePrice: centsToDollars(sale?.sale_price_cents),
+            quantity: String(listing.pools[0]?.quantity_on_hand ?? 1),
+            isLive: listing.status === "published" || listing.status === "pending_review",
+          }}
+        />
+      ) : (
+        <p className="text-zinc-600">{locked ? "This listing can no longer be changed." : "Only the store's owner or a manager can edit listings."}</p>
+      )}
+    </>
+  );
+}
+
+export default function EditListingPage(props: { params: Params; searchParams: SP }) {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
+      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+        <EditListing params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </main>
+  );
+}

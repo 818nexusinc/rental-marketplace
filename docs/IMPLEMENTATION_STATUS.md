@@ -36,13 +36,22 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell`: storefront link, share panel, visits and shares per platform, next steps
 - [x] Signed-out smoke test: forms render, `/account`, `/sell`, `/sell/onboarding` redirect to sign-in with a return path
 - [ ] Signed-in flows tested against the real Supabase project (this environment cannot reach supabase.co)
-- [ ] Phone verification (Twilio Verify), address geocoding (Google), listing creation
+- [ ] Phone verification (Twilio Verify), address geocoding (Google)
+
+## Phase 1 slice: listing creation (in review)
+
+- [x] `0007`: public `listing-photos` and `vendor-logos` buckets; storage RLS so members upload only into their store's folder; `save_listing` saves a listing, its rent and sale offers and its stock in one transaction (runs as the caller, so RLS and the review trigger apply); `set_listing_status` for pause, resume and archive
+- [x] Database publish rules for every writer: at least one photo, an active offer and an active store; photos must sit in the store's own folder; at most 10
+- [x] Stock kept as one pool per listing with every change journaled; stock can't be cut below units already booked
+- [x] Fixed: signed-in users lacked `USAGE` on the `app` schema that RLS policies call (tests had granted it by hand); the offer price-history trigger now runs as owner so vendors can change prices
+- [x] `/sell/listings` (list with status), `/sell/listings/new` and `/sell/listings/[id]`: photos resized in the browser and uploaded one at a time with a type check, cover photo and order, category with examples and review notice, rent (day, week, deposit, minimum days, instant or on-request) and/or sell, quantity, draft or publish, pause/resume/archive, share panel once live; public listing and storefront pages refresh on save
+- [ ] Signed-in listing flow tested against the real Supabase project
 
 ## Integrations
 
 | Provider | Status |
 | --- | --- |
-| Supabase | Code ready; project not yet created |
+| Supabase | Project created; migrations 0001-0006 applied by Dolly, 0007 pending |
 | Stripe Connect / Identity / Tax | Interfaces only; disabled |
 | Google Maps | Disabled |
 | Anthropic | Disabled |
