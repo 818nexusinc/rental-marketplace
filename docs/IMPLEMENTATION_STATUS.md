@@ -27,6 +27,17 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [ ] Vendor dashboard card showing share stats (needs vendor sign-in, Phase 1 auth)
 - [ ] Visit and share recording verified against the real Supabase project (needs service role key in Vercel env)
 
+## Phase 1 slice: sign-up and vendor onboarding (in review)
+
+- [x] `0006`: `create_vendor_organization` RPC (organization, owner, pickup address, fulfilment location and audit in one transaction; NB only; handle uniqueness; max 3 stores), vendors blocked from changing status, payouts, Stripe link or organization kind, email confirmation recorded as a verification record, terms version and language saved at sign-up
+- [x] Supabase Auth: sign-up with name, language and draft-terms acceptance; sign-in; sign-out; email-link callback; session refresh in `src/proxy.ts`; open-redirect-safe `next` handling
+- [x] `/account`: Trust Passport level and badges, stores, become-a-vendor entry
+- [x] `/sell/onboarding`: individual / sole proprietor / incorporated, store name and link, rent and/or sell, NB pickup address, optional local delivery radius
+- [x] `/sell`: storefront link, share panel, visits and shares per platform, next steps
+- [x] Signed-out smoke test: forms render, `/account`, `/sell`, `/sell/onboarding` redirect to sign-in with a return path
+- [ ] Signed-in flows tested against the real Supabase project (this environment cannot reach supabase.co)
+- [ ] Phone verification (Twilio Verify), address geocoding (Google), listing creation
+
 ## Integrations
 
 | Provider | Status |

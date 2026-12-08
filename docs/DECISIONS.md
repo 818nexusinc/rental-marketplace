@@ -13,3 +13,6 @@
 | 2026-12-08 | 20 founder-ranked pilot categories, rent and sell; Baby & Kids listings reviewed before publishing | Founder list; child product safety and recall rules |
 | 2026-12-08 | Vendor social sharing is an MVP feature: public listing and storefront links, share buttons, previews, per-platform attribution | Founder priority |
 | 2026-12-08 | Auto-posting to vendors' social accounts deferred | Needs Meta/TikTok/X app review and OAuth per platform |
+| 2026-12-08 | Storefronts go live (status `active`) when onboarding completes; checkout waits for `payouts_enabled`, which only the Stripe webhook sets | Lets vendors start sharing immediately without letting unpaid-out stores take money |
+| 2026-12-08 | Sign-up records acceptance of draft terms (`draft-2026-12`) | Pilot needs consent now; final terms await legal review and will be re-accepted |
+
