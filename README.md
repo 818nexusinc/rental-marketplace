@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rental Marketplace (working name)
 
-## Getting Started
+A verified rent-or-buy marketplace for Canada: vendors list items for rent, sale or both, customers
+book or buy with verification that scales with risk, and protection is shown honestly per order.
+The full long-term spec is in `docs/reference/master-spec-v4.md`; the phased plan is in
+`docs/IMPLEMENTATION_PLAN.md`.
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router, TypeScript, Tailwind) · Supabase (Postgres + PostGIS, Auth, Storage, RLS) ·
+Stripe Connect / Identity / Tax (MVP) · Google Maps Platform · Vercel AI SDK with Claude · Vercel hosting.
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in Supabase keys; leave providers disabled
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Apply migrations with the Supabase CLI (`supabase db push`) or the SQL editor, in filename order.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint && npm run typecheck && npm test
+DATABASE_URL=postgresql://postgres@127.0.0.1:5432/rm_test npm run test:db   # needs Postgres with PostGIS; drops and recreates rm_test
+npm run build
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`test:db` applies every migration to a throwaway database and checks the invariants: no double
+bookings, pooled stock limits, balanced ledger, append-only audit, protection labels, trust badges and
+tenant isolation under row-level security.
