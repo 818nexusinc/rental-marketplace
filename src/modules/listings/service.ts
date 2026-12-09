@@ -12,6 +12,7 @@ export interface CategoryOption {
   name_en: string;
   name_fr: string;
   examples_en: string | null;
+  examples_fr: string | null;
   allowed_offer_types: ("rent" | "sale")[];
   listing_review_required: boolean;
   deposit_required: boolean;
@@ -24,7 +25,7 @@ export async function listCategories(): Promise<CategoryOption[]> {
   cacheLife("hours");
   const { data, error } = await createSupabasePublicClient()
     .from("categories")
-    .select("slug, name_en, name_fr, examples_en, allowed_offer_types, listing_review_required, deposit_required")
+    .select("slug, name_en, name_fr, examples_en, examples_fr, allowed_offer_types, listing_review_required, deposit_required")
     .not("pilot_rank", "is", null)
     .order("pilot_rank");
   if (error) throw new Error(`could not load categories: ${error.message}`);
@@ -44,7 +45,7 @@ export interface MyListing {
   share_code: string;
   photo_paths: string[];
   updated_at: string;
-  category: { slug: string; name_en: string } | null;
+  category: { slug: string; name_en: string; name_fr: string } | null;
   offers: {
     offer_type: "rent" | "sale";
     is_active: boolean;
@@ -59,7 +60,7 @@ export interface MyListing {
 }
 
 const LISTING_COLUMNS = `id, title, description, condition, brand, model, status, share_code, photo_paths, updated_at,
-  category:categories(slug, name_en),
+  category:categories(slug, name_en, name_fr),
   offers:product_offers(offer_type, is_active, daily_rate_cents, weekly_rate_cents, deposit_cents, min_rental_days, booking_mode, sale_price_cents),
   pools:inventory_pools(quantity_on_hand)`;
 

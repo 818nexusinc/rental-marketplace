@@ -47,3 +47,7 @@ Staff can refund after payout. The store gives back its share of the refund (amo
 
 One switch for everyone. Signed-out choice lives in a cookie; signed-in choice also goes on the profile so emails follow it. A `?lang=` link still wins so shared links open in the sharer's language. French wording is Claude's and should be reviewed by a native speaker before launch.
 
+
+## 2026-12-09: Store pages follow the account's language (Claude default)
+
+The vendor area (`/sell`) uses the signed-in person's saved language, the same one the header switch sets. Store teams that mix languages each see their own. French wording is Claude's and should be reviewed by a native speaker before launch.

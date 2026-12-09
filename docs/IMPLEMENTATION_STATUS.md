@@ -291,5 +291,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Header language switch ("Français" / "English") on every page: remembered in a cookie for a year and, when signed in, saved on the account (`0037`: `set_preferred_locale`). Sign-in and sign-up set the cookie from the account's language
 - [x] Page language order: `?lang=` link, then the switch, then the account's saved language, then the browser
 - [x] French text: header, home page, sign-in, sign-up (incl. form errors), account page, phone check (incl. error messages). Browse, listing, storefront, orders, verify, address and privacy pages were already bilingual
-- Not yet: French for the vendor area (`/sell`), the `<html lang>` attribute (still en-CA), professional review of the French wording. Staff pages (`/admin`) stay English
+- Not yet: the `<html lang>` attribute (still en-CA), professional review of the French wording. Staff pages (`/admin`) stay English
+
+## Phase 1 slice: French for the vendor area
+
+- [x] Every `/sell` page follows the account's language: store dashboard, store set-up, listings (list, add, edit, photos, listing assistant), orders (requests, rentals, sales and giveaways, condition photos, cancel, return), messages, reviews, payouts, delivery, insurance certificates
+- [x] Messages produced in English by shared validation and services are translated through one dictionary (`src/lib/i18n.ts`); anything missing from it stays in English rather than showing nothing
+- [x] Customer summary on store order cards (Trust Passport) and insurance coverage types have French wording
+- Not yet: loading placeholders and browser tab titles in `/sell` stay English; zod's built-in messages (rare: values out of range) stay English; native-speaker review
 

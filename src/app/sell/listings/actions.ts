@@ -10,6 +10,7 @@ import { listingSchema } from "@/modules/listings/schema";
 import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 import { draftListing, type DraftResult } from "@/modules/listings/assistant";
+import { frFieldErrors, frMessage } from "@/lib/i18n";
 
 async function managedStore(userId: string, organizationId: string) {
   const stores = await listMyOrganizations(userId);
@@ -31,14 +32,15 @@ export async function uploadPhoto(form: FormData): Promise<PhotoUploadResult> {
   const user = await requireUser("/sell/listings");
   const organizationId = String(form.get("organizationId") ?? "");
   const file = form.get("photo");
-  if (!(file instanceof Blob) || file.size === 0) return { ok: false, error: "Choose a photo." };
-  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "That photo is too large. Try a smaller one." };
-  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: "Only the store's owner or a manager can add photos." };
+  const m = (msg: string) => frMessage(msg, user.locale);
+  if (!(file instanceof Blob) || file.size === 0) return { ok: false, error: m("Choose a photo.") };
+  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: m("That photo is too large. Try a smaller one.") };
+  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: m("Only the store's owner or a manager can add photos.") };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffPhotoType(bytes);
-  if (!type) return { ok: false, error: "Use a JPEG, PNG or WebP photo." };
+  if (!type) return { ok: false, error: m("Use a JPEG, PNG or WebP photo.") };
   const result = await uploadListingPhoto(organizationId, bytes, type);
-  if (!result.ok) return { ok: false, error: result.message };
+  if (!result.ok) return { ok: false, error: m(result.message) };
   return { ok: true, path: result.path, url: publicStorageUrl(result.path) };
 }
 
@@ -64,15 +66,16 @@ export async function saveListingAction(_prev: ListingFormState, form: FormData)
     gives: raw.gives === "on",
     minDays: raw.minDays || undefined,
   });
-  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, ...back };
+  if (!parsed.success) return { fieldErrors: frFieldErrors(z.flattenError(parsed.error).fieldErrors, user.locale), ...back };
 
   const store = await managedStore(user.id, parsed.data.organizationId);
-  if (!store) return { error: "Only the store's owner or a manager can edit listings.", ...back };
+  if (!store) return { error: frMessage("Only the store's owner or a manager can edit listings.", user.locale), ...back };
 
   const before = parsed.data.productId ? await getMyListing(store.id, parsed.data.productId) : null;
   const result = await saveListing(parsed.data);
   if (!result.ok) {
-    return result.field ? { fieldErrors: { [result.field]: [result.message] }, ...back } : { error: result.message, ...back };
+    const message = frMessage(result.message, user.locale);
+    return result.field ? { fieldErrors: { [result.field]: [message] }, ...back } : { error: message, ...back };
   }
 
   if (before) await removeListingPhotos(before.photo_paths.filter((p) => !parsed.data.photoPaths.includes(p)));
@@ -101,6 +104,7 @@ export async function listingStatusAction(form: FormData): Promise<void> {
 /** AI draft from the photos already uploaded and the vendor's notes. Nothing is saved. */
 export async function draftListingAction(organizationId: string, photoPaths: string[], notes: string): Promise<DraftResult> {
   const user = await requireUser("/sell/listings");
-  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: "Only the store's owner or a manager can use the assistant." };
-  return draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
+  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: frMessage("Only the store's owner or a manager can use the assistant.", user.locale) };
+  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
+  return r.ok ? r : { ok: false, error: frMessage(r.error, user.locale) };
 }

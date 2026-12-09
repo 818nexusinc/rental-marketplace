@@ -7,6 +7,7 @@ import { completeSalePickup } from "@/modules/booking/sales";
 import { vendorCancelBooking } from "@/modules/booking/cancellations";
 import { addInspectionPhoto } from "@/modules/booking/inspections";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
+import { frMessage } from "@/lib/i18n";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -72,6 +73,8 @@ export async function uploadInspectionPhoto(form: FormData): Promise<{ ok: true;
   const bookingId = String(form.get("bookingId") ?? "");
   const stage = form.get("stage") === "return" ? "return" : "customer_receipt";
   const file = form.get("photo");
-  if (!UUID.test(bookingId) || !(file instanceof Blob)) return { ok: false, error: "Choose a photo." };
-  return addInspectionPhoto(user.id, bookingId, stage, new Uint8Array(await file.arrayBuffer()));
+  const locale = user.locale;
+  if (!UUID.test(bookingId) || !(file instanceof Blob)) return { ok: false, error: frMessage("Choose a photo.", locale) };
+  const r = await addInspectionPhoto(user.id, bookingId, stage, new Uint8Array(await file.arrayBuffer()));
+  return r.ok ? r : { ok: false, error: frMessage(r.error, locale) };
 }

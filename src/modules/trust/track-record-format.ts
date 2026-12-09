@@ -18,21 +18,28 @@ export function storeTrackLabel(completed: number, since: string, fr: boolean): 
   return `${c} · ${s}`;
 }
 
-const KIND: Record<string, string> = { email: "email", phone: "phone", address: "address", identity_document: "ID" };
+const KIND: Record<string, [string, string]> = {
+  email: ["email", "courriel"], phone: ["phone", "téléphone"], address: ["address", "adresse"], identity_document: ["ID", "pièce d'identité"],
+};
 
-/** One line for a store about a customer: checks, history, and anything to watch. English (store pages are English). */
-export function passportSummary(p: CustomerPassport): { checks: string; history: string; flags: string[] } {
-  const kindLabel = (k: string) => (k === "address" && p.address_source === "declared" ? "address on file" : KIND[k]);
+/** One line for a store about a customer: checks, history, and anything to watch. */
+export function passportSummary(p: CustomerPassport, fr = false): { checks: string; history: string; flags: string[] } {
+  const i = fr ? 1 : 0;
+  const s = (n: number) => (n === 1 ? "" : "s");
+  const kindLabel = (k: string) => (k === "address" && p.address_source === "declared" ? (fr ? "adresse déclarée" : "address on file") : KIND[k][i]);
   const live = p.verified_kinds.filter((k) => k in KIND).map(kindLabel);
   const test = p.test_kinds.filter((k) => k in KIND && !p.verified_kinds.includes(k)).map(kindLabel);
-  const checks = [live.length ? `Verified: ${live.join(", ")}` : "No live checks yet", test.length ? `test mode: ${test.join(", ")}` : null]
-    .filter(Boolean).join(" · ");
+  const checks = [
+    live.length ? `${fr ? "Vérifié :" : "Verified:"} ${live.join(", ")}` : fr ? "Aucune vérification réelle pour l'instant" : "No live checks yet",
+    test.length ? `${fr ? "mode test :" : "test mode:"} ${test.join(", ")}` : null,
+  ].filter(Boolean).join(" · ");
   const parts: string[] = [];
-  if (p.completed_rentals) parts.push(`${p.completed_rentals} rental${p.completed_rentals === 1 ? "" : "s"} returned`);
-  if (p.completed_purchases) parts.push(`${p.completed_purchases} purchase${p.completed_purchases === 1 ? "" : "s"} picked up`);
-  const history = `${parts.length ? parts.join(", ") : "First order"} · member since ${month(p.member_since, false)}`;
+  if (p.completed_rentals) parts.push(fr ? `${p.completed_rentals} location${s(p.completed_rentals)} retournée${s(p.completed_rentals)}` : `${p.completed_rentals} rental${s(p.completed_rentals)} returned`);
+  if (p.completed_purchases) parts.push(fr ? `${p.completed_purchases} achat${s(p.completed_purchases)} récupéré${s(p.completed_purchases)}` : `${p.completed_purchases} purchase${s(p.completed_purchases)} picked up`);
+  const first = fr ? "Première commande" : "First order";
+  const history = `${parts.length ? parts.join(", ") : first} · ${fr ? "membre depuis" : "member since"} ${month(p.member_since, fr)}`;
   const flags: string[] = [];
-  if (p.late_returns) flags.push(`${p.late_returns} late return${p.late_returns === 1 ? "" : "s"}`);
-  if (p.problem_returns) flags.push(`${p.problem_returns} return${p.problem_returns === 1 ? "" : "s"} with a reported problem`);
+  if (p.late_returns) flags.push(fr ? `${p.late_returns} retour${s(p.late_returns)} en retard` : `${p.late_returns} late return${s(p.late_returns)}`);
+  if (p.problem_returns) flags.push(fr ? `${p.problem_returns} retour${s(p.problem_returns)} avec un problème signalé` : `${p.problem_returns} return${s(p.problem_returns)} with a reported problem`);
   return { checks, history, flags };
 }

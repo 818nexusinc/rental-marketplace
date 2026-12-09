@@ -26,7 +26,9 @@ export async function preparePhoto(file: File): Promise<Blob> {
   return jpeg;
 }
 
-export function PhotoPicker(props: { organizationId: string; initial: Photo[]; error?: string[] }) {
+export function PhotoPicker(props: { organizationId: string; initial: Photo[]; error?: string[]; fr?: boolean }) {
+  const fr = Boolean(props.fr);
+  const t = (en: string, frText: string) => (fr ? frText : en);
   const [photos, setPhotos] = useState<Photo[]>(props.initial);
   const [busy, setBusy] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export function PhotoPicker(props: { organizationId: string; initial: Photo[]; e
     setMessage(null);
     const room = MAX_PHOTOS - photos.length;
     const chosen = [...files].slice(0, room);
-    if (files.length > room) setMessage(`You can add up to ${MAX_PHOTOS} photos.`);
+    if (files.length > room) setMessage(fr ? `Vous pouvez ajouter jusqu'à ${MAX_PHOTOS} photos.` : `You can add up to ${MAX_PHOTOS} photos.`);
     setBusy((n) => n + chosen.length);
     for (const file of chosen) {
       try {
@@ -48,7 +50,7 @@ export function PhotoPicker(props: { organizationId: string; initial: Photo[]; e
         if (result.ok) setPhotos((p) => [...p, { path: result.path, url: result.url }]);
         else setMessage(result.error);
       } catch {
-        setMessage(`We couldn't read ${file.name}. Try a JPEG or PNG photo.`);
+        setMessage(fr ? `Impossible de lire ${file.name}. Essayez une photo JPEG ou PNG.` : `We couldn't read ${file.name}. Try a JPEG or PNG photo.`);
       } finally {
         setBusy((n) => n - 1);
       }
@@ -70,7 +72,8 @@ export function PhotoPicker(props: { organizationId: string; initial: Photo[]; e
     <fieldset className="flex flex-col gap-3" aria-describedby="photos-hint">
       <legend className="mb-1 font-semibold text-zinc-900">Photos</legend>
       <p id="photos-hint" className="text-sm text-zinc-600">
-        The first photo is the cover people see when you share the link. Clear, bright photos get more clicks.
+        {t("The first photo is the cover people see when you share the link. Clear, bright photos get more clicks.",
+          "La première photo est la couverture que les gens voient quand vous partagez le lien. Les photos nettes et lumineuses attirent plus de clics.")}
       </p>
       {photos.map((p) => <input key={p.path} type="hidden" name="photoPaths" value={p.path} />)}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -79,11 +82,11 @@ export function PhotoPicker(props: { organizationId: string; initial: Photo[]; e
             {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL, already resized */}
             <img src={p.url} alt={`Photo ${i + 1}`} className="aspect-square w-full rounded-lg object-cover" />
             <div className="flex justify-between text-xs">
-              {i === 0 ? <span className="font-medium text-emerald-800">Cover</span> : (
-                <button type="button" onClick={() => move(i, 0)} className="text-zinc-700 underline">Make cover</button>
+              {i === 0 ? <span className="font-medium text-emerald-800">{t("Cover", "Couverture")}</span> : (
+                <button type="button" onClick={() => move(i, 0)} className="text-zinc-700 underline">{t("Make cover", "Mettre en couverture")}</button>
               )}
               <button type="button" onClick={() => setPhotos((all) => all.filter((x) => x.path !== p.path))} className="text-red-700 underline">
-                Remove
+                {t("Remove", "Retirer")}
               </button>
             </div>
           </li>
@@ -92,7 +95,7 @@ export function PhotoPicker(props: { organizationId: string; initial: Photo[]; e
           <li>
             <label className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-zinc-300 text-sm text-zinc-600 hover:border-emerald-600">
               <span aria-hidden="true" className="text-2xl">+</span>
-              <span>{busy ? `Uploading ${busy}…` : "Add photos"}</span>
+              <span>{busy ? (fr ? `Téléversement de ${busy}…` : `Uploading ${busy}…`) : t("Add photos", "Ajouter des photos")}</span>
               <input ref={input} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => add(e.target.files)} disabled={busy > 0} />
             </label>
           </li>

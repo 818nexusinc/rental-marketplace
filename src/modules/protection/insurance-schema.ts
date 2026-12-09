@@ -11,7 +11,13 @@ export const COVERAGE_TYPES = [
   ["other", "Other"],
 ] as const;
 export type CoverageType = (typeof COVERAGE_TYPES)[number][0];
-export const coverageLabel = (t: string) => COVERAGE_TYPES.find(([k]) => k === t)?.[1] ?? t;
+const COVERAGE_FR: Record<CoverageType, string> = {
+  commercial_liability: "Responsabilité civile générale", product_liability: "Responsabilité du fait des produits",
+  equipment: "Matériel / risques divers", rental_business: "Police d'entreprise de location", commercial_vehicle: "Véhicule commercial",
+  cargo: "Marchandises transportées", other: "Autre",
+};
+export const coverageLabel = (t: string, fr = false) =>
+  (fr ? COVERAGE_FR[t as CoverageType] : undefined) ?? COVERAGE_TYPES.find(([k]) => k === t)?.[1] ?? t;
 
 /** Largest certificate file accepted (server actions take 3 MB bodies). */
 export const MAX_CERTIFICATE_BYTES = 2_500_000;
