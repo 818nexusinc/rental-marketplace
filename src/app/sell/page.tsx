@@ -5,6 +5,7 @@ import { SharePanel } from "@/components/share-panel";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { getShareStats, listMyOrganizations } from "@/modules/vendors/service";
+import { locateStore } from "@/modules/geo/stores";
 
 export const metadata = { title: "Your store" };
 
@@ -21,7 +22,7 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
   if (orgs.length === 0) redirect("/sell/onboarding");
   const { store: storeId, welcome } = await searchParams;
   const org = orgs.find((o) => o.id === storeId) ?? orgs[0];
-  const stats = await getShareStats(org.id);
+  const [stats, located] = await Promise.all([getShareStats(org.id), locateStore(org.id)]);
   const baseUrl = siteUrl();
   const storeUrl = org.handle ? `${baseUrl.replace(/\/$/, "")}/v/${org.handle}` : null;
 
@@ -30,6 +31,13 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
       {welcome ? (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">
           Your store is live. Share your link below so your followers can find you.
+        </p>
+      ) : null}
+
+      {located === "check_address" || located === "not_found" ? (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          We couldn&apos;t match your pick-up address exactly on the map, so “near me” searches may place your store roughly.
+          Check the street and postal code; contact us if they&apos;re right.
         </p>
       ) : null}
 

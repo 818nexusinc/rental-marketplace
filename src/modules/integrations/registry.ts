@@ -9,6 +9,7 @@ export const ACTIVATION_DEPENDENCIES = {
   stripe_connect: "Stripe account with Connect enabled; test keys for sandbox, founder approval and live keys for production",
   stripe_identity: "Stripe Identity access for a Canada-based business (public beta) and production keys",
   freightcom: "Freightcom account, API key and written permission for the marketplace account model",
+  google_maps: "Google Cloud project with Geocoding API enabled (billing account; free up to 10,000 requests a month) and GOOGLE_MAPS_SERVER_KEY",
   insurance: "Signed agreement with a licensed Canadian insurer, broker or embedded provider; licensing confirmed",
 } as const;
 

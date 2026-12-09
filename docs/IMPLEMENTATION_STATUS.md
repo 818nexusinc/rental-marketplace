@@ -189,3 +189,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/admin/emails`: recent emails with status; setup in `docs/EMAIL_SETUP.md`
 - [ ] Reminders (pick-up tomorrow, return due, request about to expire, certificate ending): need a scheduler
 - [ ] Bounce and complaint handling (Resend webhook)
+
+## Phase 1 slice: addresses on the map and "near me" search (in review)
+
+- [x] `0025`: `set_address_location` (server-only), `listings_near` (public: share codes and distances rounded up to whole km, never coordinates), spatial index
+- [x] Google Geocoding (server key, off until set): store pick-up addresses are placed on the map at onboarding or on the next dashboard visit; street-level matches with the right postal code count as validated, others ask the store to check the address
+- [x] Browse: "Near" a postal code or town (geocoded, cached a week), "Use my location" (browser, rounded to ~1 km), radius 5 to 100 km, nearest first with approximate distance on each card
+- [ ] Address autocomplete while typing (Places Autocomplete; needs a browser key)
+- [ ] Delivery zones (distance check against the store's delivery radius at checkout)
+- [ ] Re-geocoding when a store edits its address (no address editing yet)
