@@ -83,6 +83,10 @@ function HomeContent({ locale }: { locale: Locale }) {
           <Link href={fr ? "/browse?lang=fr" : "/browse"} className="text-emerald-800 underline">
             {fr ? "Tout parcourir au Nouveau-Brunswick" : "Browse everything in New Brunswick"}
           </Link>
+          {" · "}
+          <Link href="/give" className="text-emerald-800 underline">
+            {fr ? "Donnez ce dont vous ne vous servez plus" : "Give away what you no longer use"}
+          </Link>
         </p>
       </header>
 

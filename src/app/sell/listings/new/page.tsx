@@ -10,11 +10,11 @@ import { translator } from "@/lib/i18n";
 
 export const metadata = { title: "Add an item · Ajouter un article" };
 
-type SP = Promise<{ store?: string }>;
+type SP = Promise<{ store?: string; give?: string }>;
 
 async function NewListing({ searchParams }: { searchParams: SP }) {
   const user = await requireUser("/sell/listings/new");
-  const { store: storeId } = await searchParams;
+  const { store: storeId, give } = await searchParams;
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
@@ -26,10 +26,10 @@ async function NewListing({ searchParams }: { searchParams: SP }) {
     <>
       <header className="flex flex-col gap-1">
         <p className="text-sm text-zinc-500"><Link href={`/sell/listings?store=${store.id}`} className="underline">{store.display_name}</Link></p>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{t("Add an item", "Ajouter un article")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{give === "1" ? t("What are you giving away?", "Que donnez-vous?") : t("Add an item", "Ajouter un article")}</h1>
       </header>
       <ListingForm organizationId={store.id} categories={categories} photos={[]}
-        defaults={{ rents: true, sells: false, isLive: false }} assistant={assistantEnabled()} fr={user.locale === "fr-CA"} />
+        defaults={give === "1" ? { rents: false, sells: false, gives: true, isLive: false } : { rents: true, sells: false, isLive: false }} assistant={assistantEnabled()} fr={user.locale === "fr-CA"} />
     </>
   );
 }
