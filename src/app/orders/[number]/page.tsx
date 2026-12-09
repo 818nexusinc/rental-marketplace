@@ -9,6 +9,8 @@ import { orderDeliveryAddress } from "@/modules/booking/delivery";
 import { listInspectionPhotos } from "@/modules/booking/inspections";
 import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
 import { reviewStateForOrder } from "@/modules/reviews/reviews";
+import { getConversation, markRead } from "@/modules/messages/messages";
+import { OrderConversation } from "@/components/order-conversation";
 import { stars } from "@/modules/reviews/schema";
 import { formatCad } from "@/modules/sharing/format";
 import { ReviewForm } from "./review-form";
@@ -43,7 +45,8 @@ async function OrderView({ params, searchParams }: Props) {
   const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
   const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
   const delivery = giveaway ? null : await orderDeliveryAddress(order.id);
-  const reviewState = await reviewStateForOrder(order.id);
+  const [reviewState, convo] = await Promise.all([reviewStateForOrder(order.id), getConversation(order.order_number)]);
+  if (convo) await markRead(convo.conversation.vendor_order_id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -181,6 +184,7 @@ async function OrderView({ params, searchParams }: Props) {
           </div>
         </details>
       ) : null}
+      {convo ? <OrderConversation conversation={convo.conversation} messages={convo.messages} fr={fr} /> : null}
       {reviewState.canReview || reviewState.review ? (
         <section aria-labelledby="review" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
           <h2 id="review" className="font-semibold text-zinc-900">{fr ? "Votre avis" : "Your review"}</h2>

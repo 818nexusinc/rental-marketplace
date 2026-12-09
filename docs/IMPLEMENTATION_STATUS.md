@@ -238,3 +238,13 @@ audit, integration status, tests and docs are all in place (spec §111).
 - Staff hide or restore reviews at `/admin/reviews` (support, compliance, admin); hiding resolves the open report case. Hidden reviews don't count in the average.
 - Migration 0030; test `25_store_reviews`.
 - Not yet: reviews of customers by stores, review reminder email, photos in reviews.
+
+## Phase 1 slice: order messages (in review)
+
+- One conversation per store order between the customer and the store team (spec §88 "secure messaging"): on the customer's order page, and for stores at `/sell/messages` (inbox with unread counts) and `/sell/messages/[order]`. Orders lists show "new message" badges.
+- Only the two sides can read or send (`order_conversation`, `send_order_message`); staff (support, compliance, claims, admin) read conversations on the staff order page. Messages are append-only.
+- Limits: 2,000 characters, 30 messages per person per hour; a conversation closes 30 days after the order is completed or cancelled.
+- Either side can report a conversation; that opens one staff case per conversation (`report_conversation`).
+- New-message email to the other side (at most one per 15 minutes per conversation), through the existing email setup, so nothing is sent until email is switched on.
+- Migration 0031; test `26_order_messages`.
+- Not yet: photos in messages, push/SMS alerts, automatic flagging of contact details or off-platform payment requests.
