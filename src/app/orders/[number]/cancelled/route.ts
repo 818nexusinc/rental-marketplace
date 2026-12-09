@@ -10,6 +10,8 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ number
   const user = await requireUser(`/orders/${number}`);
   const order = await getMyOrder(user.id, number);
   if (!order) redirect("/orders");
+  // An approved request stays open for its 24-hour window: back to the order page to pay later.
+  if (order.items.some((it) => it.request)) redirect(`/orders/${number}`);
   if (order.status === "pending_payment") await abandonCheckout(order.id, order.stripe_checkout_session_id);
   const item = order.items[0];
   if (!item?.share_code) redirect(`/orders/${number}`);
