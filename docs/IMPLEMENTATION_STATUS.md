@@ -170,7 +170,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0022`: private `inspection-photos` bucket (server-only access), one inspection per booking and stage (pick-up, return), `add_inspection_photo` (right stage only, path tied to the booking, SHA-256 required, up to 12 per stage), inspection photos append-only
 - [x] `/sell/orders`: take or upload photos before hand-over and when the item comes back (resized in the browser, camera on phones)
 - [x] Renter's order page and the staff order page show the photos with time and hash, for deposit decisions
-- [ ] Renter's own photos at pick-up (needs a renter-side upload flow)
+- [x] Renter's own photos at pick-up and return (`0038`, see below)
 
 ## Phase 1 slice: vendor insurance certificates (in review)
 
@@ -300,3 +300,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Customer summary on store order cards (Trust Passport) and insurance coverage types have French wording
 - Not yet: loading placeholders and browser tab titles in `/sell` stay English; zod's built-in messages (rare: values out of range) stay English; native-speaker review
 
+
+## Phase 1 slice: renter condition photos
+
+- [x] Renters add their own photos on their order page: at pick-up (while waiting or out on rent) and at return (while out, just back, or under review). Up to 12 each, separate from the store's 12
+- [x] `0038`: each photo records who took it (`taken_by` store or renter); the database refuses renter photos from anyone but the order's customer; same private bucket, SHA-256 and append-only rules as store photos
+- [x] Store order cards, the renter's order page and the staff order page show both sides' photos, labelled ("At pick-up: renter's photos"), English and French
+- Not yet: asking the renter to confirm the store's pick-up photos, AI comparison of pick-up and return photos (needs the AI provider; staff would still decide)

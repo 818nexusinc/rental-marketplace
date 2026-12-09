@@ -94,6 +94,7 @@ const FR_MESSAGES: Record<string, string> = {
   "Only the store's team can add condition photos.": "Seule l'équipe de la boutique peut ajouter des photos d'état.",
   "Up to 12 photos per stage.": "Jusqu'à 12 photos par étape.",
   "Photos for this step can't be added any more.": "On ne peut plus ajouter de photos pour cette étape.",
+  "Only the renter on this order can add these photos.": "Seul le locataire de cette commande peut ajouter ces photos.",
   "That photo didn't save. Please try again.": "Cette photo n'a pas été enregistrée. Veuillez réessayer.",
 };
 
