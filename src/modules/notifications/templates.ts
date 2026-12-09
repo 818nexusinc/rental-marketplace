@@ -29,6 +29,9 @@ export type EmailTemplate =
   | { template: "pickup_reminder_customer"; order: OrderFacts; url: string; dueOn: string }
   | { template: "pickup_reminder_store"; order: OrderFacts; url: string; dueOn: string }
   | { template: "return_reminder_customer"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "overdue_customer"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "overdue_store"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "new_message"; order: OrderFacts; url: string; toStore: boolean; preview: string }
   | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string };
 
 export interface RenderedEmail { subject: string; text: string; html: string }
@@ -179,6 +182,39 @@ function content(e: EmailTemplate, locale: Locale): Content {
         lines: [what(o, fr, locale), fr ? `Rapportez-le à ${o.storeName}. Votre dépôt est libéré une fois le retour confirmé par la boutique.`
           : `Bring it back to ${o.storeName}. Your deposit is released once the store confirms the return.`],
         cta: { label: viewOrder, url: e.url },
+      };
+    }
+    case "overdue_customer": {
+      const o = e.order;
+      return {
+        subject: fr ? `En retard : ${o.title}` : `Overdue: ${o.title}`,
+        heading: fr ? "Votre location devait être rendue" : "Your rental was due back",
+        lines: [what(o, fr, locale), fr ? `Retour prévu le ${day(e.dueOn, locale)}. Rapportez-le à ${o.storeName} dès que possible ou écrivez à la boutique.`
+          : `It was due back on ${day(e.dueOn, locale)}. Please return it to ${o.storeName} as soon as you can, or contact the store.`,
+          fr ? "Votre dépôt reste retenu jusqu'au retour." : "Your deposit stays held until it's back."],
+        cta: { label: viewOrder, url: e.url },
+      };
+    }
+    case "overdue_store": {
+      const o = e.order;
+      return {
+        subject: fr ? `Pas encore rendu : ${o.title}` : `Not returned yet: ${o.title}`,
+        heading: fr ? `Commande ${o.orderNumber}` : `Order ${o.orderNumber}`,
+        lines: [what(o, fr, locale), fr ? "Nous avons rappelé le client. Le dépôt reste retenu. Si l'article revient, marquez-le comme rendu; sinon notre équipe fera le suivi."
+          : "We've reminded the customer. The deposit stays held. When it comes back, mark it returned; if it doesn't, our team will follow up."],
+        cta: { label: fr ? "Ouvrir vos commandes" : "Open your orders", url: e.url },
+      };
+    }
+    case "new_message": {
+      const o = e.order;
+      const from = e.toStore ? (fr ? "Votre client" : "Your customer") : o.storeName;
+      return {
+        subject: fr ? `Nouveau message de ${from} : ${o.title}` : `New message from ${from}: ${o.title}`,
+        heading: fr ? `Commande ${o.orderNumber}` : `Order ${o.orderNumber}`,
+        lines: [fr ? `${from} : « ${e.preview} »` : `${from}: "${e.preview}"`,
+          fr ? "Répondez sur la commande. Ne payez jamais en dehors de la plateforme : vous perdriez la protection du dépôt et des remboursements."
+            : "Reply on the order. Never pay outside the platform: you'd lose the deposit and refund protection."],
+        cta: { label: fr ? "Lire et répondre" : "Read and reply", url: e.url },
       };
     }
     case "certificate_reviewed_store": {
