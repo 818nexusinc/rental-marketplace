@@ -7,7 +7,7 @@ export function UseMyLocation({ label, busyLabel, deniedLabel }: { label: string
   const [state, setState] = useState<"idle" | "busy" | "denied">("idle");
   return (
     <span className="flex items-center gap-2">
-      <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold text-ink transition-colors hover:bg-rent-soft disabled:opacity-60" disabled={state === "busy"}
+      <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60" disabled={state === "busy"}
         onClick={(e) => {
           const form = e.currentTarget.form;
           if (!form || !("geolocation" in navigator)) { setState("denied"); return; }

@@ -43,8 +43,8 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   const money = (c: number) => formatCad(c, locale);
 
   return (
-    <section aria-labelledby="buy" className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-white p-5 shadow-ink">
-      <h2 id="buy" className="text-xl font-bold text-ink">{fr ? "Acheter" : "Buy"}</h2>
+    <section aria-labelledby="buy" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 shadow-card">
+      <h2 id="buy" className="text-xl font-semibold text-ink">{fr ? "Acheter" : "Buy"}</h2>
       <p className="text-sm text-zinc-700">
         {fr ? `${money(price)} chacun.` : `${money(price)} each.`}
       </p>
@@ -63,7 +63,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
           {max > 1 ? (
             <div className="flex items-center gap-3">
-              <label htmlFor="quantity" className="text-sm font-bold text-ink">{fr ? "Quantité" : "Quantity"}</label>
+              <label htmlFor="quantity" className="text-sm font-semibold text-ink">{fr ? "Quantité" : "Quantity"}</label>
               <select id="quantity" name="quantity" defaultValue="1" className={`${inputClass} w-24`}>
                 {Array.from({ length: max }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
               </select>

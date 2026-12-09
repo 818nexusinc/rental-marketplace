@@ -46,7 +46,7 @@ function Calendar({ days, locale, start, end }: { days: DayAvailability[]; local
   const headers = Array.from({ length: 7 }, (_, i) => weekday.format(new Date(Date.UTC(2026, 10, 1 + i)))); // Nov 1 2026 is a Sunday
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-zinc-600" aria-hidden="true">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-zinc-600" aria-hidden="true">
         {headers.map((h, i) => <span key={i}>{h}</span>)}
       </div>
       <ul className="grid grid-cols-7 gap-1 text-center text-sm" aria-label={fr ? "Disponibilité" : "Availability"}>
@@ -59,7 +59,7 @@ function Calendar({ days, locale, start, end }: { days: DayAvailability[]; local
           const chosen = start && end && d.day >= start && d.day < end;
           return (
             <li key={d.day} title={label} aria-label={label}
-              className={`rounded-lg py-1.5 font-semibold transition-colors ${chosen && free ? "border-2 border-ink bg-give text-ink" : free ? "bg-rent-soft text-ink" : "bg-[repeating-linear-gradient(135deg,var(--color-zinc-100)_0_4px,var(--color-zinc-200)_4px_8px)] text-zinc-500 line-through"}`}>
+              className={`rounded-lg py-1.5 font-semibold transition-colors ${chosen && free ? "bg-rent text-white" : free ? "bg-rent-soft text-ink" : "bg-[repeating-linear-gradient(135deg,var(--color-zinc-100)_0_4px,var(--color-zinc-200)_4px_8px)] text-zinc-500 line-through"}`}>
               {date.getUTCDate()}
             </li>
           );
@@ -95,18 +95,18 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
   const onRequest = listing.booking_mode === "request";
 
   return (
-    <section aria-labelledby="dates" className="flex flex-col gap-4 rounded-3xl border-2 border-ink bg-white p-5 shadow-ink">
-      <h2 id="dates" className="text-xl font-bold text-ink">{fr ? "Vérifier les dates" : "Check dates"}</h2>
+    <section aria-labelledby="dates" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-card">
+      <h2 id="dates" className="text-xl font-semibold text-ink">{fr ? "Vérifier les dates" : "Check dates"}</h2>
       {calendar.length ? <Calendar days={calendar} locale={locale} start={check.kind === "quote" ? check.start : undefined} end={check.kind === "quote" ? check.end : undefined} /> : null}
 
       <form method="get" className="grid grid-cols-2 gap-3" action="#dates">
         {lang ? <input type="hidden" name="lang" value={lang} /> : null}
         <div className="flex flex-col gap-1">
-          <label htmlFor="start" className="text-sm font-bold text-ink">{fr ? "Prise en charge" : "Pick up"}</label>
+          <label htmlFor="start" className="text-sm font-semibold text-ink">{fr ? "Prise en charge" : "Pick up"}</label>
           <input id="start" name="start" type="date" min={today} max={addDays(today, 365)} defaultValue={start} required className={inputClass} />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="end" className="text-sm font-bold text-ink">{fr ? "Retour" : "Return"}</label>
+          <label htmlFor="end" className="text-sm font-semibold text-ink">{fr ? "Retour" : "Return"}</label>
           <input id="end" name="end" type="date" min={addDays(today, 1)} defaultValue={end} required className={inputClass} />
         </div>
         <button type="submit" className={`${buttonClass} col-span-2`}>{fr ? "Voir le prix" : "See price"}</button>
@@ -122,7 +122,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
 
       {check.kind === "quote" ? (
         <div className="flex enter flex-col gap-2 rounded-2xl bg-fog p-4" aria-live="polite">
-          <p className={`text-sm font-bold ${free == null ? "text-ink" : free ? "text-kelp" : "text-red-700"}`}>
+          <p className={`text-sm font-semibold ${free == null ? "text-ink" : free ? "text-kelp" : "text-red-700"}`}>
             {free == null
               ? (fr ? "Disponibilité confirmée à la réservation." : "Availability is confirmed when you book.")
               : free > 0
@@ -140,8 +140,8 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
               <dt className="text-zinc-600">{fr ? "Frais de nettoyage" : "Cleaning fee"}</dt>
               <dd className="text-right tabular-nums">{money(check.quote.cleaningFeeCents)}</dd>
             </>) : null}
-            <dt className="border-t-2 border-ink pt-1 font-bold text-ink">{fr ? "Sous-total" : "Subtotal"}</dt>
-            <dd className="border-t-2 border-ink pt-1 text-right font-display font-bold tabular-nums">{money(check.quote.subtotalCents)}</dd>
+            <dt className="border-t border-line-strong pt-1 font-semibold text-ink">{fr ? "Sous-total" : "Subtotal"}</dt>
+            <dd className="border-t border-line-strong pt-1 text-right font-semibold tabular-nums">{money(check.quote.subtotalCents)}</dd>
             {check.quote.depositCents ? (<>
               <dt className="text-zinc-600">{fr ? "Dépôt remboursable : retenu sur votre carte à la prise en charge, pas payé maintenant (pas une assurance)" : "Refundable deposit: held on your card at pick-up, not charged now (not insurance)"}</dt>
               <dd className="text-right tabular-nums">{money(check.quote.depositCents)}</dd>

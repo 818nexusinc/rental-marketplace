@@ -134,19 +134,6 @@
   }
 }
 
-/*
- * Bridge for pages not yet rebuilt in the new design (removed as each one is redone):
- * the old thick ink outlines become hairlines, and the old bright fills become soft ones
- * so dark text on them stays readable.
- */
-.border-2 { border-width: 1px; }
-.border-ink { border-color: var(--color-line-strong); }
-.bg-ink.border-ink,
-.border-ink.bg-ink { border-color: var(--color-ink); }
-.bg-give { background-color: var(--color-give-soft); }
-.bg-buy { background-color: var(--color-buy-soft); }
-.hover\:bg-give:hover { background-color: var(--color-give-soft); }
-.hover\:bg-buy:hover { background-color: var(--color-buy-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   *,

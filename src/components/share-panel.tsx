@@ -64,11 +64,11 @@ export function SharePanel(props: {
     }
   }
 
-  const btn = "press inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-white px-4 text-sm font-bold text-ink hover:bg-give";
+  const btn = "press inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-line-strong hover:bg-fog";
 
   return (
-    <section aria-labelledby="share-heading" className="flex flex-col gap-3 rounded-3xl border-2 border-dashed border-ink bg-white/60 p-5">
-      <h2 id="share-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
+    <section aria-labelledby="share-heading" className="flex flex-col gap-3">
+      <h2 id="share-heading" className="flex items-center gap-2 text-lg font-semibold text-ink">
         <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true"><circle cx="5" cy="10" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="15" cy="4.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="15" cy="15.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M7.2 8.8l5.6-3M7.2 11.2l5.6 3" stroke="currentColor" strokeWidth="2" /></svg>
         {t("heading", locale)}
       </h2>
