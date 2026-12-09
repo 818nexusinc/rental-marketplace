@@ -1,0 +1,39 @@
+import { Suspense } from "react";
+import { getCurrentUser } from "@/lib/auth";
+import { DashboardShell } from "@/components/dashboard/shell";
+import { DashNav, DashNavView, type DashNavProps } from "@/components/dashboard/dash-nav";
+import { myStaffRoles } from "@/modules/admin/staff";
+
+const NAV: DashNavProps = {
+  label: "Staff menu",
+  items: [
+    { key: "overview", href: "/admin", label: "Overview", icon: "overview", exact: true },
+    { key: "insurance", href: "/admin/insurance", label: "Insurance certificates", icon: "insurance", section: "Review queues" },
+    { key: "reviews", href: "/admin/reviews", label: "Store reviews", icon: "reviews", section: "Review queues" },
+    { key: "ratings", href: "/admin/ratings", label: "Customer ratings", icon: "ratings", section: "Review queues" },
+    { key: "emails", href: "/admin/emails", label: "Emails sent", icon: "emails", section: "System" },
+    { key: "jobs", href: "/admin/jobs", label: "Scheduled jobs", icon: "jobs", section: "System" },
+  ],
+};
+
+/** The staff menu only appears for staff; every staff page still checks roles itself. */
+async function StaffSide() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const roles = await myStaffRoles(user.id).catch(() => []);
+  if (roles.length === 0) return null;
+  const props: DashNavProps = { ...NAV, contexts: [{ id: "staff", name: "Staff", sub: roles.join(", ").replace(/_/g, " ") }] };
+  return (
+    <Suspense fallback={<DashNavView {...props} path="" current={null} />}>
+      <DashNav {...props} />
+    </Suspense>
+  );
+}
+
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><StaffSide /></Suspense>}>
+      {children}
+    </DashboardShell>
+  );
+}
