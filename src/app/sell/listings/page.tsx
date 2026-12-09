@@ -59,7 +59,7 @@ async function Listings({ searchParams }: { searchParams: SP }) {
                     <span className="truncate font-medium text-zinc-900">{l.title}</span>
                     <span className="text-sm text-zinc-600">
                       {[rent?.daily_rate_cents != null ? `${formatCad(rent.daily_rate_cents)}/day` : null,
-                        sale?.sale_price_cents != null ? `${formatCad(sale.sale_price_cents)} to buy` : null].filter(Boolean).join(" · ")}
+                        sale?.sale_price_cents === 0 ? "Free giveaway" : sale?.sale_price_cents != null ? `${formatCad(sale.sale_price_cents)} to buy` : null].filter(Boolean).join(" · ")}
                       {l.category ? ` · ${l.category.name_en}` : ""}
                     </span>
                   </div>

@@ -6,7 +6,7 @@ Levels (spec §12), computed in `src/modules/trust/levels.ts` from current badge
 | --- | --- |
 | 0 Guest | Nothing; can browse |
 | 1 Registered | Verified email + accepted terms |
-| 2 Contact-verified | Level 1 + phone + address |
+| 2 Contact-verified | Level 1 + phone + address (home address the customer gives at /account/address, kept private; or read from an ID check) |
 | 3 Identity-verified | Level 2 + ID document check |
 | 4 Business-verified vendor | Level 3 + business + payout account |
 | 5 Category-approved | Level 4 + category approval |
