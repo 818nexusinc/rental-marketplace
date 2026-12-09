@@ -31,6 +31,7 @@ export type EmailTemplate =
   | { template: "return_reminder_customer"; order: OrderFacts; url: string; dueOn: string }
   | { template: "overdue_customer"; order: OrderFacts; url: string; dueOn: string }
   | { template: "overdue_store"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "new_message"; order: OrderFacts; url: string; toStore: boolean; preview: string }
   | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string };
 
 export interface RenderedEmail { subject: string; text: string; html: string }
@@ -202,6 +203,18 @@ function content(e: EmailTemplate, locale: Locale): Content {
         lines: [what(o, fr, locale), fr ? "Nous avons rappelé le client. Le dépôt reste retenu. Si l'article revient, marquez-le comme rendu; sinon notre équipe fera le suivi."
           : "We've reminded the customer. The deposit stays held. When it comes back, mark it returned; if it doesn't, our team will follow up."],
         cta: { label: fr ? "Ouvrir vos commandes" : "Open your orders", url: e.url },
+      };
+    }
+    case "new_message": {
+      const o = e.order;
+      const from = e.toStore ? (fr ? "Votre client" : "Your customer") : o.storeName;
+      return {
+        subject: fr ? `Nouveau message de ${from} : ${o.title}` : `New message from ${from}: ${o.title}`,
+        heading: fr ? `Commande ${o.orderNumber}` : `Order ${o.orderNumber}`,
+        lines: [fr ? `${from} : « ${e.preview} »` : `${from}: "${e.preview}"`,
+          fr ? "Répondez sur la commande. Ne payez jamais en dehors de la plateforme : vous perdriez la protection du dépôt et des remboursements."
+            : "Reply on the order. Never pay outside the platform: you'd lose the deposit and refund protection."],
+        cta: { label: fr ? "Lire et répondre" : "Read and reply", url: e.url },
       };
     }
     case "certificate_reviewed_store": {

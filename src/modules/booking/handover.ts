@@ -21,11 +21,13 @@ export interface VendorBooking {
   subtotal_cents: number;
   commission_cents: number;
   deposit: { amount_cents: number; status: string } | null;
+  /** Set when the renter chose delivery (the store drops off and collects). */
+  delivery: { orderId: string; feeCents: number } | null;
 }
 
 type Row = {
-  id: string; commission_cents: number;
-  orders: { order_number: string; status: string } | null;
+  id: string; commission_cents: number; fulfilment_method: string; delivery_fee_cents: number;
+  orders: { id: string; order_number: string; status: string } | null;
   deposits: { amount_cents: number; status: string }[];
   order_items: { line_subtotal_cents: number; price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null }[];
 };
@@ -34,7 +36,7 @@ type Row = {
 export async function listVendorBookings(organizationId: string): Promise<VendorBooking[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("vendor_orders")
-    .select("id, commission_cents, orders(order_number, status), deposits(amount_cents, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
+    .select("id, commission_cents, fulfilment_method, delivery_fee_cents, orders(id, order_number, status), deposits(amount_cents, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error(`could not load bookings: ${error.message}`);
   const rows = (data ?? []) as unknown as Row[];
@@ -50,6 +52,7 @@ export async function listVendorBookings(organizationId: string): Promise<Vendor
       subtotal_cents: oi.line_subtotal_cents,
       commission_cents: r.commission_cents,
       deposit: r.deposits[0] ? { amount_cents: r.deposits[0].amount_cents, status: r.deposits[0].status } : null,
+      delivery: r.fulfilment_method === "local_delivery" ? { orderId: r.orders!.id, feeCents: r.delivery_fee_cents } : null,
     }] : []))
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }

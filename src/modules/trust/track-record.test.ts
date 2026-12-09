@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { passportSummary, storeTrackLabel, type CustomerPassport } from "./track-record-format";
+
+const base: CustomerPassport = { order_number: "RM-ABCDEF1234", customer_name: "Robin R.", member_since: "2026-12-01", verified_kinds: [], test_kinds: [],
+  completed_rentals: 0, completed_purchases: 0, late_returns: 0, problem_returns: 0 };
+
+describe("track records", () => {
+  it("labels a store's record in both languages", () => {
+    expect(storeTrackLabel(0, "2026-12-01", false)).toBe("On the platform since December 2026");
+    expect(storeTrackLabel(1, "2026-12-01", false)).toBe("1 completed order · On the platform since December 2026");
+    expect(storeTrackLabel(3, "2026-12-01", true)).toBe("3 commandes terminées · Sur la plateforme depuis décembre 2026");
+  });
+  it("summarises a new customer plainly", () => {
+    const s = passportSummary(base);
+    expect(s.checks).toBe("No live checks yet");
+    expect(s.history).toBe("First order · member since December 2026");
+    expect(s.flags).toEqual([]);
+  });
+  it("keeps live and test-mode checks apart and lists flags", () => {
+    const s = passportSummary({ ...base, verified_kinds: ["email"], test_kinds: ["email", "identity_document", "phone"],
+      completed_rentals: 2, completed_purchases: 1, late_returns: 1, problem_returns: 1 });
+    expect(s.checks).toBe("Verified: email · test mode: ID, phone");
+    expect(s.history).toBe("2 rentals returned, 1 purchase picked up · member since December 2026");
+    expect(s.flags).toEqual(["1 late return", "1 return with a reported problem"]);
+  });
+  it("says when the address was given by the customer rather than read from an ID", () => {
+    expect(passportSummary({ ...base, verified_kinds: ["address", "phone"], address_source: "declared" }).checks).toBe("Verified: address on file, phone");
+    expect(passportSummary({ ...base, verified_kinds: ["address"], address_source: "document" }).checks).toBe("Verified: address");
+  });
+});

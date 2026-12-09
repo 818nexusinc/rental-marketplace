@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { listMyOrders } from "@/modules/booking/orders";
+import { unreadByOrder } from "@/modules/messages/messages";
 import { formatCad } from "@/modules/sharing/format";
 import { ORDER_STATUS } from "./status";
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Your orders" };
 async function Orders() {
   const user = await requireUser("/orders");
   const fr = user.locale === "fr-CA";
-  const orders = await listMyOrders(user.id);
+  const [orders, unread] = await Promise.all([listMyOrders(user.id), unreadByOrder()]);
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? "Vos commandes" : "Your orders"}</h1>
@@ -25,6 +26,7 @@ async function Orders() {
                 <Link href={`/orders/${o.order_number}`} className="flex items-center justify-between gap-4 p-4 hover:bg-zinc-50">
                   <span className="flex flex-col"><span className="font-medium text-zinc-900">{o.title}</span><span className="text-sm text-zinc-500">{o.order_number}</span></span>
                   <span className="flex items-center gap-3">
+                    {unread.get(o.order_number) ? <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-900">{fr ? `${unread.get(o.order_number)} nouveau(x) message(s)` : `${unread.get(o.order_number)} new message${unread.get(o.order_number) === 1 ? "" : "s"}`}</span> : null}
                     <span className={`rounded-full px-2 py-0.5 text-xs ${s?.tone ?? ""}`}>{s ? (fr ? s.fr : s.en) : o.status}</span>
                     <span className="tabular-nums">{formatCad(o.total_charged_cents, user.locale)}</span>
                   </span>

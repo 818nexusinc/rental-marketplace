@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkJobAuth } from "./auth";
 import { holdExpiry } from "@/modules/booking/deposit-expiry";
+import { deliverySettingsSchema, parseFulfilmentChoice, toCents } from "@/modules/booking/delivery-schema";
 import { renderEmail, type OrderFacts } from "@/modules/notifications/templates";
 
 const secret = "s".repeat(32);
@@ -53,5 +54,26 @@ describe("late returns and deposit holds", () => {
     const order: OrderFacts = { orderNumber: "RM-2", kind: "rental", title: "Drill", storeName: "Tools NB", start: "2030-06-01", end: "2030-06-03", totalCents: 1000 };
     expect(renderEmail({ template: "overdue_customer", order, url: "u", dueOn: "2030-06-03" }, "en-CA").text).toContain("deposit stays held");
     expect(renderEmail({ template: "overdue_store", order, url: "u", dueOn: "2030-06-03" }, "fr-CA").subject).toContain("Pas encore rendu");
+  });
+});
+
+describe("delivery forms", () => {
+  const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
+  it("pick-up by default", () => {
+    expect(parseFulfilmentChoice(form({}))).toEqual({ method: "pickup" });
+  });
+  it("normalises the postal code", () => {
+    const c = parseFulfilmentChoice(form({ fulfilment: "delivery", delivery_line1: "12 Main St", delivery_city: "Dieppe", delivery_postal: "e1a1a1" }));
+    expect(c).toEqual({ method: "delivery", address: { line1: "12 Main St", line2: null, city: "Dieppe", province: "NB", postalCode: "E1A 1A1" } });
+  });
+  it("rejects an incomplete address", () => {
+    expect(parseFulfilmentChoice(form({ fulfilment: "delivery", delivery_line1: "12 Main St", delivery_city: "Dieppe", delivery_postal: "12345" }))).toEqual({ method: "invalid" });
+  });
+  it("store settings need a fee and an area", () => {
+    expect(deliverySettingsSchema.safeParse({ offers: true, feeDollars: "15" }).success).toBe(false);
+    const ok = deliverySettingsSchema.safeParse({ offers: true, feeDollars: "15", cities: "Dieppe, Riverview\nShediac" });
+    expect(ok.success && ok.data.cities).toEqual(["Dieppe", "Riverview", "Shediac"]);
+    expect(deliverySettingsSchema.safeParse({ offers: false }).success).toBe(true);
+    expect(toCents(0.5)).toBe(50);
   });
 });
