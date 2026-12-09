@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { InspectionGallery } from "@/components/inspection-gallery";
 import { getCancellationQuote } from "@/modules/booking/cancellations";
+import { orderDeliveryAddress } from "@/modules/booking/delivery";
 import { listInspectionPhotos } from "@/modules/booking/inspections";
 import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
 import { formatCad } from "@/modules/sharing/format";
@@ -38,6 +39,7 @@ async function OrderView({ params, searchParams }: Props) {
   const photos = await listInspectionPhotos(order.items.flatMap((it) => (it.booking_id ? [it.booking_id] : [])));
   const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
   const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
+  const delivery = giveaway ? null : await orderDeliveryAddress(order.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -103,9 +105,17 @@ async function OrderView({ params, searchParams }: Props) {
         </div>
       ) : null}
       {order.status === "confirmed" && !giveaway ? (
-        <p className="text-zinc-700">{isSale
+        <p className="text-zinc-700">{delivery
+          ? (fr ? `C'est ${isSale ? "payé" : "réservé"}. Le vendeur vous contactera pour l'heure de livraison.` : `You're ${isSale ? "all paid" : "booked"}. The vendor will be in touch about the delivery time.`)
+          : isSale
           ? (fr ? "C'est payé. Le vendeur vous contactera pour la prise en charge." : "It's paid. The vendor will be in touch about pick-up.")
           : (fr ? "C'est réservé. Le vendeur vous contactera pour la prise en charge." : "You're booked. The vendor will be in touch about pick-up.")}</p>
+      ) : null}
+      {delivery ? (
+        <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+          <span className="font-medium">{fr ? (isSale ? "Livraison à : " : "Livraison et reprise à : ") : (isSale ? "Delivery to: " : "Drop-off and collection at: ")}</span>
+          {`${delivery.line1}${delivery.line2 ? `, ${delivery.line2}` : ""}, ${delivery.city} ${delivery.postal_code}`}
+        </p>
       ) : null}
 
       <ul className="flex flex-col gap-3">
@@ -119,12 +129,13 @@ async function OrderView({ params, searchParams }: Props) {
             <p className="text-sm text-zinc-600">{it.vendor_name}</p>
             {it.starts_at ? (
               <p className="mt-1 text-sm text-zinc-700">
-                {fr ? "Prise en charge" : "Pick up"}: {localDay(it.starts_at, user.locale)} · {fr ? "Retour" : "Return"}: {localDay(it.ends_at, user.locale)}
+                {delivery ? (fr ? "Livraison" : "Delivery") : fr ? "Prise en charge" : "Pick up"}: {localDay(it.starts_at, user.locale)} · {fr ? "Retour" : "Return"}: {localDay(it.ends_at, user.locale)}
               </p>
             ) : null}
             {it.kind !== "rental" ? (
               <p className="mt-1 text-sm text-zinc-700">{it.sale_status === "completed"
-                ? (fr ? "Récupéré." : "Picked up.")
+                ? (delivery ? (fr ? "Livré." : "Delivered.") : fr ? "Récupéré." : "Picked up.")
+                : delivery ? (fr ? "Le vendeur vous le livre." : "The vendor delivers it to you.")
                 : (fr ? "À récupérer chez le vendeur." : "Pick up from the vendor.")}</p>
             ) : null}
             {it.booking_id ? <InspectionGallery set={photos.get(it.booking_id)} fr={fr} /> : null}
@@ -133,7 +144,8 @@ async function OrderView({ params, searchParams }: Props) {
       </ul>
 
       {giveaway ? null : <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-zinc-600">{fr ? "Sous-total" : "Subtotal"}</dt><dd className="text-right tabular-nums">{money(order.subtotal_cents)}</dd>
+        <dt className="text-zinc-600">{fr ? "Sous-total" : "Subtotal"}</dt><dd className="text-right tabular-nums">{money(order.subtotal_cents - (delivery?.fee_cents ?? 0))}</dd>
+        {delivery ? (<><dt className="text-zinc-600">{fr ? "Livraison" : "Delivery"}</dt><dd className="text-right tabular-nums">{money(delivery.fee_cents)}</dd></>) : null}
         {order.fees_cents ? (<><dt className="text-zinc-600">{fr ? "Frais de service" : "Service fee"}</dt><dd className="text-right tabular-nums">{money(order.fees_cents)}</dd></>) : null}
         {order.tax_cents ? (<><dt className="text-zinc-600">{fr ? "TVH" : "HST"}</dt><dd className="text-right tabular-nums">{money(order.tax_cents)}</dd></>) : null}
         <dt className="font-medium text-zinc-900">{fr ? "Payé" : "Paid"}</dt><dd className="text-right font-medium tabular-nums">{money(order.total_charged_cents)}</dd>

@@ -11,11 +11,34 @@ import { getPublicListing } from "@/modules/sharing/queries";
 import { verifiedKindsForCheckout } from "@/modules/trust/identity";
 import { evaluateCustomerEligibility, type VerificationKind, type VerificationLevel } from "@/modules/trust/levels";
 import { checkRentalDates, todayInMoncton } from "./dates";
+import { attachDelivery, quoteDelivery, type DeliveryQuote } from "./delivery";
+import type { DeliveryAddress } from "./delivery-schema";
+
+type Delivery = { address: DeliveryAddress; quote: Extract<DeliveryQuote, { ok: true }> };
+
+/** Prices delivery when the customer chose it; null for pick-up. */
+async function priceDelivery(shareCode: string, address: DeliveryAddress | null | undefined):
+  Promise<{ ok: true; delivery: Delivery | null } | { ok: false; error: CheckoutError }> {
+  if (!address) return { ok: true, delivery: null };
+  const quote = await quoteDelivery(shareCode, address);
+  if (!quote.ok) return { ok: false, error: quote.error };
+  return { ok: true, delivery: { address, quote } };
+}
+
+/** Adds delivery to the order just created; cancels it if that fails. Returns the fee added. */
+async function addDelivery(orderId: string, d: Delivery | null): Promise<{ ok: true; feeCents: number } | { ok: false; error: CheckoutError }> {
+  if (!d) return { ok: true, feeCents: 0 };
+  const problem = await attachDelivery(orderId, d.address, d.quote);
+  if (!problem) return { ok: true, feeCents: d.quote.feeCents };
+  await createSupabaseAdminClient().rpc("cancel_unpaid_order", { p_order_id: orderId, p_reason: "delivery could not be added" });
+  return { ok: false, error: dbError(problem) };
+}
 
 export const CHECKOUT_ERRORS = [
   "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
   "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required",
-  "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved", "failed",
+  "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved",
+  "no_delivery", "outside_delivery_area", "invalid_address", "failed",
 ] as const;
 export type CheckoutError = (typeof CHECKOUT_ERRORS)[number];
 
@@ -35,6 +58,7 @@ function dbError(message: string): CheckoutError {
  */
 export async function startRentalCheckout(input: {
   customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; start: string; end: string;
+  delivery?: DeliveryAddress | null;
 }): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
   let stripe: Stripe, sandbox: boolean;
   try {
@@ -66,9 +90,13 @@ export async function startRentalCheckout(input: {
   );
   if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
 
+  const priced = await priceDelivery(input.shareCode, input.delivery);
+  if (!priced.ok) return priced;
+  const deliveryFee = priced.delivery?.quote.feeCents ?? 0;
+
   let tax: TaxResult;
   try {
-    tax = await calculateRentalTax(stripe, input.shareCode, quote.subtotalCents + split.customerFeeCents);
+    tax = await calculateRentalTax(stripe, input.shareCode, quote.subtotalCents + deliveryFee + split.customerFeeCents);
   } catch (e) {
     console.error("tax calculation failed", e);
     return { ok: false, error: "failed" };
@@ -79,7 +107,8 @@ export async function startRentalCheckout(input: {
     p_start: check.start,
     p_end: check.end,
     p_quantity: 1,
-    p_price_snapshot: { ...quote, request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
+    p_price_snapshot: { ...quote, request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
+      ...(priced.delivery ? { deliveryFeeCents: deliveryFee, deliveryCity: priced.delivery.address.city } : {}) },
     p_subtotal_cents: quote.subtotalCents,
     p_deposit_cents: quote.depositCents,
     p_commission_cents: split.commissionCents,
@@ -91,6 +120,8 @@ export async function startRentalCheckout(input: {
     p_request: request,
   }).single<{ order_id: string; order_number: string; total_cents: number }>();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
+  const added = await addDelivery(data.order_id, priced.delivery);
+  if (!added.ok) return added;
   // The vendor answers first; the renter pays from their order page once approved.
   if (request) {
     await notifyRequestReceived(data.order_id);
@@ -99,9 +130,10 @@ export async function startRentalCheckout(input: {
 
   const fr = input.locale === "fr-CA";
   return openCheckoutSession(stripe, {
-    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents, tax, fr, customerEmail: input.customerEmail,
+    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents + added.feeCents, tax, fr, customerEmail: input.customerEmail,
     name: listing.title, quantity: 1,
-    description: fr ? `Location du ${check.start} au ${check.end} chez ${listing.vendor_name}` : `Rental ${check.start} to ${check.end} from ${listing.vendor_name}`,
+    description: (fr ? `Location du ${check.start} au ${check.end} chez ${listing.vendor_name}` : `Rental ${check.start} to ${check.end} from ${listing.vendor_name}`)
+      + deliveryNote(added.feeCents, priced.delivery, fr),
     // Saves the card so the refundable deposit can be held at pick-up (card holds last ~7 days).
     saveCard: true,
     submitMessage: quote.depositCents > 0 ? (fr
@@ -116,6 +148,7 @@ export async function startRentalCheckout(input: {
  */
 export async function startSaleCheckout(input: {
   customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; quantity: number;
+  delivery?: DeliveryAddress | null;
 }): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
   let stripe: Stripe, sandbox: boolean;
   try {
@@ -142,9 +175,13 @@ export async function startSaleCheckout(input: {
   );
   if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
 
+  const priced = await priceDelivery(input.shareCode, input.delivery);
+  if (!priced.ok) return priced;
+  const deliveryFee = priced.delivery?.quote.feeCents ?? 0;
+
   let tax: TaxResult;
   try {
-    tax = await calculateRentalTax(stripe, input.shareCode, subtotal + split.customerFeeCents);
+    tax = await calculateRentalTax(stripe, input.shareCode, subtotal + deliveryFee + split.customerFeeCents);
   } catch (e) {
     console.error("tax calculation failed", e);
     return { ok: false, error: "failed" };
@@ -153,7 +190,8 @@ export async function startSaleCheckout(input: {
     p_customer: input.customerId,
     p_share_code: input.shareCode,
     p_quantity: quantity,
-    p_price_snapshot: { kind: "sale", unitPriceCents: listing.sale_price_cents, quantity, subtotalCents: subtotal, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
+    p_price_snapshot: { kind: "sale", unitPriceCents: listing.sale_price_cents, quantity, subtotalCents: subtotal, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
+      ...(priced.delivery ? { deliveryFeeCents: deliveryFee, deliveryCity: priced.delivery.address.city } : {}) },
     p_subtotal_cents: subtotal,
     p_commission_cents: split.commissionCents,
     p_customer_fee_cents: split.customerFeeCents,
@@ -163,15 +201,28 @@ export async function startSaleCheckout(input: {
     p_tax_calculation: tax.calculationId,
   }).single<{ order_id: string; order_number: string; total_cents: number }>();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
+  const added = await addDelivery(data.order_id, priced.delivery);
+  if (!added.ok) return added;
 
   const fr = input.locale === "fr-CA";
+  const delivered = Boolean(priced.delivery);
   return openCheckoutSession(stripe, {
-    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents, tax, fr, customerEmail: input.customerEmail,
+    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents + added.feeCents, tax, fr, customerEmail: input.customerEmail,
     name: listing.title, quantity,
-    description: fr ? `Achat, à récupérer chez ${listing.vendor_name}` : `Purchase, pick up from ${listing.vendor_name}`,
+    description: delivered
+      ? (fr ? `Achat chez ${listing.vendor_name}` : `Purchase from ${listing.vendor_name}`) + deliveryNote(added.feeCents, priced.delivery, fr)
+      : (fr ? `Achat, à récupérer chez ${listing.vendor_name}` : `Purchase, pick up from ${listing.vendor_name}`),
     saveCard: false,
-    submitMessage: fr ? `Vous récupérez l'article chez ${listing.vendor_name}. Le vendeur vous contactera.` : `You pick the item up from ${listing.vendor_name}. The vendor will be in touch.`,
+    submitMessage: delivered
+      ? (fr ? `${listing.vendor_name} vous livre l'article et vous contactera pour l'heure.` : `${listing.vendor_name} delivers the item and will be in touch about the time.`)
+      : (fr ? `Vous récupérez l'article chez ${listing.vendor_name}. Le vendeur vous contactera.` : `You pick the item up from ${listing.vendor_name}. The vendor will be in touch.`),
   });
+}
+
+function deliveryNote(feeCents: number, d: Delivery | null, fr: boolean): string {
+  if (!d) return "";
+  const fee = formatCad(feeCents, fr ? "fr-CA" : "en-CA");
+  return fr ? `, livraison à ${d.address.city} incluse (${fee})` : `, including delivery to ${d.address.city} (${fee})`;
 }
 
 /** Opens the Stripe Checkout Session for a pending order, or cancels the order if Stripe refuses. */

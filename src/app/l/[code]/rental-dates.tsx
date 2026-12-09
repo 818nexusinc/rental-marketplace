@@ -7,6 +7,7 @@ import type { PublicListing } from "@/modules/sharing/queries";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { bookRental } from "./actions";
 import { taxEnabled } from "@/modules/payments/tax";
+import { DeliveryOption } from "./delivery-option";
 
 const CALENDAR_DAYS = 56;
 
@@ -21,6 +22,9 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   payments_off: { en: "Online booking isn't open yet.", fr: "La réservation en ligne n'est pas encore ouverte." },
   cancelled: { en: "Booking cancelled. Your dates were released.", fr: "Réservation annulée. Les dates ont été libérées." },
   verification_required: { en: "Verify your phone and ID to rent.", fr: "Vérifiez votre téléphone et votre pièce d'identité pour louer." },
+  no_delivery: { en: "This store doesn't deliver. Choose pick-up.", fr: "Cette boutique ne livre pas. Choisissez la prise en charge." },
+  outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
+  invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },
   failed: { en: "Something went wrong starting checkout. Please try again.", fr: "Un problème est survenu. Veuillez réessayer." },
 };
 
@@ -155,6 +159,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
           <input type="hidden" name="start" value={check.start} />
           <input type="hidden" name="end" value={check.end} />
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
+          <DeliveryOption shareCode={listing.share_code} locale={locale} kind="rental" />
           <button type="submit" className={buttonClass}>
             {onRequest
               ? (fr ? "Demander à réserver" : "Request to book")

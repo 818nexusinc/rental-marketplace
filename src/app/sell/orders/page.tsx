@@ -10,6 +10,7 @@ import { InspectionUploader } from "./inspection-uploader";
 import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
+import { orderDeliveryAddress } from "@/modules/booking/delivery";
 import { checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
 import { ERROR_NOTICES, NOTICES } from "./notices";
 
@@ -24,6 +25,19 @@ const STATUS: Record<string, string> = {
 
 function day(iso: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Moncton", weekday: "short", month: "short", day: "numeric" }).format(new Date(iso));
+}
+
+/** Where to deliver (read through the database's access check). */
+async function DeliveryLine({ delivery, rental }: { delivery: { orderId: string; feeCents: number } | null; rental: boolean }) {
+  if (!delivery) return null;
+  const a = await orderDeliveryAddress(delivery.orderId);
+  return (
+    <p className="rounded-lg bg-sky-50 p-2 text-sm text-sky-950">
+      <span className="font-medium">{rental ? "Deliver and collect at: " : "Deliver to: "}</span>
+      {a ? `${a.line1}${a.line2 ? `, ${a.line2}` : ""}, ${a.city} ${a.postal_code}` : "address on the order"}
+      {` · delivery fee ${formatCad(delivery.feeCents, "en-CA")} (yours, included below)`}
+    </p>
+  );
 }
 
 function DepositLine({ b }: { b: VendorBooking }) {
@@ -42,6 +56,7 @@ function BookingCard({ b, store, canAct, photos }: { b: VendorBooking; store: st
         <span className="text-sm text-zinc-600">{STATUS[b.booking_status] ?? b.booking_status}</span>
       </div>
       <p className="text-sm text-zinc-700">{day(b.starts_at)} to {day(b.ends_at)} · Order {b.order_number}</p>
+      <DeliveryLine delivery={b.delivery} rental />
       <p className="flex flex-wrap gap-x-4 text-sm text-zinc-600">
         <span>You receive {formatCad(b.subtotal_cents - b.commission_cents, "en-CA")} after return</span>
         <DepositLine b={b} />
@@ -58,7 +73,7 @@ function BookingCard({ b, store, canAct, photos }: { b: VendorBooking; store: st
         <form action={handOverAction}>
           <input type="hidden" name="store" value={store} />
           <input type="hidden" name="bookingId" value={b.booking_id} />
-          <button type="submit" className={buttonClass}>{b.deposit ? "Hold deposit and hand over" : "Mark as picked up"}</button>
+          <button type="submit" className={buttonClass}>{b.deposit ? "Hold deposit and hand over" : b.delivery ? "Mark as delivered" : "Mark as picked up"}</button>
         </form>
       ) : null}
       {canAct && b.booking_status === "confirmed" ? (
@@ -132,6 +147,7 @@ function SaleCard({ s, store, canAct }: { s: VendorSale; store: string; canAct: 
         <span className="text-sm text-zinc-600">{SALE_STATUS[s.sale_status] ?? s.sale_status}</span>
       </div>
       <p className="text-sm text-zinc-700">{s.giveaway ? "Claimed" : "Sold"} {day(s.ordered_at)} · Order {s.order_number}</p>
+      <DeliveryLine delivery={s.delivery} rental={false} />
       <p className="text-sm text-zinc-600">{s.giveaway
         ? "Free giveaway: no payment, no commission."
         : `You receive ${formatCad(s.subtotal_cents - s.commission_cents, "en-CA")} after pick-up`}</p>
@@ -140,7 +156,7 @@ function SaleCard({ s, store, canAct }: { s: VendorSale; store: string; canAct: 
           <form action={salePickupAction}>
             <input type="hidden" name="store" value={store} />
             <input type="hidden" name="fulfilmentId" value={s.fulfilment_id} />
-            <button type="submit" className={buttonClass}>Customer picked it up</button>
+            <button type="submit" className={buttonClass}>{s.delivery ? "Delivered to the customer" : "Customer picked it up"}</button>
           </form>
           {s.giveaway ? (
             <form action={releaseGiveawayAction}>

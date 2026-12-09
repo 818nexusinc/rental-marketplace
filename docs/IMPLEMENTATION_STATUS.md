@@ -220,3 +220,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - Late returns: the daily job emails the renter and the store the day after the end date, and opens a staff case from 3 days late (critical from 7). Cases are opened once per booking and kind (`open_exception_once`).
 - Migration 0028; test `23_overdue_deposits`.
 - Not yet: late fees (needs a policy decision), Stripe extended authorizations (plan-dependent).
+
+## Phase 1 slice: vendor local delivery (in review, test mode)
+
+- Stores set delivery at `/sell/delivery`: flat fee, optional per-km, a radius (used once addresses are on the map) and a list of towns (used until then; the store's own town always counts).
+- Listing page: pick-up or delivery choice with an address, for rentals (drop-off and collection) and purchases. The server prices delivery (`delivery_quote`), adds the fee to the vendor's line (no commission on it) and to the order total, taxes it with the rest, and stores the address as a snapshot (`attach_delivery`).
+- Orders show the delivery address to the customer, the store and staff only (`order_delivery_address`); vendor buttons read "Mark as delivered".
+- Late renter cancellations keep half of the rental but refund the delivery fee and its tax in full.
+- Migration 0029; test `24_local_delivery`.
+- Not yet: Google address autocomplete (needs the Google key), delivery time slots, reminder emails worded for delivery.
