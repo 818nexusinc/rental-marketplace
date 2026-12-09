@@ -264,3 +264,18 @@ audit, integration status, tests and docs are all in place (spec §111).
 - An ID check no longer revokes a declared address; stores see "address on file" for a declared address and "address" when it came from an ID.
 - Test `28_home_address`.
 - Not yet: confirming the address against the card's billing address or a mailed code.
+
+## Phase 1 slice: privacy self-service (in review)
+
+- `/account/privacy`: what we keep in plain words, "Download my data" (JSON of every table tied to the account, logged, 5 a day) and "Ask to close my account" (staff case due in 30 days, can be withdrawn).
+- `docs/PRIVACY_MODEL.md`: data inventory, who sees what, proposed retention, open questions. Draft for privacy/legal review.
+- Migration 0034 (`privacy_requests`, `log_data_export`, `request_account_closure`, `withdraw_account_closure`); test `29_privacy_requests`.
+- Not yet: automated closure/anonymisation, retention clean-up jobs, privacy policy text.
+
+## Phase 1 slice: risk rules at checkout (in review)
+
+- Deterministic, versioned rules in `src/modules/trust/risk.ts` (spec §17): 2+ returns with a reported problem, 3+ late returns, 5+ orders in 24 hours, or an account under a day old with a deposit/price over $500 send the checkout to manual review. Signals come from order history only (`customer_risk_signals`).
+- Every rental and purchase checkout records an assessment with its signals and reasons (`risk_assessments`).
+- A flagged checkout stops before payment ("our team needs to check this order first"), opens one staff case per customer and listing, and staff can approve that customer for that item for 7 days from the cases page (`approve_risk_review`, `risk_approvals`).
+- Migration 0035; tests `30_risk_reviews`, `risk.test.ts`.
+- Not yet: emailing the customer when approved, rule thresholds editable by staff, payment-risk signals from Stripe Radar.
