@@ -12,7 +12,8 @@ type Props = { params: Promise<{ number: string }> };
 async function StoreConversation({ params }: Props) {
   const { number } = await params;
   if (!/^RM-[0-9A-F]{10}$/.test(number)) notFound();
-  await requireUser(`/sell/messages/${number}`);
+  const user = await requireUser(`/sell/messages/${number}`);
+  const fr = user.locale === "fr-CA";
   const convo = await getConversation(number);
   if (!convo || convo.conversation.side !== "store") notFound();
   const c = convo.conversation;
@@ -22,12 +23,12 @@ async function StoreConversation({ params }: Props) {
       <header className="flex flex-col gap-1">
         <p className="text-sm text-zinc-500">
           <Link href={`/sell/messages?store=${c.organization_id}`} className="underline">Messages</Link>
-          {" · "}<Link href={`/sell/orders?store=${c.organization_id}`} className="underline">Orders</Link>
+          {" · "}<Link href={`/sell/orders?store=${c.organization_id}`} className="underline">{fr ? "Commandes" : "Orders"}</Link>
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Order {number}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? "Commande" : "Order"} {number}</h1>
         <p className="text-zinc-600">{c.store_name}</p>
       </header>
-      <OrderConversation conversation={c} messages={convo.messages} fr={false} />
+      <OrderConversation conversation={c} messages={convo.messages} fr={fr} />
     </div>
   );
 }

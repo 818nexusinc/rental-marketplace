@@ -30,4 +30,30 @@ export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | Cance
   sold_payout_delayed: "Sale picked up and stock updated. Your payout is delayed; we'll take care of it.",
 };
 
+export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
+  not_allowed: "Seule l'équipe de la boutique peut faire ceci.",
+  not_waiting: "Cette réservation n'attend pas de cueillette.",
+  no_card: "Aucune carte enregistrée pour le dépôt. Ne remettez pas l'article; communiquez avec le soutien.",
+  deposit_declined: "La retenue du dépôt a été refusée. Ne remettez pas l'article; demandez au client de nous contacter.",
+  update_failed: "Impossible de mettre à jour la réservation. Veuillez réessayer.",
+  picked_up_deposit: "Dépôt retenu. Bonne location!",
+  picked_up: "Marqué comme récupéré.",
+  not_out: "Cette réservation n'est pas en location.",
+  problem_reported: "Merci. Le dépôt reste retenu et notre équipe fera le suivi avec vous et le client.",
+  payout_manual: "Retour enregistré. Votre versement doit être vérifié manuellement; nous nous en occupons.",
+  returned_paid: "Retour enregistré et dépôt libéré. Votre versement est en route.",
+  payout_delayed: "Retour enregistré et dépôt libéré. Votre versement est retardé; nous nous en occupons.",
+  request_approved: "Demande acceptée. Le locataire a 24 heures pour payer; elle apparaîtra sous Locations une fois payée.",
+  request_declined: "Demande refusée. Les dates sont de nouveau libres.",
+  request_expired: "Cette demande a déjà expiré ou reçu une réponse.",
+  vendor_cancelled: "Réservation annulée. Le locataire est remboursé en entier et les dates sont de nouveau libres.",
+  cancel_failed: "Impossible d'annuler cette réservation. Réessayez ou communiquez avec le soutien.",
+  sale_not_waiting: "Cette vente n'attend pas de cueillette.",
+  sold_paid: "Vente récupérée. Stock mis à jour et votre versement est en route.",
+  sold_payout_manual: "Vente récupérée et stock mis à jour. Votre versement doit être vérifié manuellement; nous nous en occupons.",
+  given_away: "Marqué comme récupéré. Merci de lui donner une seconde vie!",
+  claim_released: "Réservation du don libérée. L'article peut de nouveau être réclamé.",
+  sold_payout_delayed: "Vente récupérée et stock mis à jour. Votre versement est retardé; nous nous en occupons.",
+};
+
 export const ERROR_NOTICES = new Set<string>(["not_allowed", "not_waiting", "no_card", "deposit_declined", "update_failed", "not_out", "sale_not_waiting", "request_expired", "cancel_failed"]);

@@ -11,9 +11,10 @@ import { defaultShareText } from "@/modules/sharing/links";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { listingStatusAction } from "../actions";
 import { ListingForm } from "../listing-form";
-import { SAVED_MESSAGE, STATUS_LABEL } from "../status";
+import { savedMessage, statusLabel } from "../status";
+import { translator } from "@/lib/i18n";
 
-export const metadata = { title: "Edit listing" };
+export const metadata = { title: "Edit listing · Modifier l'annonce" };
 
 type Params = Promise<{ id: string }>;
 type SP = Promise<{ store?: string; saved?: string }>;
@@ -35,7 +36,9 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
 
   const rent = listing.offers.find((o) => o.offer_type === "rent");
   const sale = listing.offers.find((o) => o.offer_type === "sale");
-  const status = STATUS_LABEL[listing.status];
+  const status = statusLabel(listing.status, user.locale);
+  const t = translator(user.locale);
+  const savedText = savedMessage(saved, user.locale);
   const baseUrl = siteUrl();
   const isLive = listing.status === "published";
   const locked = listing.status === "rejected" || listing.status === "archived";
@@ -51,23 +54,23 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
   return (
     <>
       <header className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-500"><Link href={`/sell/listings?store=${store.id}`} className="underline">Your listings</Link></p>
+        <p className="text-sm text-zinc-500"><Link href={`/sell/listings?store=${store.id}`} className="underline">{t("Your listings", "Vos annonces")}</Link></p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{listing.title}</h1>
           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.label}</span>
         </div>
         {canEdit && !locked ? (
           <div className="flex flex-wrap gap-2">
-            {isLive ? <a href={`/l/${listing.share_code}`} className={smallButton}>View public page</a> : null}
-            {isLive || listing.status === "pending_review" ? statusButton("pause", "Pause") : null}
-            {listing.status === "paused" ? statusButton("resume", "Resume") : null}
-            {statusButton("archive", "Archive")}
+            {isLive ? <a href={`/l/${listing.share_code}`} className={smallButton}>{t("View public page", "Voir la page publique")}</a> : null}
+            {isLive || listing.status === "pending_review" ? statusButton("pause", t("Pause", "Mettre en pause")) : null}
+            {listing.status === "paused" ? statusButton("resume", t("Resume", "Réactiver")) : null}
+            {statusButton("archive", t("Archive", "Archiver"))}
           </div>
         ) : null}
       </header>
 
-      {saved && SAVED_MESSAGE[saved] ? (
-        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{SAVED_MESSAGE[saved]}</p>
+      {savedText ? (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{savedText}</p>
       ) : null}
 
       {isLive ? (
@@ -110,9 +113,10 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
             quantity: String(listing.pools[0]?.quantity_on_hand ?? 1),
             isLive: listing.status === "published" || listing.status === "pending_review",
           }}
+          fr={user.locale === "fr-CA"}
         />
       ) : (
-        <p className="text-zinc-600">{locked ? "This listing can no longer be changed." : "Only the store's owner or a manager can edit listings."}</p>
+        <p className="text-zinc-600">{locked ? t("This listing can no longer be changed.", "Cette annonce ne peut plus être modifiée.") : t("Only the store's owner or a manager can edit listings.", "Seuls le propriétaire ou un gestionnaire de la boutique peuvent modifier les annonces.")}</p>
       )}
     </>
   );
@@ -121,7 +125,7 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
 export default function EditListingPage(props: { params: Params; searchParams: SP }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-zinc-500">…</p>}>
         <EditListing params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>

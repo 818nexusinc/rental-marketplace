@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { DeliveryForm } from "./delivery-form";
+import { translator } from "@/lib/i18n";
 
 export const metadata = { title: "Delivery" };
 
@@ -25,23 +26,26 @@ async function Delivery({ searchParams }: { searchParams: SP }) {
     delivery_cities: string[]; addresses: { city: string; location: unknown } | null };
   const loc = data as unknown as R | null;
   if (!loc) redirect(`/sell?store=${store.id}`);
+  const fr = user.locale === "fr-CA";
+  const t = translator(fr);
+  const city = loc.addresses?.city;
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <p className="text-sm text-zinc-500"><Link href={`/sell?store=${store.id}`} className="underline">{store.display_name}</Link></p>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Delivery</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{t("Delivery", "Livraison")}</h1>
         <p className="text-zinc-700">
-          Customers can always pick up from {loc.addresses?.city ?? "your store"}. If you deliver yourself, set your fee and where you go,
-          and customers in that area can choose delivery at checkout. The fee is yours: no commission is taken on it.
+          {t(`Customers can always pick up from ${city ?? "your store"}. If you deliver yourself, set your fee and where you go, and customers in that area can choose delivery at checkout. The fee is yours: no commission is taken on it.`,
+            `Les clients peuvent toujours récupérer leurs articles ${city ? `à ${city}` : "à votre boutique"}. Si vous livrez vous-même, indiquez vos frais et où vous allez; les clients de cette zone pourront choisir la livraison au paiement. Les frais sont à vous : aucune commission n'est prélevée.`)}
         </p>
       </header>
       {canManageListings(store.role) ? (
-        <DeliveryForm organizationId={store.id} mapped={Boolean(loc.addresses?.location)} defaults={{
+        <DeliveryForm organizationId={store.id} fr={fr} mapped={Boolean(loc.addresses?.location)} defaults={{
           offers: loc.offers_local_delivery, fee: dollars(loc.delivery_flat_fee_cents), perKm: dollars(loc.delivery_per_km_cents),
           radiusKm: loc.delivery_radius_km == null ? "" : String(loc.delivery_radius_km), cities: (loc.delivery_cities ?? []).join(", "),
         }} />
-      ) : <p className="text-zinc-600">Only the store&apos;s owner or a manager can change delivery.</p>}
+      ) : <p className="text-zinc-600">{t("Only the store's owner or a manager can change delivery.", "Seuls le propriétaire ou un gestionnaire de la boutique peuvent modifier la livraison.")}</p>}
     </div>
   );
 }

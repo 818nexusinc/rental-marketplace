@@ -1,19 +1,33 @@
 import type { ListingStatus } from "@/modules/listings/service";
+import type { Locale } from "@/modules/sharing/format";
 
-export const STATUS_LABEL: Record<ListingStatus, { label: string; className: string }> = {
-  draft: { label: "Draft", className: "bg-zinc-100 text-zinc-700" },
-  pending_review: { label: "In review", className: "bg-amber-100 text-amber-900" },
-  published: { label: "Live", className: "bg-emerald-100 text-emerald-900" },
-  paused: { label: "Paused", className: "bg-zinc-200 text-zinc-800" },
-  rejected: { label: "Not approved", className: "bg-red-100 text-red-800" },
-  archived: { label: "Archived", className: "bg-zinc-100 text-zinc-500" },
+const STATUS: Record<ListingStatus, { en: string; fr: string; className: string }> = {
+  draft: { en: "Draft", fr: "Brouillon", className: "bg-zinc-100 text-zinc-700" },
+  pending_review: { en: "In review", fr: "En examen", className: "bg-amber-100 text-amber-900" },
+  published: { en: "Live", fr: "En ligne", className: "bg-emerald-100 text-emerald-900" },
+  paused: { en: "Paused", fr: "En pause", className: "bg-zinc-200 text-zinc-800" },
+  rejected: { en: "Not approved", fr: "Non approuvé", className: "bg-red-100 text-red-800" },
+  archived: { en: "Archived", fr: "Archivé", className: "bg-zinc-100 text-zinc-500" },
 };
 
-export const SAVED_MESSAGE: Record<string, string> = {
-  published: "Your listing is live. Share it below so your followers can see it.",
-  pending_review: "Saved. Our team checks items in this category before they go live, usually within a day.",
-  draft: "Saved as a draft. Publish it when you're ready.",
-  paused: "Paused. It's hidden until you resume it.",
-  archived: "Listing archived.",
-  error: "That didn't work. Please try again.",
+export function statusLabel(status: ListingStatus, locale: Locale): { label: string; className: string } {
+  const s = STATUS[status];
+  return { label: locale === "fr-CA" ? s.fr : s.en, className: s.className };
+}
+
+const SAVED: Record<string, { en: string; fr: string }> = {
+  published: { en: "Your listing is live. Share it below so your followers can see it.", fr: "Votre annonce est en ligne. Partagez-la ci-dessous pour que vos abonnés la voient." },
+  pending_review: {
+    en: "Saved. Our team checks items in this category before they go live, usually within a day.",
+    fr: "Enregistré. Notre équipe vérifie les articles de cette catégorie avant leur mise en ligne, habituellement en moins d'une journée.",
+  },
+  draft: { en: "Saved as a draft. Publish it when you're ready.", fr: "Enregistré comme brouillon. Publiez-le quand vous serez prêt." },
+  paused: { en: "Paused. It's hidden until you resume it.", fr: "En pause. L'annonce est masquée jusqu'à ce que vous la réactiviez." },
+  archived: { en: "Listing archived.", fr: "Annonce archivée." },
+  error: { en: "That didn't work. Please try again.", fr: "Ça n'a pas fonctionné. Veuillez réessayer." },
 };
+
+export function savedMessage(key: string | undefined, locale: Locale): string | null {
+  const m = key ? SAVED[key] : undefined;
+  return m ? (locale === "fr-CA" ? m.fr : m.en) : null;
+}

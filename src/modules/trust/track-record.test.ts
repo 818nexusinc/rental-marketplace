@@ -27,4 +27,10 @@ describe("track records", () => {
     expect(passportSummary({ ...base, verified_kinds: ["address", "phone"], address_source: "declared" }).checks).toBe("Verified: address on file, phone");
     expect(passportSummary({ ...base, verified_kinds: ["address"], address_source: "document" }).checks).toBe("Verified: address");
   });
+  it("summarises a customer in French for French store pages", () => {
+    const s = passportSummary({ ...base, verified_kinds: ["email"], test_kinds: ["phone"], completed_rentals: 2, late_returns: 1 }, true);
+    expect(s.checks).toBe("Vérifié : courriel · mode test : téléphone");
+    expect(s.history).toBe("2 locations retournées · membre depuis décembre 2026");
+    expect(s.flags).toEqual(["1 retour en retard"]);
+  });
 });
