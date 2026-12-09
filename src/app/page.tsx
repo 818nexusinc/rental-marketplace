@@ -1,69 +1,62 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const pillars = [
+  { title: "Rent or buy on one page", body: "Every item can be offered for rent, for sale, or both, with live availability so nothing is double-booked." },
+  { title: "Verified people and businesses", body: "Checks scale with the transaction: email and phone for small orders, ID for valuable rentals, business checks for vendors." },
+  { title: "Clear protection, plainly labelled", body: "Deposits, vendor insurance and transaction insurance are different things, and each order shows exactly which apply." },
+  { title: "Local pickup and delivery", body: "Vendors set pickup locations and delivery zones. Courier shipping follows in a later phase." },
+];
+
+const protectionTerms = [
+  { term: "Security deposit", meaning: "A refundable hold on your card. It is not insurance." },
+  { term: "Vendor insurance", meaning: "The vendor's own policy. It does not automatically cover your order." },
+  { term: "Insured order", meaning: "Shown only when an insurer has confirmed coverage for that specific order." },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-16 px-6 py-16">
+      <header className="flex flex-col gap-4">
+        <p className="text-sm font-medium uppercase tracking-wide text-emerald-700">In development · Canada</p>
+        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">
+          Rent or buy what you need from verified people and businesses near you.
+        </h1>
+        <p className="max-w-2xl text-lg text-zinc-600">
+          A marketplace for party gear, tools, equipment and more, built around trust you can check and
+          prices you can see before you pay.
+        </p>
+        <form action="/browse" method="get" role="search" className="flex max-w-xl gap-2">
+          <label htmlFor="home-q" className="sr-only">Search items</label>
+          <input id="home-q" name="q" type="search" placeholder="Tent, drill, projector…"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-600" />
+          <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800">Search</button>
+        </form>
+        <p className="text-sm"><Link href="/browse" className="text-emerald-800 underline">Browse everything in New Brunswick</Link></p>
+      </header>
+
+      <section aria-labelledby="pillars" className="flex flex-col gap-6">
+        <h2 id="pillars" className="text-xl font-semibold text-zinc-900">What the first release does</h2>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {pillars.map((p) => (
+            <li key={p.title} className="rounded-xl border border-zinc-200 p-5">
+              <h3 className="font-medium text-zinc-900">{p.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-600">{p.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="protection" className="flex flex-col gap-4">
+        <h2 id="protection" className="text-xl font-semibold text-zinc-900">How we talk about protection</h2>
+        <dl className="divide-y divide-zinc-200 rounded-xl border border-zinc-200">
+          {protectionTerms.map((t) => (
+            <div key={t.term} className="grid gap-1 p-5 sm:grid-cols-3">
+              <dt className="font-medium text-zinc-900">{t.term}</dt>
+              <dd className="text-sm leading-6 text-zinc-600 sm:col-span-2">{t.meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </main>
   );
 }
