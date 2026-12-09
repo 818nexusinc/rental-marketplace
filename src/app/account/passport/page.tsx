@@ -6,12 +6,22 @@ import { stars } from "@/modules/reviews/schema";
 import { myCustomerRatings, myPassport } from "@/modules/trust/track-record";
 import { passportSummary } from "@/modules/trust/track-record-format";
 import { localTitle } from "@/lib/page-title";
+import { inputClass } from "@/components/form";
+import { disputeRatingAction } from "./actions";
 
 export const generateMetadata = localTitle("Your Trust Passport", "Votre passeport de confiance", { robots: { index: false } });
 
 /** What stores see about the customer when they book, and each store's rating with its note. */
-async function Passport() {
+const NOTICES: Record<string, [string, string]> = {
+  disputed: ["Thanks. Our team will look at this rating. You'll see the outcome here.", "Merci. Notre équipe examinera cette note. Vous verrez la décision ici."],
+  reason_required: ["Tell us briefly why the rating is unfair.", "Expliquez brièvement pourquoi la note est injuste."],
+  already_disputed: ["You've already asked us to look at this rating.", "Vous nous avez déjà demandé d'examiner cette note."],
+  failed: ["That didn't work. Please try again.", "Cela n'a pas fonctionné. Veuillez réessayer."],
+};
+
+async function Passport({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const user = await requireUser("/account/passport");
+  const { notice } = await searchParams;
   const fr = user.locale === "fr-CA";
   const t = translator(fr);
   const [p, ratings] = await Promise.all([myPassport(), myCustomerRatings()]);
@@ -26,6 +36,8 @@ async function Passport() {
           "When you book or claim something, the store sees this summary: which checks you've passed (never your documents), your past orders, and how other stores rated you.",
           "Quand vous réservez ou réclamez un article, la boutique voit ce résumé : les vérifications réussies (jamais vos documents), vos commandes passées et les notes des autres boutiques.")}</p>
       </header>
+
+      {notice && NOTICES[notice] ? <p role="status" className="rounded-lg bg-zinc-50 p-3 text-sm">{NOTICES[notice][fr ? 1 : 0]}</p> : null}
 
       {s && p ? (
         <section aria-labelledby="seen" className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4">
@@ -48,24 +60,43 @@ async function Passport() {
         {ratings.length === 0 ? <p className="text-zinc-600">{t("No ratings yet.", "Aucune note pour l'instant.")}</p> : (
           <ul className="flex flex-col gap-2">
             {ratings.map((r) => (
-              <li key={r.order_number} className="flex flex-col gap-1 rounded-xl border border-zinc-200 p-3 text-sm">
+              <li key={r.id} className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-3 text-sm">
                 <p><span className="text-amber-500">{stars(r.rating)}</span> <span className="font-medium text-zinc-900">{r.store_name}</span>
                   <span className="text-zinc-500"> · {when(r.rated_at)} · <Link href={`/orders/${r.order_number}`} className="underline">{r.order_number}</Link></span></p>
                 {r.note ? <p className="text-zinc-700">“{r.note}”</p> : null}
+                {r.hidden ? (
+                  <p className="rounded bg-zinc-100 p-2 text-zinc-700">{t("Removed by our team: stores no longer see it in your average.", "Retirée par notre équipe : les boutiques ne la voient plus dans votre moyenne.")}{r.hidden_reason ? ` (${r.hidden_reason})` : ""}</p>
+                ) : r.disputed_at ? (
+                  <p className="text-zinc-600">{t(`You asked us to look at this on ${when(r.disputed_at)}. It still counts until our team decides.`, `Vous nous avez demandé d'examiner cette note le ${when(r.disputed_at)}. Elle compte jusqu'à la décision de notre équipe.`)}</p>
+                ) : (
+                  <details>
+                    <summary className="cursor-pointer text-zinc-600 underline">{t("This rating is unfair", "Cette note est injuste")}</summary>
+                    <form action={disputeRatingAction} className="mt-2 flex flex-col gap-2">
+                      <input type="hidden" name="ratingId" value={r.id} />
+                      <label className="flex flex-col gap-1">
+                        <span className="text-zinc-700">{t("What happened? Our team reads this; the store doesn't.", "Que s'est-il passé? Notre équipe lit ce message; la boutique, non.")}</span>
+                        <textarea name="reason" required maxLength={500} rows={3} className={inputClass} />
+                      </label>
+                      <div><button type="submit" className="rounded-lg border border-zinc-300 px-3 py-1.5 font-medium">{t("Ask our team to review it", "Demander à notre équipe de l'examiner")}</button></div>
+                    </form>
+                  </details>
+                )}
               </li>
             ))}
           </ul>
         )}
-        <p className="text-xs text-zinc-500">{t("Think a rating is unfair? You can message the store from the order page.", "Une note vous semble injuste? Vous pouvez écrire à la boutique depuis la page de la commande.")}</p>
+        <p className="text-xs text-zinc-500">{t(
+          "Our team removes a rating only if it breaks the rules: abuse, private details, or not about the order. A low rating alone isn't removed.",
+          "Notre équipe retire une note seulement si elle enfreint les règles : propos abusifs, renseignements personnels ou sans rapport avec la commande. Une note basse n'est pas retirée pour autant.")}</p>
       </section>
     </div>
   );
 }
 
-export default function PassportPage() {
+export default function PassportPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">…</p>}><Passport /></Suspense>
+      <Suspense fallback={<p className="text-zinc-500">…</p>}><Passport searchParams={searchParams} /></Suspense>
     </main>
   );
 }
