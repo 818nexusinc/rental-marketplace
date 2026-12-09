@@ -1,5 +1,5 @@
+import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
@@ -7,7 +7,7 @@ import { TrackRecord, RatingBadge, StoreReviews } from "@/components/store-revie
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, offerLabels, pickLocale } from "@/modules/sharing/format";
+import { badgeLabels, offerLabels } from "@/modules/sharing/format";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
 type Props = {
@@ -37,7 +37,7 @@ async function StorefrontView({ params, searchParams }: Props) {
   const { store, listings } = result;
 
   const sp = await searchParams;
-  const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
+  const locale = await requestLocale(sp.lang);
   const fr = locale === "fr-CA";
   const badges = badgeLabels(store.badges, locale);
 

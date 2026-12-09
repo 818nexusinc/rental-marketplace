@@ -1,13 +1,13 @@
+import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
 import { Suspense } from "react";
 import { ListingCard } from "@/components/listing-card";
 import { inputClass, buttonClass } from "@/components/form";
 import { listListingCities, searchListings } from "@/modules/catalogue/browse";
 import { browseHref, PAGE_SIZE, parseBrowseFilters, type BrowseFilters } from "@/modules/catalogue/filters";
 import { listCategories, type CategoryOption } from "@/modules/listings/service";
-import { pickLocale, type Locale } from "@/modules/sharing/format";
+import { type Locale } from "@/modules/sharing/format";
 import { geocodeSearchOrigin, geocodingEnabled } from "@/modules/geo/geocode";
 import { RADII_KM } from "@/modules/geo/geocode-parse";
 import { UseMyLocation } from "./use-my-location";
@@ -106,7 +106,7 @@ function Filters({ f, categories, cities, locale }: { f: BrowseFilters; categori
 
 async function Results({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
+  const locale = await requestLocale(sp.lang);
   const fr = locale === "fr-CA";
   const f = parseBrowseFilters(sp);
   const origin = f.lat != null && f.lng != null ? { lat: f.lat, lng: f.lng } : f.near ? await geocodeSearchOrigin(f.near) : null;

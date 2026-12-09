@@ -4,9 +4,18 @@ export function formatCad(cents: number, locale: Locale = "en-CA"): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "CAD" }).format(cents / 100);
 }
 
-export function pickLocale(acceptLanguage: string | null | undefined, langParam?: string | null): Locale {
+/** Cookie set by the header's language switch ("en" or "fr"). */
+export const LANG_COOKIE = "lang";
+
+/**
+ * Site language: an explicit ?lang=fr|en wins (shared links), then the language the person
+ * chose with the header switch (cookie), then the browser's first language.
+ */
+export function pickLocale(acceptLanguage: string | null | undefined, langParam?: string | null, langCookie?: string | null): Locale {
   if (langParam === "fr") return "fr-CA";
   if (langParam === "en") return "en-CA";
+  if (langCookie === "fr") return "fr-CA";
+  if (langCookie === "en") return "en-CA";
   const first = (acceptLanguage ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
   return first.startsWith("fr") ? "fr-CA" : "en-CA";
 }
