@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { closeCase, refundOrder, resolveDispute } from "@/modules/admin/cases";
 import { CAN_CAPTURE, CAN_REFUND, hasAny, requireStaff } from "@/modules/admin/staff";
+import { approveRiskReview } from "@/modules/trust/risk-check";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const ORDER = /^RM-[0-9A-F]{10}$/;
@@ -48,4 +49,13 @@ export async function findOrderAction(form: FormData): Promise<void> {
   await requireStaff("/admin");
   const order = String(form.get("order") ?? "").trim().toUpperCase();
   redirect(ORDER.test(order) ? `/admin/orders/${order}` : "/admin?notice=not_found");
+}
+
+/** Approve a customer flagged by the risk rules for that listing, for 7 days. */
+export async function approveRiskAction(form: FormData): Promise<void> {
+  const { user } = await requireStaff("/admin");
+  const caseId = String(form.get("caseId") ?? "");
+  if (!UUID.test(caseId)) redirect("/admin");
+  const error = await approveRiskReview(caseId, user.id);
+  redirect(`/admin?notice=${error ? "risk_failed" : "risk_approved"}`);
 }

@@ -8,6 +8,9 @@ import { listListingCities, searchListings } from "@/modules/catalogue/browse";
 import { browseHref, PAGE_SIZE, parseBrowseFilters, type BrowseFilters } from "@/modules/catalogue/filters";
 import { listCategories, type CategoryOption } from "@/modules/listings/service";
 import { pickLocale, type Locale } from "@/modules/sharing/format";
+import { geocodeSearchOrigin, geocodingEnabled } from "@/modules/geo/geocode";
+import { RADII_KM } from "@/modules/geo/geocode-parse";
+import { UseMyLocation } from "./use-my-location";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -34,6 +37,15 @@ const T = {
   empty: { en: "The first vendors are adding their items. Check back soon, or open your own store.", fr: "Les premiers vendeurs ajoutent leurs articles. Revenez bientôt ou ouvrez votre boutique." },
   sell: { en: "Open your store", fr: "Ouvrir ma boutique" },
   results: { en: (n: number) => `${n} ${n === 1 ? "item" : "items"}`, fr: (n: number) => `${n} ${n === 1 ? "article" : "articles"}` },
+  near: { en: "Near (postal code or town)", fr: "Près de (code postal ou ville)" },
+  nearPlaceholder: { en: "E1C 4P1 or Dieppe", fr: "E1C 4P1 ou Dieppe" },
+  within: { en: "Within", fr: "Dans un rayon de" },
+  myLocation: { en: "Use my location", fr: "Utiliser ma position" },
+  locating: { en: "Finding you…", fr: "Localisation…" },
+  denied: { en: "Location isn't available. Type a postal code instead.", fr: "Position non disponible. Entrez plutôt un code postal." },
+  nearOff: { en: "Searching by postal code isn't switched on yet. Use your location or pick a town.", fr: "La recherche par code postal n'est pas encore activée. Utilisez votre position ou choisissez une ville." },
+  nearUnknown: { en: "We couldn't find that place in New Brunswick.", fr: "Lieu introuvable au Nouveau-Brunswick." },
+  nearYou: { en: "Nearest first. Distances are approximate.", fr: "Les plus proches d'abord. Distances approximatives." },
   prev: { en: "Previous", fr: "Précédent" },
   next: { en: "Next", fr: "Suivant" },
 } as const;
@@ -73,6 +85,21 @@ function Filters({ f, categories, cities, locale }: { f: BrowseFilters; categori
         </select>
       </fieldset>
       <button type="submit" className={buttonClass}>{tr("search", locale)}</button>
+      <div className="flex flex-wrap items-end gap-3 sm:col-span-5">
+        <div className="flex flex-col gap-1">
+          <label htmlFor="near" className="text-sm font-medium text-zinc-900">{tr("near", locale)}</label>
+          <input id="near" name="near" defaultValue={f.near ?? ""} placeholder={tr("nearPlaceholder", locale)} className={`${inputClass} w-56`} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="radius" className="text-sm font-medium text-zinc-900">{tr("within", locale)}</label>
+          <select id="radius" name="radius" defaultValue={String(f.radius)} className={inputClass}>
+            {RADII_KM.map((r) => <option key={r} value={r}>{r} km</option>)}
+          </select>
+        </div>
+        <input type="hidden" name="lat" defaultValue={f.lat ?? ""} />
+        <input type="hidden" name="lng" defaultValue={f.lng ?? ""} />
+        <UseMyLocation label={tr("myLocation", locale)} busyLabel={tr("locating", locale)} deniedLabel={tr("denied", locale)} />
+      </div>
     </form>
   );
 }
@@ -82,8 +109,10 @@ async function Results({ searchParams }: { searchParams: SP }) {
   const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
   const fr = locale === "fr-CA";
   const f = parseBrowseFilters(sp);
-  const [categories, cities, { items, total }] = await Promise.all([listCategories(), listListingCities(), searchListings(f)]);
-  const filtered = Boolean(f.q || f.category || f.city || f.mode);
+  const origin = f.lat != null && f.lng != null ? { lat: f.lat, lng: f.lng } : f.near ? await geocodeSearchOrigin(f.near) : null;
+  const nearProblem = f.near && !origin ? (geocodingEnabled() ? tr("nearUnknown", locale) : tr("nearOff", locale)) : null;
+  const [categories, cities, { items, total }] = await Promise.all([listCategories(), listListingCities(), searchListings(f, origin)]);
+  const filtered = Boolean(f.q || f.category || f.city || f.mode || origin);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const lang = fr ? "fr" : null;
 
@@ -95,6 +124,9 @@ async function Results({ searchParams }: { searchParams: SP }) {
       </header>
 
       <Filters f={f} categories={categories} cities={cities} locale={locale} />
+
+      {nearProblem ? <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{nearProblem}</p> : null}
+      {origin && items.length > 0 ? <p className="text-sm text-zinc-500">{tr("nearYou", locale)}</p> : null}
 
       <nav aria-label={tr("category", locale)} className="-mx-1 flex gap-2 overflow-x-auto pb-1">
         {categories.map((c) => (

@@ -23,6 +23,7 @@ export function ListingCard({ listing, locale }: { listing: Card; locale: Locale
         </span>
         <span className="text-xs text-zinc-500">
           {listing.vendor_name}{listing.vendor_city ? ` · ${listing.vendor_city}` : ""}
+          {listing.distance_km != null ? ` · ${fr ? "≈" : "~"}${listing.distance_km} km` : ""}
           {verified ? <span className="ml-1 text-emerald-800">· {fr ? "Vérifié" : "Verified"}</span> : null}
         </span>
       </div>
