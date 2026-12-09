@@ -31,7 +31,7 @@ async function Cases({ searchParams }: { searchParams: Promise<{ notice?: string
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Open cases</h1>
-          <p className="text-sm text-zinc-500">Your roles: {roles.join(", ")} · <Link href="/admin/insurance" className="underline">Insurance certificates</Link> · <Link href="/admin/emails" className="underline">Emails</Link> · <Link href="/admin/jobs" className="underline">Scheduled jobs</Link></p>
+          <p className="text-sm text-zinc-500">Your roles: {roles.join(", ")} · <Link href="/admin/insurance" className="underline">Insurance certificates</Link> · <Link href="/admin/emails" className="underline">Emails</Link> · <Link href="/admin/jobs" className="underline">Scheduled jobs</Link> · <Link href="/admin/reviews" className="underline">Reviews</Link></p>
         </div>
         <form action={findOrderAction} className="flex gap-2">
           <input name="order" placeholder="RM-…" aria-label="Order number" className={inputClass} />

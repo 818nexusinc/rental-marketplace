@@ -229,3 +229,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - Late renter cancellations keep half of the rental but refund the delivery fee and its tax in full.
 - Migration 0029; test `24_local_delivery`.
 - Not yet: Google address autocomplete (needs the Google key), delivery time slots, reminder emails worded for delivery.
+
+## Phase 1 slice: customer reviews of stores (in review)
+
+- After a completed order (returned rental, picked-up purchase or giveaway), the customer can rate the store 1 to 5 stars with an optional comment, once per store order, within 60 days (`review_eligibility`, `submit_store_review`).
+- Store page and listing pages show the average rating and count, and the store page lists recent reviews with first name and initial only (`store_rating`, `store_reviews_public`).
+- Stores see their reviews at `/sell/reviews`, can reply once publicly, and can report a review; a report opens a staff case.
+- Staff hide or restore reviews at `/admin/reviews` (support, compliance, admin); hiding resolves the open report case. Hidden reviews don't count in the average.
+- Migration 0030; test `25_store_reviews`.
+- Not yet: reviews of customers by stores, review reminder email, photos in reviews.

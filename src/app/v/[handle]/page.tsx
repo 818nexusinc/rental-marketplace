@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
+import { RatingBadge, StoreReviews } from "@/components/store-reviews";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -49,6 +50,7 @@ async function StorefrontView({ params, searchParams }: Props) {
         ) : null}
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{store.display_name}</h1>
+          <RatingBadge handle={store.handle} fr={fr} />
           {store.service_area_text ? <p className="text-zinc-600">{store.service_area_text}</p> : null}
           {badges.length ? (
             <ul className="flex flex-wrap gap-2">
@@ -89,6 +91,8 @@ async function StorefrontView({ params, searchParams }: Props) {
           </ul>
         )}
       </section>
+
+      <StoreReviews handle={store.handle} fr={fr} />
 
       <Suspense fallback={null}>
         <VisitTracker target={{ kind: "storefront", handle: store.handle }} searchParams={searchParams} locale={locale} />

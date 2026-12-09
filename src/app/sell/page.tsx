@@ -83,6 +83,7 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
         <ul className="mt-2 list-disc pl-5 text-sm text-zinc-700">
           <li><Link href={`/sell/orders?store=${org.id}`} className="text-emerald-800 underline">Orders</Link>: hand over rentals and sales, record returns.</li>
           <li><Link href={`/sell/listings?store=${org.id}`} className="text-emerald-800 underline">Add and manage your items</Link>. Each one gets its own link to share.</li>
+          <li><Link href={`/sell/reviews?store=${org.id}`} className="text-emerald-800 underline">Reviews</Link>: read and reply to what customers say.</li>
           <li><Link href={`/sell/delivery?store=${org.id}`} className="text-emerald-800 underline">Delivery</Link>: deliver orders yourself for a fee you set.</li>
           <li><Link href={`/sell/insurance?store=${org.id}`} className="text-emerald-800 underline">Insurance certificate</Link>: upload it to show a verified insurance badge.</li>
           <li><Link href={`/sell/payouts?store=${org.id}`} className="text-emerald-800 underline">{org.payouts_enabled ? "Payouts are set up" : "Set up payouts"}</Link>{org.payouts_enabled ? "." : " before your first paid order."}</li>
