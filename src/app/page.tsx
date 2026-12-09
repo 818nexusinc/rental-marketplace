@@ -68,13 +68,15 @@ const CHIP_DOTS = ["bg-rent", "bg-buy", "bg-give", "bg-kelp"];
 
 function toTag(l: ListingCard, locale: Locale, mode: HeroMode): HeroTag {
   const fr = locale === "fr-CA";
-  const price = mode === "give" ? (fr ? "Gratuit" : "Free")
-    : mode === "rent" && l.daily_rate_cents != null ? `${formatCad(l.daily_rate_cents, locale)}${fr ? "/jour" : "/day"}`
-    : formatCad(l.sale_price_cents ?? 0, locale);
+  // Whole dollars read better on a small tag: "$28", not "$28.00".
+  const cad = (cents: number) => formatCad(cents, locale).replace(/[.,]00(?=\D|$)/, "");
+  const rent = mode === "rent" && l.daily_rate_cents != null;
+  const price = mode === "give" ? (fr ? "Gratuit" : "Free") : rent ? cad(l.daily_rate_cents!) : cad(l.sale_price_cents ?? 0);
   return {
     href: fr ? `/l/${l.share_code}?lang=fr` : `/l/${l.share_code}`,
     title: l.title,
     price,
+    unit: rent ? (fr ? "/jour" : "/day") : null,
     place: l.vendor_city,
     photoUrl: l.photo_paths[0] ? publicStorageUrl(l.photo_paths[0]) : null,
     verified: badgeLabels(l.vendor_badges, locale).length > 0,
@@ -90,6 +92,7 @@ function categoryTags(categories: CategoryOption[], locale: Locale, mode: HeroMo
     href: `/browse?mode=${browseMode}&category=${c.slug}${fr ? "&lang=fr" : ""}`,
     title: fr ? c.name_fr : c.name_en,
     price: mode === "rent" ? (fr ? "À louer" : "To rent") : mode === "buy" ? (fr ? "À vendre" : "For sale") : (fr ? "Gratuit" : "Free"),
+    unit: null,
     place: (fr ? c.examples_fr : c.examples_en) ?? null,
     photoUrl: null,
     verified: false,

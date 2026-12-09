@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SwingLine } from "./swing-line";
 import type { Locale } from "@/modules/sharing/format";
 
 export type HeroMode = "rent" | "buy" | "give";
@@ -11,6 +12,8 @@ export interface HeroTag {
   href: string;
   title: string;
   price: string;
+  /** "/day" for rentals, shown smaller next to the price. */
+  unit: string | null;
   place: string | null;
   photoUrl: string | null;
   verified: boolean;
@@ -63,6 +66,36 @@ const MODES: Record<HeroMode, {
   },
 };
 
+// A sine wave tile, repeated twice so sliding it left by half loops seamlessly.
+function wavePath(width: number, period: number, amp: number, base: number) {
+  let d = `M0 ${base}`;
+  for (let x = 0; x < width; x += period) {
+    d += ` C${x + period / 3} ${base - amp} ${x + (2 * period) / 3} ${base + amp} ${x + period} ${base}`;
+  }
+  return d;
+}
+const FRONT = wavePath(2880, 360, 14, 26);
+const BACK = wavePath(2880, 480, 10, 20);
+
+const BUOY_PAINT: Record<HeroMode, { body: string; band1: string; band2: string; pill: string }> = {
+  rent: { body: "var(--color-rent)", band1: "var(--color-give)", band2: "var(--color-buy)", pill: "bg-rent text-white" },
+  buy: { body: "var(--color-buy)", band1: "var(--color-rent)", band2: "var(--color-give)", pill: "bg-buy text-ink" },
+  give: { body: "var(--color-give)", band1: "var(--color-kelp)", band2: "var(--color-rent)", pill: "bg-give text-ink" },
+};
+
+function Buoy({ mode }: { mode: HeroMode }) {
+  const p = BUOY_PAINT[mode];
+  return (
+    <svg viewBox="0 0 40 60" className="h-14 w-10" aria-hidden="true">
+      <rect x="17" y="0" width="6" height="10" rx="2" fill="var(--color-ink)" />
+      <rect x="4" y="7" width="32" height="48" rx="16" fill={p.body} stroke="var(--color-ink)" strokeWidth="2.5" />
+      <rect x="5.3" y="22" width="29.4" height="7" fill={p.band1} />
+      <rect x="5.3" y="29" width="29.4" height="7" fill={p.band2} />
+      <ellipse cx="14" cy="16" rx="3" ry="5" fill="#fff" opacity=".45" />
+    </svg>
+  );
+}
+
 export function HomeHero({ locale, tags, cities }: { locale: Locale; tags: Record<HeroMode, HeroTag[]>; cities: string[] }) {
   const [mode, setMode] = useState<HeroMode>("rent");
   const fr = locale === "fr-CA";
@@ -70,20 +103,33 @@ export function HomeHero({ locale, tags, cities }: { locale: Locale; tags: Recor
   const m = MODES[mode];
 
   return (
-    <section className={`relative overflow-hidden border-b-2 border-ink transition-colors duration-500 ${m.ground}`}>
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex flex-col gap-7">
-          <div role="group" aria-label={fr ? "Que voulez-vous faire?" : "What do you want to do?"}
-            className="inline-flex self-start rounded-full border-2 border-ink bg-white p-1">
-            {(Object.keys(MODES) as HeroMode[]).map((key) => (
-              <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}
-                className={`min-h-11 rounded-full px-5 font-bold transition-colors duration-300 sm:px-6 ${mode === key ? MODES[key].button : "text-ink hover:bg-fog"}`}>
-                {t(MODES[key].label)}
-              </button>
-            ))}
+    <section className={`relative overflow-hidden transition-colors duration-700 ${m.ground}`}>
+      <div className="mx-auto grid w-full max-w-6xl items-start gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[1fr_1.12fr] lg:gap-10 lg:pt-12">
+        <div className="order-2 flex flex-col gap-6 lg:order-1 lg:pt-6">
+          <div className="flex items-end justify-between gap-4">
+            <div role="group" aria-label={fr ? "Que voulez-vous faire?" : "What do you want to do?"} className="flex items-end gap-2 sm:gap-4">
+              {(Object.keys(MODES) as HeroMode[]).map((key, i) => {
+                const on = mode === key;
+                return (
+                  <button key={key} type="button" aria-pressed={on} onClick={() => setMode(key)}
+                    className="group flex min-w-16 flex-col items-center gap-1 rounded-2xl px-1 pb-1">
+                    <span className={`transition-transform duration-300 ${on ? "-translate-y-2.5 scale-110" : "group-hover:-translate-y-1"}`}>
+                      <span className={`block ${on ? "" : "bob"}`} style={{ animationDelay: `${-i * 0.9}s` }}><Buoy mode={key} /></span>
+                    </span>
+                    <span className={`rounded-full border-2 border-ink px-3.5 py-1 text-base font-bold transition-colors duration-300 ${on ? BUOY_PAINT[key].pill : "bg-white text-ink"}`}>
+                      {t(MODES[key].label)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <span aria-hidden="true"
+              className="sticker hand hidden h-24 w-24 shrink-0 -rotate-8 items-center justify-center rounded-full border-2 border-dashed border-ink bg-white p-2 text-center text-[15px] font-bold leading-tight text-ink shadow-ink-sm sm:flex">
+              {fr ? "Fait au N.-B." : "Made in N.B."}
+            </span>
           </div>
 
-          <h1 key={`h-${mode}`} className="max-w-[13ch] animate-rise text-[clamp(2.5rem,6.2vw,4.6rem)] font-extrabold leading-[1.02] text-ink">
+          <h1 key={`h-${mode}`} className="max-w-[13ch] animate-rise text-[clamp(2.4rem,6vw,4.5rem)] font-extrabold leading-[1.02] text-ink">
             {t(m.headline)}
           </h1>
           <p key={`p-${mode}`} className="max-w-xl animate-rise text-lg leading-relaxed text-zinc-700 [animation-delay:80ms] sm:text-xl">
@@ -121,35 +167,22 @@ export function HomeHero({ locale, tags, cities }: { locale: Locale; tags: Recor
           )}
         </div>
 
-        <div className="relative" role="group" aria-label={fr ? "Articles à découvrir" : "Items to discover"}>
-          <svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 top-0 h-14 w-full">
-            <path d="M0 6 Q300 72 600 6" stroke="var(--color-ink)" strokeWidth="3" fill="none" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <ul key={mode} className="relative grid grid-cols-2 gap-x-5 gap-y-10 pt-16">
-            {tags[mode].slice(0, 4).map((tag, i) => (
-              <li key={tag.href + i} className={`hanging-tag ${i === 1 ? "mt-8 [--string:72px]" : i > 1 ? "[--string:48px]" : ""}`}
-                style={{ animationDelay: `${-i * 1.3}s, ${i * 90}ms` }}>
-                <Link href={tag.href}
-                  className={`flex h-full flex-col gap-2 rounded-[22px] border-2 border-ink p-4 pt-8 ${m.tags[i % 4]}`}>
-                  <span aria-hidden="true" className="absolute left-[calc(50%-8px)] top-2.5 h-3.5 w-3.5 rounded-full border-2 border-ink bg-white" />
-                  {tag.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage URL, already resized
-                    <img src={tag.photoUrl} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl border-2 border-ink object-cover" />
-                  ) : null}
-                  <span className="font-display text-xl font-bold sm:text-2xl">{tag.price}</span>
-                  <span className="line-clamp-2 font-bold leading-snug">{tag.title}</span>
-                  {tag.place ? <span className="text-sm">{tag.place}</span> : null}
-                  {tag.verified ? (
-                    <span className="inline-flex items-center gap-1 self-start rounded-full bg-white px-2 py-0.5 text-xs font-bold text-kelp">
-                      <svg viewBox="0 0 14 14" className="h-3 w-3" aria-hidden="true"><path d="M2 7.5l3 3 7-7" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>
-                      {fr ? "Vérifié" : "Verified"}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <div className="order-1 lg:order-2">
+          <SwingLine key={mode} tags={tags[mode]} tones={m.tags}
+            label={fr ? "Articles à découvrir" : "Items to discover"}
+            hint={fr ? "allez, faites-les balancer" : "go on, give them a swing"} />
         </div>
+      </div>
+
+      {/* The tide: two waves drifting at different speeds into the page below. */}
+      <div aria-hidden="true" className="relative mt-10 h-12 overflow-hidden">
+        <svg viewBox="0 0 2880 48" preserveAspectRatio="none" className="wave-drift-slow absolute left-0 top-0 h-full w-[200%]">
+          <path d={`${BACK} V48 H0 Z`} fill="#ffffff" opacity=".55" />
+        </svg>
+        <svg viewBox="0 0 2880 48" preserveAspectRatio="none" className="wave-drift absolute left-0 top-0 h-full w-[200%]">
+          <path d={`${FRONT} V48 H0 Z`} fill="var(--color-zinc-50)" />
+          <path d={FRONT} fill="none" stroke="var(--color-ink)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+        </svg>
       </div>
     </section>
   );

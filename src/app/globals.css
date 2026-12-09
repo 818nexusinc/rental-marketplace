@@ -48,6 +48,8 @@
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
 
+  --font-hand: var(--font-hand-face), "Comic Sans MS", cursive;
+
   --shadow-ink: 0 6px 0 var(--color-ink);
   --shadow-ink-sm: 0 4px 0 var(--color-ink);
 
@@ -62,6 +64,19 @@
   @keyframes rise {
     from { transform: translateY(32px); opacity: 0; }
     to { transform: none; opacity: 1; }
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(-7px) rotate(4deg); }
+  }
+  @keyframes drift {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-8deg) scale(1); }
+    30% { transform: rotate(4deg) scale(1.06); }
+    60% { transform: rotate(-12deg) scale(1.02); }
   }
   @keyframes tide {
     from { transform: scaleX(0); }
@@ -129,6 +144,25 @@
   .hanging-tag:focus-within {
     animation-duration: 0.9s, 0.8s;
     filter: drop-shadow(0 18px 22px rgb(11 31 51 / 0.25));
+  }
+
+  /* Hand-lettered notes: Shantell Sans with its bounce and informal axes turned up. */
+  .hand {
+    font-family: var(--font-hand);
+    font-variation-settings: "INFM" 100, "BNCE" 60;
+  }
+  .bob {
+    animation: bob 3.2s ease-in-out infinite;
+  }
+  /* Two copies of a wave side by side, sliding left forever. */
+  .wave-drift {
+    animation: drift 14s linear infinite;
+  }
+  .wave-drift-slow {
+    animation: drift 22s linear infinite reverse;
+  }
+  .sticker:hover {
+    animation: wiggle 0.6s ease-in-out;
   }
 
   .lift {

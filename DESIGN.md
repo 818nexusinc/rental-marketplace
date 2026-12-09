@@ -33,6 +33,8 @@ Never say "insured" with kelp unless coverage is confirmed for that order (see A
   h1 clamp(40px, 6.2vw, 74px), line-height 1.02. h2 24 to 36 px.
 - Body: **Atkinson Hyperlegible Next** 400/600/700 (`font-sans`). Built for low-vision readers,
   clear French accents. Body 16 to 20 px, never under 14 px for small print.
+- Hand: **Shantell Sans** with its bounce and informal axes (`.hand`), only for little notes and
+  stickers ("go on, give them a swing", "Made in N.B."). Never for content people must read.
 - Sentence case everywhere. No all-caps labels, no letter-spaced eyebrows.
 
 ## Shape and depth
@@ -49,7 +51,11 @@ Motion answers people or marks arrival; it is never constant decoration except t
 
 | Class | Use |
 | --- | --- |
-| `hanging-tag` | Hero listings sway on their string; faster on hover |
+| `SwingLine` (`src/app/swing-line.tsx`) | Home hero: listings hang on a washing line as pendulums. A passing mouse pushes them, people can grab and fling them, a light breeze keeps them moving; a tap without dragging opens the listing. Pauses off screen |
+| Buoy switch (`home-hero.tsx`) | Rent / Buy / Give are buoys bobbing (`bob`); the chosen one lifts and the hero repaints |
+| Tide (`wave-drift`) | Two waves drift under the hero into the page |
+| `sticker` | Stickers wiggle on hover |
+| `hanging-tag` | CSS-only sway for tags outside the hero |
 | `buoy-bands` / `<BuoyBands>` | Four colour bands roll in like the tide (footer, cards) |
 | `animate-rise` | Content arriving: headline after a mode switch, form messages, opened panels |
 | `press` | Buttons lift on hover, press down on tap |
