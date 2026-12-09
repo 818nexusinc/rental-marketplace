@@ -9,6 +9,7 @@ import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels, formatCad, pickLocale, type Locale } from "@/modules/sharing/format";
 import { defaultShareText } from "@/modules/sharing/links";
 import { getPublicListing, type PublicListing } from "@/modules/sharing/queries";
+import { RentalDates } from "./rental-dates";
 
 type Props = {
   params: Promise<{ code: string }>;
@@ -91,9 +92,17 @@ async function ListingView({ params, searchParams }: Props) {
           ) : null}
         </section>
 
-        <p className="text-sm text-zinc-600">
-          {fr ? "La réservation et l'achat en ligne arrivent bientôt." : "Online booking and checkout are coming soon."}
-        </p>
+        {canRent ? (
+          <Suspense fallback={<div className="h-64 rounded-xl border border-zinc-200" />}>
+            <RentalDates listing={listing} locale={locale}
+              start={typeof sp.start === "string" ? sp.start : undefined}
+              end={typeof sp.end === "string" ? sp.end : undefined}
+              lang={fr ? "fr" : null} />
+          </Suspense>
+        ) : null}
+        {canBuy ? (
+          <p className="text-sm text-zinc-600">{fr ? "L'achat en ligne arrive bientôt." : "Online checkout opens soon."}</p>
+        ) : null}
 
         <SharePanel
           baseUrl={siteUrl()}

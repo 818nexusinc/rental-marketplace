@@ -1,0 +1,23 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+
+export interface DayAvailability { day: string; available: number }
+
+/** Free units per day for a published rental listing. A guide only: booking re-checks under a lock. */
+export async function getAvailability(shareCode: string, from: string, days: number): Promise<DayAvailability[]> {
+  "use cache";
+  cacheTag(`availability:${shareCode}`);
+  cacheLife("seconds");
+  const { data, error } = await createSupabasePublicClient()
+    .rpc("listing_availability", { p_share_code: shareCode, p_from: from, p_days: days });
+  if (error) throw new Error(`availability lookup failed: ${error.message}`);
+  return (data ?? []) as DayAvailability[];
+}
+
+/** Units free on every day from start up to (not including) the return day. */
+export function availableForRange(days: DayAvailability[], start: string, end: string): number | null {
+  const inRange = days.filter((d) => d.day >= start && d.day < end);
+  if (inRange.length === 0) return null;
+  return Math.min(...inRange.map((d) => d.available));
+}

@@ -73,3 +73,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/browse`: keyword search (web-style queries), category chips and filter, town/city filter built from live listings, rent/buy filter, 24 per page, English/French by browser or `?lang=fr`, cached and refreshed when a vendor saves a listing
 - [x] Home page search box and header "Browse" link
 - [x] Verified locally through PostgREST: keyword, category, city, rent/buy and French rendering
+
+## Phase 1 slice: availability and rental quotes (in review)
+
+- [x] `0011`: `public_listings` exposes minimum/maximum days, cleaning fee and booking mode; `listing_availability(code, from, days)` returns free units per day (local Atlantic days, conservative, no booking details exposed)
+- [x] Listing page "Check dates": 8-week availability calendar, pick-up/return dates, deterministic quote (daily vs weekly, cleaning fee, subtotal, deposit shown as a card hold that is not insurance, taxes at checkout), available/booked message, EN/FR
+- [x] Verified locally through PostgREST: booked days crossed out, booked range refused, free range priced, invalid range explained, French
+- [ ] Booking and checkout (needs Stripe; founder approval)
