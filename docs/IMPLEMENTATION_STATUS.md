@@ -198,3 +198,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [ ] Address autocomplete while typing (Places Autocomplete; needs a browser key)
 - [ ] Delivery zones (distance check against the store's delivery radius at checkout)
 - [ ] Re-geocoding when a store edits its address (no address editing yet)
+
+## Phase 1 slice: AI listing assistant (in review)
+
+- [x] "Draft it for me" on Add an item: up to 3 uploaded photos + notes -> Claude (`claude-opus-5-5`, structured output validated against the live category and condition lists, server-side refusal fallback) -> fills the form; prices are labelled suggestions and rounded; "worth checking" list
+- [x] Guardrails: off until key + mode set; store managers only; photos must belong to the store; 20 drafts per person per day; never claims insurance or guarantees; nothing saved without the vendor submitting
+- [x] `0026`: `ai_listing_drafts` usage log (tokens, status), staff-readable
+- [ ] Drafting in French by default for French-speaking vendors (follows the notes' language today)

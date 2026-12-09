@@ -26,7 +26,9 @@ const schema = z.object({
   STRIPE_PAYMENTS_WEBHOOK_SECRET: z.string().optional(),
   GOOGLE_MAPS_MODE: mode,
   GOOGLE_MAPS_SERVER_KEY: z.string().optional(),
+  /** AI listing assistant (Claude). Off unless a mode is set and the key is present. */
   ANTHROPIC_MODE: mode,
+  ANTHROPIC_API_KEY: z.string().optional(),
   /** Transactional email via Resend. sandbox = only EMAIL_TEST_RECIPIENTS get mail; production needs founder approval. */
   RESEND_MODE: mode,
   RESEND_API_KEY: z.string().optional(),
