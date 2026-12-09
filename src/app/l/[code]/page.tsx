@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TrackRecord, RatingBadge } from "@/components/store-reviews";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, formatCad, pickLocale, type Locale } from "@/modules/sharing/format";
+import { badgeLabels, formatCad, isGiveaway, offerLabels, pickLocale, type Locale } from "@/modules/sharing/format";
 import { defaultShareText } from "@/modules/sharing/links";
 import { getPublicListing, type PublicListing } from "@/modules/sharing/queries";
+import { BuyBox } from "./buy-box";
+import { GiveawayBox } from "./giveaway-box";
 import { RentalDates } from "./rental-dates";
 
 type Props = {
@@ -33,11 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function priceLine(l: PublicListing, locale: Locale): string {
-  const fr = locale === "fr-CA";
-  const parts: string[] = [];
-  if (l.daily_rate_cents != null) parts.push(fr ? `Location ${formatCad(l.daily_rate_cents, locale)}/jour` : `Rent ${formatCad(l.daily_rate_cents, locale)}/day`);
-  if (l.sale_price_cents != null) parts.push(fr ? `Achat ${formatCad(l.sale_price_cents, locale)}` : `Buy ${formatCad(l.sale_price_cents, locale)}`);
-  return parts.join(" · ");
+  return offerLabels(l, locale);
 }
 
 async function ListingView({ params, searchParams }: Props) {
@@ -49,7 +48,8 @@ async function ListingView({ params, searchParams }: Props) {
   const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
   const fr = locale === "fr-CA";
   const canRent = listing.daily_rate_cents != null;
-  const canBuy = listing.sale_price_cents != null;
+  const giveaway = isGiveaway(listing);
+  const canBuy = listing.sale_price_cents != null && !giveaway;
   const badges = badgeLabels(listing.vendor_badges, locale);
 
   return (
@@ -85,6 +85,8 @@ async function ListingView({ params, searchParams }: Props) {
             {listing.vendor_handle ? <a className="underline-offset-4 hover:underline" href={`/v/${listing.vendor_handle}`}>{listing.vendor_name}</a> : listing.vendor_name}
           </p>
           {listing.vendor_city ? <p className="text-sm text-zinc-600">{listing.vendor_city}, {listing.vendor_province}</p> : null}
+          <RatingBadge shareCode={listing.share_code} fr={fr} />
+          <TrackRecord shareCode={listing.share_code} fr={fr} />
           {badges.length ? (
             <ul className="mt-3 flex flex-wrap gap-2">
               {badges.map((b) => <li key={b} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">{b}</li>)}
@@ -101,14 +103,23 @@ async function ListingView({ params, searchParams }: Props) {
               lang={fr ? "fr" : null} />
           </Suspense>
         ) : null}
+        {giveaway ? (
+          <Suspense fallback={<div className="h-40 rounded-xl border border-zinc-200" />}>
+            <GiveawayBox listing={listing} locale={locale} lang={fr ? "fr" : null}
+              claimError={typeof sp.claim_error === "string" ? sp.claim_error : undefined} />
+          </Suspense>
+        ) : null}
         {canBuy ? (
-          <p className="text-sm text-zinc-600">{fr ? "L'achat en ligne arrive bientôt." : "Online checkout opens soon."}</p>
+          <Suspense fallback={<div className="h-40 rounded-xl border border-zinc-200" />}>
+            <BuyBox listing={listing} locale={locale} lang={fr ? "fr" : null}
+              buyError={typeof sp.buy_error === "string" ? sp.buy_error : undefined} />
+          </Suspense>
         ) : null}
 
         <SharePanel
           baseUrl={siteUrl()}
           target={{ kind: "listing", shareCode: listing.share_code }}
-          text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy })}
+          text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy, giveaway })}
           imagePath={`/l/${listing.share_code}/opengraph-image`}
           locale={locale}
         />

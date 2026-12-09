@@ -2,6 +2,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadBooking, payVendor, stripeFor } from "@/modules/booking/handover";
 import { stripeConnect } from "@/modules/payments/stripe-client";
+import { reverseTax } from "@/modules/payments/tax";
 
 export interface CaseRow {
   id: string; source: string; severity: string; title: string; related_type: string | null; related_id: string | null;
@@ -43,6 +44,7 @@ export interface StaffOrderView {
   refunded_cents: number; vendor_paid: boolean; payment_intent: string | null;
   bookings: { id: string; status: string; starts_at: string; ends_at: string; title: string; vendor_order_id: string;
     deposit: { id: string; amount_cents: number; status: string; captured_cents: number } | null }[];
+  sales: { id: string; status: string; title: string; quantity: number }[];
   history: { to_status: string; subject_type: string; note: string | null; created_at: string }[];
 }
 
@@ -53,17 +55,18 @@ export async function getOrderForStaff(orderNumber: string): Promise<StaffOrderV
     .select(`id, order_number, status, total_charged_cents, is_sandbox, created_at,
       payments(id, stripe_payment_intent_id, status, refunds(amount_cents, status)),
       vendor_orders(id, vendor_settlements(id), deposits(id, amount_cents, status, captured_cents),
-        order_items(price_snapshot, rental_bookings(id, status, starts_at, ends_at)))`)
+        order_items(quantity, price_snapshot, rental_bookings(id, status, starts_at, ends_at), sale_fulfilments(id, status)))`)
     .eq("order_number", orderNumber).maybeSingle();
   if (!o) return null;
   type R = { id: string; order_number: string; status: string; total_charged_cents: number; is_sandbox: boolean; created_at: string;
     payments: { stripe_payment_intent_id: string | null; status: string; refunds: { amount_cents: number; status: string }[] }[];
     vendor_orders: { id: string; vendor_settlements: { id: string }[]; deposits: { id: string; amount_cents: number; status: string; captured_cents: number }[];
-      order_items: { price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null }[] }[] };
+      order_items: { quantity: number; price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null;
+        sale_fulfilments: { id: string; status: string } | null }[] }[] };
   const r = o as unknown as R;
   const paid = r.payments.find((p) => p.status === "succeeded");
   const { data: history } = await db.from("order_status_history").select("to_status, subject_type, note, created_at")
-    .in("subject_id", [r.id, ...r.vendor_orders.flatMap((vo) => vo.order_items.flatMap((oi) => oi.rental_bookings ? [oi.rental_bookings.id] : []))])
+    .in("subject_id", [r.id, ...r.vendor_orders.flatMap((vo) => vo.order_items.flatMap((oi) => [oi.rental_bookings?.id, oi.sale_fulfilments?.id].filter((x): x is string => Boolean(x))))])
     .order("created_at");
   return {
     id: r.id, order_number: r.order_number, status: r.status, total_charged_cents: r.total_charged_cents, is_sandbox: r.is_sandbox, created_at: r.created_at,
@@ -72,6 +75,9 @@ export async function getOrderForStaff(orderNumber: string): Promise<StaffOrderV
     vendor_paid: r.vendor_orders.some((vo) => vo.vendor_settlements.length > 0),
     bookings: r.vendor_orders.flatMap((vo) => vo.order_items.flatMap((oi) => oi.rental_bookings ? [{
       ...oi.rental_bookings, title: oi.price_snapshot.title ?? "", vendor_order_id: vo.id, deposit: vo.deposits[0] ?? null,
+    }] : [])),
+    sales: r.vendor_orders.flatMap((vo) => vo.order_items.flatMap((oi) => oi.sale_fulfilments ? [{
+      id: oi.sale_fulfilments.id, status: oi.sale_fulfilments.status, title: oi.price_snapshot.title ?? "", quantity: oi.quantity,
     }] : [])),
     history: (history ?? []) as StaffOrderView["history"],
   };
@@ -155,7 +161,15 @@ export async function refundOrder(staffId: string, orderNumber: string, amountCe
       related_type: "order", related_id: order.id, recommended_action: "Record the refund in the ledger", evidence: { error: error.message } });
     return { ok: false, notice: "record_failed" };
   }
-  if (order.refunded_cents + amountCents === order.total_charged_cents) {
+  const full = order.refunded_cents + amountCents === order.total_charged_cents;
+  try {
+    await reverseTax(stripe, order.id, refundId, amountCents, full && order.refunded_cents === 0);
+  } catch (e) {
+    console.error("tax reversal failed", e);
+    await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Tax reversal missing for refund ${refundId}`,
+      related_type: "order", related_id: order.id, recommended_action: "Reverse the Stripe Tax transaction for this refund" });
+  }
+  if (full) {
     for (const b of order.bookings) {
       const ctx = await loadBooking(b.id);
       if (ctx?.deposit?.status === "authorized" && ctx.deposit.stripe_payment_intent_id) {

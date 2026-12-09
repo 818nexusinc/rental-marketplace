@@ -38,7 +38,9 @@ async function saveState(organizationId: string, accountId: string, sandbox: boo
 /**
  * The store's Stripe connected account, created on first use. The account receives transfers
  * only (recipient configuration): the platform takes the payment, holds it, and pays the vendor
- * after the rental, so Stripe fees and losses sit with the platform.
+ * after the rental, so Stripe fees and losses sit with the platform. Stripe only allows
+ * "application" collectors for recipient-only accounts; the Connect platform profile must declare
+ * platform loss liability.
  */
 async function ensureAccount(store: StoreForPayouts, contactEmail: string, locale: "en-CA" | "fr-CA") {
   const { stripe, sandbox } = stripeConnect();
