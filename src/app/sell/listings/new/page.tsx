@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { listCategories } from "@/modules/listings/service";
+import { assistantEnabled } from "@/modules/listings/assistant";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { ListingForm } from "../listing-form";
 
@@ -26,7 +27,7 @@ async function NewListing({ searchParams }: { searchParams: SP }) {
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Add an item</h1>
       </header>
       <ListingForm organizationId={store.id} categories={categories} photos={[]}
-        defaults={{ rents: true, sells: false, isLive: false }} />
+        defaults={{ rents: true, sells: false, isLive: false }} assistant={assistantEnabled()} />
     </>
   );
 }

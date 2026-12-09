@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyGiveawayReleased, notifyOrderConfirmed, orderIdForFulfilment } from "@/modules/notifications/events";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { modeFromEnv } from "@/modules/integrations/registry";
@@ -47,7 +48,9 @@ export async function claimGiveaway(input: {
     if (!known) console.error("giveaway claim failed", error);
     return { ok: false, error: known ?? "failed" };
   }
-  return { ok: true, orderNumber: (data[0] as { order_number: string }).order_number };
+  const claim = data[0] as { order_id: string; order_number: string };
+  await notifyOrderConfirmed(claim.order_id);
+  return { ok: true, orderNumber: claim.order_number };
 }
 
 /**
@@ -73,5 +76,8 @@ export async function releaseGiveaway(userId: string, fulfilmentId: string, by: 
   const { error } = await db.rpc("release_giveaway_claim", {
     p_fulfilment_id: fulfilmentId, p_actor: userId, p_note: by === "giver" ? "giver released the claim (no-show)" : "claimer cancelled",
   });
-  return !error;
+  if (error) return false;
+  const orderId = await orderIdForFulfilment(fulfilmentId);
+  if (orderId) await notifyGiveawayReleased(orderId, by);
+  return true;
 }

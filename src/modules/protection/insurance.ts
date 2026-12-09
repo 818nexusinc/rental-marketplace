@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyCertificateReviewed } from "@/modules/notifications/events";
 import { createHash, randomUUID } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { CERTIFICATE_MIME, MAX_CERTIFICATE_BYTES, sniffCertificateType, type CertificateInput } from "./insurance-schema";
@@ -94,6 +95,7 @@ export async function reviewCertificate(staffId: string, certificateId: string, 
   Promise<"cert_verified" | "cert_rejected" | "cert_revoked" | "note_required" | "not_pending" | "cert_expired" | "not_allowed" | "cert_failed"> {
   const db = createSupabaseAdminClient();
   const { error } = await db.rpc("review_insurance_certificate", { p_id: certificateId, p_staff: staffId, p_decision: decision, p_note: note.trim() || null });
+  if (!error) await notifyCertificateReviewed(certificateId, decision, note.trim() || null);
   if (!error) return decision === "verify" ? "cert_verified" : decision === "reject" ? "cert_rejected" : "cert_revoked";
   if (error.message.includes("note_required")) return "note_required";
   if (error.message.includes("not_pending") || error.message.includes("not_verified")) return "not_pending";
@@ -101,4 +103,11 @@ export async function reviewCertificate(staffId: string, certificateId: string, 
   if (error.message.includes("not_authorized")) return "not_allowed";
   console.error("certificate review failed", error.message);
   return "cert_failed";
+}
+
+/** Marks lapsed certificates expired and drops the store badge when none remain (scheduled job). */
+export async function expireCertificates(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("expire_insurance_certificates");
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
 }

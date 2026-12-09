@@ -9,6 +9,7 @@ import { MAX_PHOTO_BYTES, sniffPhotoType } from "@/modules/listings/photos";
 import { listingSchema } from "@/modules/listings/schema";
 import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
+import { draftListing, type DraftResult } from "@/modules/listings/assistant";
 
 async function managedStore(userId: string, organizationId: string) {
   const stores = await listMyOrganizations(userId);
@@ -95,4 +96,11 @@ export async function listingStatusAction(form: FormData): Promise<void> {
   redirect(action === "archive" || !result.ok
     ? `/sell/listings?store=${store.id}&updated=${outcome}`
     : `/sell/listings/${productId}?store=${store.id}&saved=${outcome}`);
+}
+
+/** AI draft from the photos already uploaded and the vendor's notes. Nothing is saved. */
+export async function draftListingAction(organizationId: string, photoPaths: string[], notes: string): Promise<DraftResult> {
+  const user = await requireUser("/sell/listings");
+  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: "Only the store's owner or a manager can use the assistant." };
+  return draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
 }
