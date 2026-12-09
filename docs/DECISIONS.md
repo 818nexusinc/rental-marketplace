@@ -19,4 +19,4 @@
 | 2026-12-09 | Payout status comes from `stripe_transfers` capability, re-read from Stripe on every webhook and on return from onboarding | Thin events carry no data; re-reading makes replays and out-of-order deliveries harmless |
 | 2026-12-09 | Commission 10% of the rental subtotal, taken from the vendor payout; no customer fee | Founder decision (decision card) |
 | 2026-12-09 | Checkout via Stripe Checkout Sessions; order rows and the date hold are created before payment, and only Stripe's record (webhook or session lookup) confirms them | Hosted page handles cards, 3DS and French; holds prevent double booking while the customer pays |
-| 2026-12-09 | Vendor payout accounts: Stripe is losses and fees collector (Managed Risk) | Founder decision ("Stripe covers them"); Stripe refused platform loss liability for this account (account_creation_losses_collector_unavailable) |
+| 2026-12-09 | Vendor payout accounts: platform is losses and fees collector; platform profile declares platform loss liability | Stripe allows only "application" collectors for recipient-only accounts (req_v2HqbNq64LGNguQn5); founder decision 2026-12-09: "818 Nexus covers them" |
