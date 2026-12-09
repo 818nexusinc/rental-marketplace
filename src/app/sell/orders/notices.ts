@@ -1,0 +1,18 @@
+import type { HandoverNotice } from "@/modules/booking/handover";
+
+export const NOTICES: Record<HandoverNotice, string> = {
+  not_allowed: "Only the store's team can do this.",
+  not_waiting: "This booking isn't waiting for pick-up.",
+  no_card: "No saved card for the deposit. Don't hand the item over; contact support.",
+  deposit_declined: "The deposit hold was declined. Don't hand the item over; ask the customer to contact us.",
+  update_failed: "Couldn't update the booking. Please try again.",
+  picked_up_deposit: "Deposit held. Enjoy the rental!",
+  picked_up: "Marked as picked up.",
+  not_out: "This booking isn't out on rent.",
+  problem_reported: "Thanks. The deposit stays on hold and our team will follow up with you and the customer.",
+  payout_manual: "Return recorded. Your payout needs a manual check; we'll take care of it.",
+  returned_paid: "Return recorded and deposit released. Your payout is on its way.",
+  payout_delayed: "Return recorded and deposit released. Your payout is delayed; we'll take care of it.",
+};
+
+export const ERROR_NOTICES = new Set<string>(["not_allowed", "not_waiting", "no_card", "deposit_declined", "update_failed", "not_out"]);

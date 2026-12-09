@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const outcome = await applyCheckoutSession(session, sandbox);
+    const outcome = await applyCheckoutSession(session, stripe, sandbox);
     await db.from("provider_webhook_events").update({ processed_at: new Date().toISOString(), error: null })
       .eq("provider", "stripe").eq("event_id", event.id);
     return NextResponse.json({ received: true, outcome });

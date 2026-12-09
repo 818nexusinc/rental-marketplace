@@ -1,0 +1,27 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { checkIn, handOver } from "@/modules/booking/handover";
+
+const UUID = /^[0-9a-f-]{36}$/;
+
+export async function handOverAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/orders");
+  const store = String(form.get("store") ?? "");
+  const bookingId = String(form.get("bookingId") ?? "");
+  if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  const r = await handOver(user.id, bookingId);
+  redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
+}
+
+export async function checkInAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/orders");
+  const store = String(form.get("store") ?? "");
+  const bookingId = String(form.get("bookingId") ?? "");
+  const condition = form.get("condition") === "problem" ? "problem" : "ok";
+  const note = String(form.get("note") ?? "");
+  if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  const r = await checkIn(user.id, bookingId, condition, note);
+  redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
+}

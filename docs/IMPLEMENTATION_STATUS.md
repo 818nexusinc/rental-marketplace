@@ -97,6 +97,15 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] "Book and pay" on listing pages (instant-book items, email confirmed, store payouts active) opens a Stripe Checkout Session (CAD, EN/FR, 30 min, `transfer_group` = order number)
 - [x] Return routes confirm from Stripe's record of the session; back button releases the dates; `/orders` and `/orders/[number]` for customers (EN/FR)
 - [x] `/api/webhooks/stripe-payments`: signature verified, deduped, `checkout.session.completed` / `async_payment_succeeded` / `expired`
-- [ ] Deposit card hold before pick-up, vendor transfer after return, refunds and cancellations
+- [x] Deposit card hold at pick-up, release at return, vendor transfer after return (see rental handover slice)
+- [ ] Refunds and customer/vendor cancellations
 - [ ] Sales tax (Stripe Tax) before live mode
 - [ ] Level 2 / ID checks for renters (needs address and ID verification) before live mode
+
+## Phase 1 slice: rental handover, deposit and vendor payout (in review, test mode)
+
+- [x] Checkout saves the card (`setup_future_usage=off_session`) and records customer, card and charge on the order
+- [x] `0014`: `advance_rental_booking` (confirmed → active → returned → completed, or disputed), `record_deposit_result`, `record_vendor_transfer` (once per vendor order, amount must equal subtotal minus commission, settlement row + ledger posting that clears the vendor payable); deposits readable by the store and the customer. Service-role only
+- [x] `/sell/orders`: "Hold deposit and hand over" places a manual-capture card hold off-session; if declined, the item must not be handed over. "Record return": good condition releases the hold and transfers the vendor's share (`source_transaction` = the order's charge); a problem keeps the hold and opens a high-severity case for staff
+- [ ] Staff console to review cases and capture deposits (needs staff approval + inspection evidence, enforced by `capture_needs_approval`)
+- [ ] Re-authorizing deposits for rentals longer than ~7 days

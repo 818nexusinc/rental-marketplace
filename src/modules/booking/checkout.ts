@@ -80,7 +80,10 @@ export async function startRentalCheckout(input: {
           },
         },
       }],
+      // Saves the card so the refundable deposit can be held at pick-up (card holds last ~7 days).
+      customer_creation: "always",
       payment_intent_data: {
+        setup_future_usage: "off_session",
         transfer_group: data.order_number,
         description: `Order ${data.order_number}`,
         metadata: { order_id: data.order_id, order_number: data.order_number },
@@ -103,7 +106,7 @@ export async function startRentalCheckout(input: {
  * Applies a Checkout Session's outcome to its order. Safe to call any number of times, from the
  * webhook or from the success page.
  */
-export async function applyCheckoutSession(session: Stripe.Checkout.Session, sandbox: boolean) {
+export async function applyCheckoutSession(session: Stripe.Checkout.Session, stripe: Stripe, sandbox: boolean) {
   const orderId = session.metadata?.order_id ?? session.client_reference_id;
   if (!orderId) return null;
   const db = createSupabaseAdminClient();
@@ -118,6 +121,14 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, san
     p_order_id: orderId, p_payment_intent: paymentIntent, p_amount_cents: session.amount_total, p_is_sandbox: sandbox,
   });
   if (error) throw new Error(`confirm failed: ${error.message}`);
+
+  // Card and charge for the deposit hold and the vendor transfer later.
+  const pi = await stripe.paymentIntents.retrieve(paymentIntent);
+  const id = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
+  const { error: detailsError } = await db.rpc("record_payment_details", {
+    p_order_id: orderId, p_customer: id(pi.customer), p_payment_method: id(pi.payment_method), p_charge: id(pi.latest_charge),
+  });
+  if (detailsError) throw new Error(`payment details not saved: ${detailsError.message}`);
   return data as string;
 }
 
@@ -125,7 +136,7 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, san
 export async function syncCheckoutSession(sessionId: string) {
   const { stripe, sandbox } = stripeConnect();
   const session = await stripe.checkout.sessions.retrieve(sessionId);
-  return applyCheckoutSession(session, sandbox);
+  return applyCheckoutSession(session, stripe, sandbox);
 }
 
 /** Customer left Stripe without paying: free the dates now instead of waiting for expiry. */
