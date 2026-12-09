@@ -20,6 +20,7 @@ const BUY_ERRORS: Record<string, { en: string; fr: string }> = {
   payments_off: { en: "Online checkout isn't open yet.", fr: "Le paiement en ligne n'est pas encore ouvert." },
   cancelled: { en: "Checkout cancelled. The item was released.", fr: "Paiement annulé. L'article a été libéré." },
   verification_required: { en: "Verify your account to buy this item.", fr: "Vérifiez votre compte pour acheter cet article." },
+  id_required: { en: "This item needs a photo ID check.", fr: "Cet article demande une vérification de pièce d'identité." },
   no_delivery: { en: "This store doesn't deliver. Choose pick-up.", fr: "Cette boutique ne livre pas. Choisissez la prise en charge." },
   outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
   invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },

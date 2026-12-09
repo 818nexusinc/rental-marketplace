@@ -24,7 +24,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
   const testMode = modeFromEnv(process.env.STRIPE_IDENTITY_MODE) === "sandbox";
   const checkoutKinds = testMode ? new Set(await verifiedKindsForCheckout(user.id, true) as VerificationKind[]) : kinds;
   const testLevel = verificationLevel({ registered: true, termsAccepted: Boolean(user.termsAcceptedVersion), verified: checkoutKinds });
-  const readyToRent = checkoutKinds.has("phone") && checkoutKinds.has("identity_document");
+  const readyToRent = checkoutKinds.has("phone") && checkoutKinds.has("address");
 
   return (
     <div className="flex flex-col gap-8">
@@ -51,7 +51,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Test mode: with test checks you are level {testLevel} ({LEVEL_NAMES[testLevel]}). Test checks never show publicly.</p>
         ) : null}
         {readyToRent ? null : (
-          <p className="mt-3 text-sm"><Link href="/account/verify" className="font-medium text-emerald-800 underline">Verify to rent</Link> <span className="text-zinc-500">(phone and photo ID, once)</span></p>
+          <p className="mt-3 text-sm"><Link href="/account/verify" className="font-medium text-emerald-800 underline">Verify to rent</Link> <span className="text-zinc-500">(phone and home address, once; photo ID only for items over $500)</span></p>
         )}
       </section>
 

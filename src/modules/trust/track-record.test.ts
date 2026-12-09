@@ -23,4 +23,8 @@ describe("track records", () => {
     expect(s.history).toBe("2 rentals returned, 1 purchase picked up · member since December 2026");
     expect(s.flags).toEqual(["1 late return", "1 return with a reported problem"]);
   });
+  it("says when the address was given by the customer rather than read from an ID", () => {
+    expect(passportSummary({ ...base, verified_kinds: ["address", "phone"], address_source: "declared" }).checks).toBe("Verified: address on file, phone");
+    expect(passportSummary({ ...base, verified_kinds: ["address"], address_source: "document" }).checks).toBe("Verified: address");
+  });
 });

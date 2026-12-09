@@ -255,3 +255,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - Store order cards show the customer's passport (`customer_passports`): first name and initial, live checks (email, phone, address, ID) with test-mode checks shown separately, completed rentals and purchases, member since, and late returns or returns with a reported problem. Only members of a store that has an order from that customer can see it; never documents, numbers or addresses.
 - Migration 0032; test `27_track_records`.
 - Not yet: store response times, cancellation rate, using the track record in the risk rules.
+
+## Phase 1 slice: renter home address (in review)
+
+- Founder rule: photo ID only for deposits over $500 (or stricter categories); otherwise email + phone + address. Until now the address step only came from an ID check, so every renter needed ID.
+- `/account/address`: the renter gives their home address (Canadian, postal code checked and normalised). It is private (the person and staff only) and saving it records an `address` verification with source `customer_declared` (`save_home_address`, migration 0033).
+- `/account/verify` now lists email, phone, home address, and photo ID only when the item needs it (checkout returns `id_required`, and the page says so).
+- An ID check no longer revokes a declared address; stores see "address on file" for a declared address and "address" when it came from an ID.
+- Test `28_home_address`.
+- Not yet: confirming the address against the card's billing address or a mailed code.
