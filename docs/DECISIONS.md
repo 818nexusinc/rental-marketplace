@@ -71,3 +71,7 @@ The customer summary is shown to the customer too, word for word, with stores' n
 ## 2026-12-09: Public store reliability with minimums (Claude default)
 
 Stores show how fast they answer booking requests and how often they cancel confirmed orders, from order records only. Nothing shows until 3 answered requests or 5 confirmed orders, so one bad day doesn't define a new store. Thresholds and the 12-month window can change.
+
+## 2026-12-09: Stores see refunds and payout take-backs per order (Claude default)
+
+When staff or a cancellation refunds a customer after the store was paid, the store sees on the order itself how much the customer got back and how much was taken from its payout. Money taken from a vendor should never be a surprise found only in Stripe.

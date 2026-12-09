@@ -284,7 +284,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `0036`: `refund_split` (one place for how a refund divides: HST, each store's share, commission), `record_refund` takes `p_after_payout` (default keeps the old "vendor already paid" guard), `transfer_reversals` table and `record_transfer_reversal` (idempotent per Stripe reversal; never more than the store's share of that refund or what's left of its transfer). Ledger: the refund leaves the paid store owing its share; the reversal clears it
 - [x] `/admin/orders/[number]`: Refund is offered after payout too; the store's share is reversed from its Stripe transfer. Any share that can't be reversed opens a critical "Recover ... from the store" case
-- Not yet: showing reversals to the store on its order page, refunds started by the store, returns policy for purchases (when a customer may ask for a refund after pick-up).
+- Not yet: refunds started by the store, returns policy for purchases (when a customer may ask for a refund after pick-up).
 
 ## Phase 1 slice: French for the everyday pages
 
@@ -333,3 +333,9 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0041`: `store_reliability` (public, counts only, last 12 months, demo orders left out): booking requests received and answered, median time to answer, confirmed orders, and how many of those the store itself cancelled
 - [x] Storefront and listing pages, under the track record: "Usually answers booking requests within 2 hours", "Answered 4 of 5 requests", "No cancellations by the store in 12 orders" (English and French). Shown only after 3 answered requests / 5 confirmed orders, so new stores aren't judged on one case
 - Not yet: response time for order messages, using these in search ranking
+
+## Phase 1 slice: stores see refunds on their orders
+
+- [x] `0042`: `store_order_refunds(org, order numbers)`: for members of the store only, the total refunded to the customer and the amount taken back from the store's payouts (transfer reversals) per order
+- [x] `/sell/orders`: refunded orders show "Customer refunded $46.00 · $36.00 taken back from your payout" (or "nothing taken back from your payouts"), English and French
+- Not yet: refunds started by the store, a payout statement listing every reversal
