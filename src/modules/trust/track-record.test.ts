@@ -33,4 +33,10 @@ describe("track records", () => {
     expect(s.history).toBe("2 locations retournées · membre depuis décembre 2026");
     expect(s.flags).toEqual(["1 retour en retard"]);
   });
+  it("adds stores' ratings of the customer when there are some", () => {
+    expect(passportSummary({ ...base, completed_rentals: 1, rating_avg: "4.5", rating_count: 2 }).history)
+      .toBe("1 rental returned, rated 4.5/5 by stores (2) · member since December 2026");
+    expect(passportSummary({ ...base, rating_avg: 5, rating_count: 1 }, true).history)
+      .toBe("noté 5,0/5 par les boutiques (1) · membre depuis décembre 2026");
+  });
 });

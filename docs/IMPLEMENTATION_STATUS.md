@@ -314,3 +314,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Behind it is a personal (individual) store that only gives, with no delivery and an automatic store link (name plus 4 random characters). People who already run a store go straight to adding a giveaway
 - [x] No new SQL: uses the same store set-up, New Brunswick rule and 3-store limit
 - Not yet: a lighter dashboard for givers (they see the full store area today), giving without a street address (meeting point instead)
+
+## Phase 1 slice: stores rate customers
+
+- [x] `0039`: `customer_ratings` (one per store order, 1 to 5, optional note up to 500 characters, append-only); `rate_customer` lets the store's owner, managers and staff rate after the order is completed, within 60 days; the customer summary (`customer_passports`) now carries the average and count across all stores
+- [x] `/sell/orders`: "Rate this customer" on returned rentals and picked-up sales and giveaways; "You rated this customer ★★★★☆" afterwards; the customer line shows "rated 4.5/5 by stores (2)"
+- [x] The customer can read ratings about them (RLS) and they're in "download my data"
+- Not yet: showing the customer their ratings on their account page, staff hiding an abusive rating, using ratings in the risk rules (deliberately not done: ratings inform people, they don't decide)

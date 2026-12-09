@@ -5,6 +5,9 @@ export interface CustomerPassport {
   completed_rentals: number; completed_purchases: number; late_returns: number; problem_returns: number;
   /** How the address step was met: "document" (from an ID check) or "declared" (given by the customer). */
   address_source?: string | null;
+  /** Stores' ratings of this customer (1 to 5), average and count. */
+  rating_avg?: number | string | null;
+  rating_count?: number;
 }
 
 const month = (isoDate: string, fr: boolean) =>
@@ -37,6 +40,11 @@ export function passportSummary(p: CustomerPassport, fr = false): { checks: stri
   if (p.completed_rentals) parts.push(fr ? `${p.completed_rentals} location${s(p.completed_rentals)} retournée${s(p.completed_rentals)}` : `${p.completed_rentals} rental${s(p.completed_rentals)} returned`);
   if (p.completed_purchases) parts.push(fr ? `${p.completed_purchases} achat${s(p.completed_purchases)} récupéré${s(p.completed_purchases)}` : `${p.completed_purchases} purchase${s(p.completed_purchases)} picked up`);
   const first = fr ? "Première commande" : "First order";
+  const n = p.rating_count ?? 0;
+  if (n > 0 && p.rating_avg != null) {
+    const avg = Number(p.rating_avg).toFixed(1);
+    parts.push(fr ? `noté ${avg.replace(".", ",")}/5 par les boutiques (${n})` : `rated ${avg}/5 by stores (${n})`);
+  }
   const history = `${parts.length ? parts.join(", ") : first} · ${fr ? "membre depuis" : "member since"} ${month(p.member_since, fr)}`;
   const flags: string[] = [];
   if (p.late_returns) flags.push(fr ? `${p.late_returns} retour${s(p.late_returns)} en retard` : `${p.late_returns} late return${s(p.late_returns)}`);

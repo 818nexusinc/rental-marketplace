@@ -12,6 +12,7 @@ const QUERIES: Record<(typeof EXPORT_SECTIONS)[number], Query> = {
   orders: { table: "orders", select: "*, vendor_orders(fulfilment_method, delivery_fee_cents, organizations(display_name), order_items(*))", column: "customer_profile_id" },
   messages_sent: { table: "order_messages", select: "vendor_order_id, author_side, body, created_at", column: "author_profile_id" },
   reviews: { table: "store_reviews", select: "rating, body, item_title, status, vendor_reply, created_at", column: "author_profile_id" },
+  ratings_received: { table: "customer_ratings", select: "rating, note, created_at, organizations(display_name)", column: "customer_profile_id" },
   stores: { table: "organization_members", select: "role, created_at, organizations(display_name, handle)", column: "profile_id" },
   emails: { table: "email_messages", select: "template, subject, to_email, status, created_at", column: "to_profile_id" },
   listing_drafts: { table: "ai_listing_drafts", select: "*", column: "profile_id" },

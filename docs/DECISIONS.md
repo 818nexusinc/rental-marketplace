@@ -59,3 +59,7 @@ Both sides can photograph the item at pick-up and at return, and staff see both 
 ## 2026-12-09: Giving without a store uses a personal giving page (Claude default)
 
 Givers fill in only a name and a pick-up address; the app creates an individual "store" for them behind the scenes so giveaways reuse the existing claim, pick-up and review flow. They can rent or sell later from the same page. Founder can rename it or simplify the dashboard for givers.
+
+## 2026-12-09: Stores rate customers; others see only the average (Claude default)
+
+Two-sided trust: after a completed order the store gives the customer 1 to 5 stars. Other stores see only the average and how many ratings, never the notes. The customer can see ratings about them (privacy access). Ratings are informational and never block or flag anyone automatically. Window (60 days) matches customer reviews of stores.

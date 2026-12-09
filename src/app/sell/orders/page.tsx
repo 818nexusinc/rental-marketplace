@@ -12,9 +12,11 @@ import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
 import { orderDeliveryAddress } from "@/modules/booking/delivery";
-import { uploadInspectionPhoto, checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
+import { rateCustomerAction, uploadInspectionPhoto, checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
 import { ERROR_NOTICES, NOTICES, NOTICES_FR } from "./notices";
 import { translator } from "@/lib/i18n";
+import { storeRatingsByOrder } from "@/modules/trust/customer-ratings";
+import { stars } from "@/modules/reviews/schema";
 import type { Locale } from "@/modules/sharing/format";
 import { unreadByOrder } from "@/modules/messages/messages";
 import { customerPassports } from "@/modules/trust/track-record";
@@ -30,6 +32,33 @@ function CustomerLine({ p, fr }: { p?: CustomerPassport; fr: boolean }) {
       <p className="text-zinc-600">{s.history}</p>
       {s.flags.length ? <p className="text-amber-800">{s.flags.join(" · ")}</p> : null}
     </div>
+  );
+}
+
+/** After a completed order: the store rates the customer once (other stores see the average). */
+function RateCustomer({ store, order, rated, fr }: { store: string; order: string; rated?: number; fr: boolean }) {
+  const t = translator(fr);
+  if (rated) return <p className="text-sm text-zinc-600">{t("You rated this customer", "Vous avez noté ce client")} <span className="text-amber-500">{stars(rated)}</span></p>;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-emerald-800">{t("Rate this customer", "Noter ce client")}</summary>
+      <form action={rateCustomerAction} className="mt-2 flex flex-col gap-2">
+        <input type="hidden" name="store" value={store} />
+        <input type="hidden" name="order" value={order} />
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="sr-only">{t("Rating", "Note")}</legend>
+          {[5, 4, 3, 2, 1].map((n) => (
+            <label key={n} className="flex items-center gap-1"><input type="radio" name="rating" value={n} required /> {"★".repeat(n)}</label>
+          ))}
+        </fieldset>
+        <label className="flex flex-col gap-1">{t("Note (optional, seen by the customer and our team)", "Note (facultative, vue par le client et notre équipe)")}
+          <input name="note" maxLength={500} className={inputClass} />
+        </label>
+        <p className="text-xs text-zinc-500">{t("Other stores see only the average. You can rate each order once, within 60 days. Ratings never block anyone on their own.",
+          "Les autres boutiques voient seulement la moyenne. Vous pouvez noter chaque commande une fois, dans les 60 jours. Une note ne bloque jamais personne à elle seule.")}</p>
+        <button type="submit" className={`${buttonClass} w-fit`}>{t("Save rating", "Enregistrer la note")}</button>
+      </form>
+    </details>
   );
 }
 
@@ -78,7 +107,7 @@ function DepositLine({ b, locale }: { b: VendorBooking; locale: Locale }) {
   return <span>{fr ? "Dépôt" : "Deposit"} {formatCad(b.deposit.amount_cents, locale)} {label[b.deposit.status] ?? b.deposit.status}</span>;
 }
 
-function BookingCard({ b, store, canAct, photos, unread, passport, locale }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale }) {
+function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   const ours = (k: "customer_receipt" | "return") => (photos?.[k] ?? []).filter((p) => p.takenBy === "store").map((p) => p.url);
@@ -98,6 +127,7 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale }: { b
         <DepositLine b={b} locale={locale} />
       </p>
       <InspectionGallery set={photos} fr={fr} only={canAct ? "renter" : undefined} />
+      {canRate && ["returned", "completed", "disputed"].includes(b.booking_status) ? <RateCustomer store={store} order={b.order_number} rated={rated} fr={fr} /> : null}
       {canAct && (b.booking_status === "confirmed" || b.booking_status === "active") ? (
         <InspectionUploader bookingId={b.booking_id} stage="customer_receipt" initial={pickupUrls} fr={fr} upload={uploadInspectionPhoto}
           label={b.booking_status === "confirmed" ? t("Condition at pick-up: take photos before handing it over", "État à la cueillette : prenez des photos avant de le remettre") : t("Condition at pick-up", "État à la cueillette")} />
@@ -181,7 +211,7 @@ const SALE_STATUS: Record<string, [string, string]> = {
   confirmed: ["Paid, waiting for pick-up", "Payé, en attente de cueillette"], completed: ["Picked up", "Récupéré"], cancelled: ["Cancelled", "Annulé"],
 };
 
-function SaleCard({ s, store, canAct, unread, passport, locale }: { s: VendorSale; store: string; canAct: boolean; unread?: number; passport?: CustomerPassport; locale: Locale }) {
+function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate }: { s: VendorSale; store: string; canAct: boolean; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   return (
@@ -193,6 +223,7 @@ function SaleCard({ s, store, canAct, unread, passport, locale }: { s: VendorSal
       <p className="text-sm text-zinc-700">{s.giveaway ? t("Claimed", "Réclamé le") : t("Sold", "Vendu le")} {day(s.ordered_at, locale)} · {t("Order", "Commande")} {s.order_number} · <MessagesLink order={s.order_number} unread={unread} fr={fr} /></p>
       <CustomerLine p={passport} fr={fr} />
       <DeliveryLine delivery={s.delivery} rental={false} locale={locale} />
+      {canRate && s.sale_status === "completed" ? <RateCustomer store={store} order={s.order_number} rated={rated} fr={fr} /> : null}
       <p className="text-sm text-zinc-600">{s.giveaway
         ? t("Free giveaway: no payment, no commission.", "Don gratuit : aucun paiement, aucune commission.")
         : t(`You receive ${formatCad(s.subtotal_cents - s.commission_cents, locale)} after pick-up`, `Vous recevez ${formatCad(s.subtotal_cents - s.commission_cents, locale)} après la cueillette`)}</p>
@@ -225,7 +256,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
   await expireStaleRequests();
-  const [bookings, sales, requests, unread] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id)]);
+  const [bookings, sales, requests, unread, ratings] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id), storeRatingsByOrder(store.id)]);
   const passports = await customerPassports(store.id, [...bookings, ...sales, ...requests].map((x) => x.order_number));
   const photos = await listInspectionPhotos(bookings.filter((b) => b.booking_status !== "cancelled").map((b) => b.booking_id));
   const openSales = sales.filter((x) => x.sale_status === "confirmed");
@@ -262,7 +293,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
             "Quand le client vient chercher son article, appuyez sur « Le client l'a récupéré ». Nous le retirons de votre stock et, pour les ventes, versons votre part (après la commission de 10 %) dans votre compte de versement. Si la personne qui a réclamé un don ne vient pas, libérez-le pour que quelqu'un d'autre puisse le réclamer.")}
         </p>
         {openSales.length === 0 ? <p className="text-zinc-600">{t("Nothing waiting for pick-up.", "Rien en attente de cueillette.")}</p> : (
-          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} />)}</ul>
+          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} />)}</ul>
         )}
       </section>
       <h2 className="text-lg font-semibold text-zinc-900">{t("Rentals", "Locations")}</h2>
@@ -271,14 +302,14 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
           "À la cueillette, nous retenons le dépôt remboursable sur la carte du client avant que vous remettiez l'article. S'il revient en bon état, le dépôt est libéré et votre part (après la commission de 10 %) est versée dans votre compte de versement.")}
       </p>
       {upcoming.length === 0 ? <p className="text-zinc-600">{t("No current bookings.", "Aucune réservation en cours.")}</p> : (
-        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} />)}</ul>
+        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} />)}</ul>
       )}
       {past.length || pastSales.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">{t("Past", "Passées")}</h2>
           <ul className="flex flex-col gap-3">
-            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} />)}
-            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} />)}
+            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} />)}
+            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} />)}
           </ul>
         </section>
       ) : null}
