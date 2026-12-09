@@ -20,6 +20,8 @@ const schema = z.object({
   GOOGLE_MAPS_SERVER_KEY: z.string().optional(),
   ANTHROPIC_MODE: mode,
   RESEND_MODE: mode,
+  /** Phone codes are sent by the SMS provider configured in Supabase Auth (Twilio Verify). */
+  PHONE_VERIFICATION_MODE: mode,
   FREIGHTCOM_MODE: mode,
 });
 

@@ -36,7 +36,8 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell`: storefront link, share panel, visits and shares per platform, next steps
 - [x] Signed-out smoke test: forms render, `/account`, `/sell`, `/sell/onboarding` redirect to sign-in with a return path
 - [ ] Signed-in flows tested against the real Supabase project (this environment cannot reach supabase.co)
-- [ ] Phone verification (Twilio Verify), address geocoding (Google)
+- [x] Phone verification built (`0009`, `/account/phone`), switched off until an SMS provider is approved; see Phase 1 phone slice
+- [ ] Address geocoding (Google)
 
 ## Phase 1 slice: listing creation (in review)
 
@@ -58,3 +59,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 | Resend / Twilio | Disabled |
 | Freightcom | Disabled (Phase 2) |
 | Insurance | Disabled, no provider chosen (Phase 3) |
+
+## Phase 1 slice: phone verification (in review, switched off)
+
+- [x] `0009`: a phone confirmed by Supabase Auth becomes a `phone` verification record (last 4 digits only); a new number revokes the old record
+- [x] `/account/phone`: Canadian number check, one-time code by text through Supabase Auth, code confirmation, clear errors for rate limits, wrong codes and numbers in use; link from the account page until verified
+- [x] `PHONE_VERIFICATION_MODE`: `disabled` (default, shows "coming soon"), `sandbox` (Supabase test numbers, no texts), `production`
+- [ ] SMS provider account (Twilio Verify) approved by the founder and connected in Supabase

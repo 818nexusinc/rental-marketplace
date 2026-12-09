@@ -10,7 +10,8 @@ export const metadata = { title: "Your account" };
 
 const LEVEL_NAMES = ["Guest", "Registered", "Contact verified", "Identity verified", "Business verified", "Category approved"];
 
-async function AccountView() {
+async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: string }> }) {
+  const { phone } = await searchParams;
   const user = await requireUser("/account");
   const supabase = await createSupabaseServerClient();
   const { data: badges } = await supabase.from("trust_badges").select("kind").eq("profile_id", user.id);
@@ -20,6 +21,7 @@ async function AccountView() {
 
   return (
     <div className="flex flex-col gap-8">
+      {phone === "verified" ? <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">Your phone is verified.</p> : null}
       <header>
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Hi {user.displayName}</h1>
         <p className="text-zinc-600">{user.email}</p>
@@ -35,7 +37,10 @@ async function AccountView() {
           {kinds.size === 0 ? <li className="text-sm text-zinc-500">No verifications yet.</li> : null}
         </ul>
         {!user.emailConfirmed ? <p className="mt-3 text-sm text-amber-800">Confirm your email from the link we sent you to reach level 1.</p> : null}
-        <p className="mt-3 text-xs text-zinc-500">Phone, address and ID checks arrive before checkout opens. Renting needs level 2; valuable rentals need ID.</p>
+        {!kinds.has("phone") ? (
+          <Link href="/account/phone" className="mt-3 inline-block text-sm font-medium text-emerald-800 underline">Verify your phone</Link>
+        ) : null}
+        <p className="mt-3 text-xs text-zinc-500">Address and ID checks arrive before checkout opens. Renting needs level 2; valuable rentals need ID.</p>
       </section>
 
       <section aria-labelledby="selling" className="rounded-xl border border-zinc-200 p-5">
@@ -57,11 +62,11 @@ async function AccountView() {
   );
 }
 
-export default function AccountPage() {
+export default function AccountPage(props: { searchParams: Promise<{ phone?: string }> }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
       <Suspense fallback={<p className="text-zinc-500">Loading your account…</p>}>
-        <AccountView />
+        <AccountView searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
