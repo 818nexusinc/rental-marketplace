@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { startRentalCheckout, startSaleCheckout } from "@/modules/booking/checkout";
 import { claimGiveaway } from "@/modules/booking/giveaways";
+import { parseFulfilmentChoice } from "@/modules/booking/delivery-schema";
 import { isShareCode } from "@/modules/sharing/links";
 
 /** "Book and pay": signs the customer in if needed, holds the dates and sends them to Stripe. */
@@ -20,15 +21,18 @@ export async function bookRental(form: FormData): Promise<void> {
   const user = await getCurrentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(back({}))}`);
   if (!user.emailConfirmed) redirect(back({ booking_error: "email_unconfirmed" }));
+  const choice = parseFulfilmentChoice(form);
+  if (choice.method === "invalid") redirect(back({ booking_error: "invalid_address" }));
   const result = await startRentalCheckout({
     customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, start, end,
+    delivery: choice.method === "delivery" ? choice.address : null,
   });
-  if (!result.ok && result.error === "verification_required") redirect(`/account/verify?next=${encodeURIComponent(back({}))}`);
+  if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ booking_error: result.error }));
   redirect(result.url);
 }
 
-/** "Buy now" for pick-up: signs the customer in if needed, holds the units and sends them to Stripe. */
+/** "Buy now" (pick-up or delivery): signs the customer in if needed, holds the units and sends them to Stripe. */
 export async function buyNow(form: FormData): Promise<void> {
   const code = String(form.get("code") ?? "");
   const quantity = Number(form.get("quantity") ?? "1");
@@ -42,10 +46,13 @@ export async function buyNow(form: FormData): Promise<void> {
   const user = await getCurrentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(back({}))}`);
   if (!user.emailConfirmed) redirect(back({ buy_error: "email_unconfirmed" }));
+  const choice = parseFulfilmentChoice(form);
+  if (choice.method === "invalid") redirect(back({ buy_error: "invalid_address" }));
   const result = await startSaleCheckout({
     customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, quantity,
+    delivery: choice.method === "delivery" ? choice.address : null,
   });
-  if (!result.ok && result.error === "verification_required") redirect(`/account/verify?next=${encodeURIComponent(back({}))}`);
+  if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ buy_error: result.error }));
   redirect(result.url);
 }

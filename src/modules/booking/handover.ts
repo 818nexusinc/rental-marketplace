@@ -1,4 +1,5 @@
 import "server-only";
+import { placeDepositHold } from "./deposits";
 import { notifyRequestAnswered } from "@/modules/notifications/events";
 import type Stripe from "stripe";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -20,11 +21,13 @@ export interface VendorBooking {
   subtotal_cents: number;
   commission_cents: number;
   deposit: { amount_cents: number; status: string } | null;
+  /** Set when the renter chose delivery (the store drops off and collects). */
+  delivery: { orderId: string; feeCents: number } | null;
 }
 
 type Row = {
-  id: string; commission_cents: number;
-  orders: { order_number: string; status: string } | null;
+  id: string; commission_cents: number; fulfilment_method: string; delivery_fee_cents: number;
+  orders: { id: string; order_number: string; status: string } | null;
   deposits: { amount_cents: number; status: string }[];
   order_items: { line_subtotal_cents: number; price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null }[];
 };
@@ -33,7 +36,7 @@ type Row = {
 export async function listVendorBookings(organizationId: string): Promise<VendorBooking[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("vendor_orders")
-    .select("id, commission_cents, orders(order_number, status), deposits(amount_cents, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
+    .select("id, commission_cents, fulfilment_method, delivery_fee_cents, orders(id, order_number, status), deposits(amount_cents, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error(`could not load bookings: ${error.message}`);
   const rows = (data ?? []) as unknown as Row[];
@@ -49,6 +52,7 @@ export async function listVendorBookings(organizationId: string): Promise<Vendor
       subtotal_cents: oi.line_subtotal_cents,
       commission_cents: r.commission_cents,
       deposit: r.deposits[0] ? { amount_cents: r.deposits[0].amount_cents, status: r.deposits[0].status } : null,
+      delivery: r.fulfilment_method === "local_delivery" ? { orderId: r.orders!.id, feeCents: r.delivery_fee_cents } : null,
     }] : []))
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
@@ -116,16 +120,12 @@ export async function handOver(userId: string, bookingId: string): Promise<Hando
     if (!ctx.customerRef || !ctx.paymentMethod) return { ok: false, error: "no_card" };
     const stripe = stripeFor(ctx);
     try {
-      const pi = await stripe.paymentIntents.create({
-        amount: dep.amount_cents, currency: "cad", customer: ctx.customerRef, payment_method: ctx.paymentMethod,
-        capture_method: "manual", off_session: true, confirm: true,
-        description: `Refundable deposit for order ${ctx.orderNumber}`,
-        metadata: { order_id: ctx.orderId, deposit_id: dep.id }, transfer_group: ctx.orderNumber,
-      }, { idempotencyKey: `deposit-${dep.id}` });
-      if (pi.status !== "requires_capture") throw new Error(`deposit status ${pi.status}`);
-      // Stripe card authorizations last about 7 days for online payments.
-      await db.rpc("record_deposit_result", { p_deposit_id: dep.id, p_payment_intent: pi.id, p_status: "authorized",
-        p_expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+      const hold = await placeDepositHold(stripe, {
+        amountCents: dep.amount_cents, customer: ctx.customerRef, paymentMethod: ctx.paymentMethod, orderId: ctx.orderId,
+        orderNumber: ctx.orderNumber, depositId: dep.id, idempotencyKey: `deposit-${dep.id}`,
+      });
+      await db.rpc("record_deposit_result", { p_deposit_id: dep.id, p_payment_intent: hold.id, p_status: "authorized",
+        p_expires_at: hold.expiresAt.toISOString() });
     } catch (e) {
       console.error("deposit hold failed", e);
       await db.rpc("record_deposit_result", { p_deposit_id: dep.id, p_payment_intent: null, p_status: "failed" });
@@ -153,7 +153,7 @@ export async function checkIn(userId: string, bookingId: string, condition: "ok"
     await db.from("exception_items").insert({
       source: "rentals", severity: "high", title: `Problem reported at return for order ${ctx.orderNumber}`,
       related_type: "rental_booking", related_id: bookingId,
-      recommended_action: "Review the vendor's report and photos before the deposit hold expires (about 7 days after pick-up)",
+      recommended_action: "Review the vendor's report and photos while the deposit is held (holds are renewed automatically while the case is open)",
       evidence: { note: note.slice(0, 1000), deposit_status: ctx.deposit?.status ?? "none" },
     });
     return { ok: true, message: "problem_reported" };
