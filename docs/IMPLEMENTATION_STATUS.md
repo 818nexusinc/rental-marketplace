@@ -248,3 +248,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - New-message email to the other side (at most one per 15 minutes per conversation), through the existing email setup, so nothing is sent until email is switched on.
 - Migration 0031; test `26_order_messages`.
 - Not yet: photos in messages, push/SMS alerts, automatic flagging of contact details or off-platform payment requests.
+
+## Phase 1 slice: Trust Passport track records (in review)
+
+- Store and listing pages show the store's completed orders and since when it has been on the platform (`store_track_record`, counted from returned rentals and picked-up purchases; demo orders excluded).
+- Store order cards show the customer's passport (`customer_passports`): first name and initial, live checks (email, phone, address, ID) with test-mode checks shown separately, completed rentals and purchases, member since, and late returns or returns with a reported problem. Only members of a store that has an order from that customer can see it; never documents, numbers or addresses.
+- Migration 0032; test `27_track_records`.
+- Not yet: store response times, cancellation rate, using the track record in the risk rules.

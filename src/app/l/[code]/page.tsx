@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { RatingBadge } from "@/components/store-reviews";
+import { TrackRecord, RatingBadge } from "@/components/store-reviews";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
@@ -86,6 +86,7 @@ async function ListingView({ params, searchParams }: Props) {
           </p>
           {listing.vendor_city ? <p className="text-sm text-zinc-600">{listing.vendor_city}, {listing.vendor_province}</p> : null}
           <RatingBadge shareCode={listing.share_code} fr={fr} />
+          <TrackRecord shareCode={listing.share_code} fr={fr} />
           {badges.length ? (
             <ul className="mt-3 flex flex-wrap gap-2">
               {badges.map((b) => <li key={b} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">{b}</li>)}
