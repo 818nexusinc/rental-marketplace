@@ -20,3 +20,5 @@
 | 2026-12-09 | Commission 10% of the rental subtotal, taken from the vendor payout; no customer fee | Founder decision (decision card) |
 | 2026-12-09 | Checkout via Stripe Checkout Sessions; order rows and the date hold are created before payment, and only Stripe's record (webhook or session lookup) confirms them | Hosted page handles cards, 3DS and French; holds prevent double booking while the customer pays |
 | 2026-12-09 | Vendor payout accounts: platform is losses and fees collector; platform profile declares platform loss liability | Stripe allows only "application" collectors for recipient-only accounts (req_v2HqbNq64LGNguQn5); founder decision 2026-12-09: "818 Nexus covers them" |
+| 2026-12-09 | Purchases are pick-up only for the MVP; the vendor is paid when they mark the item picked up | Matches the rental flow (platform holds funds until handover); shipping waits for the Freightcom agreement |
+| 2026-12-09 | A sale reserves its units from checkout onwards (`[now, infinity)`), and stock on hand drops at pick-up | One reservation model for rentals and sales means a unit can never be both sold and rented |

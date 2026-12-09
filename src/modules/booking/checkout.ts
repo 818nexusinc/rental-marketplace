@@ -13,12 +13,14 @@ import { checkRentalDates, todayInMoncton } from "./dates";
 
 export const CHECKOUT_ERRORS = [
   "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
-  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "failed",
+  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required",
+  "invalid_quantity", "price_changed", "failed",
 ] as const;
 export type CheckoutError = (typeof CHECKOUT_ERRORS)[number];
 
 const HOLD_MINUTES = 35;          // the dates stay held a little longer than the Stripe session
 const SESSION_MINUTES = 30;       // Stripe's minimum session lifetime
+export const MAX_SALE_QUANTITY = 10;
 
 function dbError(message: string): CheckoutError {
   const known = CHECKOUT_ERRORS.find((c) => message.includes(c));
@@ -87,49 +89,123 @@ export async function startRentalCheckout(input: {
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
 
   const fr = input.locale === "fr-CA";
+  return openCheckoutSession(stripe, {
+    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents, tax, fr, customerEmail: input.customerEmail,
+    name: listing.title, quantity: 1,
+    description: fr ? `Location du ${check.start} au ${check.end} chez ${listing.vendor_name}` : `Rental ${check.start} to ${check.end} from ${listing.vendor_name}`,
+    // Saves the card so the refundable deposit can be held at pick-up (card holds last ~7 days).
+    saveCard: true,
+    submitMessage: quote.depositCents > 0 ? (fr
+      ? `Votre carte est enregistrée. Le dépôt remboursable de ${formatCad(quote.depositCents, "fr-CA")} sera retenu (pas débité) à la prise en charge, puis libéré au retour.`
+      : `Your card is saved. The refundable ${formatCad(quote.depositCents, "en-CA")} deposit is held (not charged) at pick-up and released on return.`) : null,
+  });
+}
+
+/**
+ * "Buy now" for pick-up: holds the units, creates the pending order and opens Stripe Checkout.
+ * The vendor is paid their share once the customer picks the item up.
+ */
+export async function startSaleCheckout(input: {
+  customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; quantity: number;
+}): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
+  let stripe: Stripe, sandbox: boolean;
+  try {
+    ({ stripe, sandbox } = stripeConnect());
+  } catch {
+    return { ok: false, error: "payments_off" };
+  }
+  const quantity = Math.trunc(input.quantity);
+  if (!Number.isFinite(quantity) || quantity < 1 || quantity > MAX_SALE_QUANTITY) return { ok: false, error: "invalid_quantity" };
+  const listing = await getPublicListing(input.shareCode);
+  if (!listing || listing.sale_price_cents == null) return { ok: false, error: "listing_unavailable" };
+  const subtotal = listing.sale_price_cents * quantity;
+  const split = orderSplit(subtotal);
+  const db = createSupabaseAdminClient();
+
+  // Purchases need a confirmed account; ID above the sale threshold or in stricter categories.
+  const { data: category } = await db.from("categories").select("min_customer_verification_level, is_high_risk")
+    .eq("slug", listing.category_slug).single();
+  const kinds = await verifiedKindsForCheckout(input.customerId, sandbox);
+  const verdict = evaluateCustomerEligibility(
+    { registered: true, termsAccepted: input.termsAccepted, verified: new Set(kinds as VerificationKind[]) },
+    { offerType: "sale", valueCents: subtotal,
+      categoryMinLevel: (category?.min_customer_verification_level ?? 1) as VerificationLevel, categoryHighRisk: Boolean(category?.is_high_risk) },
+  );
+  if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
+
+  let tax: TaxResult;
+  try {
+    tax = await calculateRentalTax(stripe, input.shareCode, subtotal + split.customerFeeCents);
+  } catch (e) {
+    console.error("tax calculation failed", e);
+    return { ok: false, error: "failed" };
+  }
+  const { data, error } = await db.rpc("create_sale_order", {
+    p_customer: input.customerId,
+    p_share_code: input.shareCode,
+    p_quantity: quantity,
+    p_price_snapshot: { kind: "sale", unitPriceCents: listing.sale_price_cents, quantity, subtotalCents: subtotal, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
+    p_subtotal_cents: subtotal,
+    p_commission_cents: split.commissionCents,
+    p_customer_fee_cents: split.customerFeeCents,
+    p_is_sandbox: sandbox,
+    p_hold_minutes: HOLD_MINUTES,
+    p_tax_cents: tax.taxCents,
+    p_tax_calculation: tax.calculationId,
+  }).single<{ order_id: string; order_number: string; total_cents: number }>();
+  if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
+
+  const fr = input.locale === "fr-CA";
+  return openCheckoutSession(stripe, {
+    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents, tax, fr, customerEmail: input.customerEmail,
+    name: listing.title, quantity,
+    description: fr ? `Achat, à récupérer chez ${listing.vendor_name}` : `Purchase, pick up from ${listing.vendor_name}`,
+    saveCard: false,
+    submitMessage: fr ? `Vous récupérez l'article chez ${listing.vendor_name}. Le vendeur vous contactera.` : `You pick the item up from ${listing.vendor_name}. The vendor will be in touch.`,
+  });
+}
+
+/** Opens the Stripe Checkout Session for a pending order, or cancels the order if Stripe refuses. */
+async function openCheckoutSession(stripe: Stripe, o: {
+  orderId: string; orderNumber: string; totalCents: number; tax: TaxResult; fr: boolean; customerEmail: string | null;
+  name: string; description: string; quantity: number; saveCard: boolean; submitMessage: string | null;
+}): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
+  const db = createSupabaseAdminClient();
   const base = siteUrl();
+  const goods = o.totalCents - o.tax.taxCents;
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-      locale: fr ? "fr-CA" : "en",
-      customer_email: input.customerEmail ?? undefined,
-      client_reference_id: data.order_id,
+      locale: o.fr ? "fr-CA" : "en",
+      customer_email: o.customerEmail ?? undefined,
+      client_reference_id: o.orderId,
       expires_at: Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60,
       line_items: [{
+        // One line for the goods at their total, so Stripe's total always equals the order's.
         quantity: 1,
-        price_data: {
-          currency: "cad",
-          unit_amount: data.total_cents - tax.taxCents,
-          product_data: {
-            name: listing.title,
-            description: fr ? `Location du ${check.start} au ${check.end} chez ${listing.vendor_name}` : `Rental ${check.start} to ${check.end} from ${listing.vendor_name}`,
-          },
-        },
-      }, ...(tax.taxCents > 0 ? [{
+        price_data: { currency: "cad", unit_amount: goods, product_data: { name: o.quantity > 1 ? `${o.name} × ${o.quantity}` : o.name, description: o.description } },
+      }, ...(o.tax.taxCents > 0 ? [{
         quantity: 1,
-        price_data: { currency: "cad", unit_amount: tax.taxCents, product_data: { name: tax.label ?? (fr ? "Taxes" : "Sales tax") } },
+        price_data: { currency: "cad", unit_amount: o.tax.taxCents, product_data: { name: o.tax.label ?? (o.fr ? "Taxes" : "Sales tax") } },
       }] : [])],
-      // Saves the card so the refundable deposit can be held at pick-up (card holds last ~7 days).
       customer_creation: "always",
-      ...(quote.depositCents > 0 ? { custom_text: { submit: { message: fr
-        ? `Votre carte est enregistrée. Le dépôt remboursable de ${formatCad(quote.depositCents, "fr-CA")} sera retenu (pas débité) à la prise en charge, puis libéré au retour.`
-        : `Your card is saved. The refundable ${formatCad(quote.depositCents, "en-CA")} deposit is held (not charged) at pick-up and released on return.` } } } : {}),
+      ...(o.submitMessage ? { custom_text: { submit: { message: o.submitMessage } } } : {}),
       payment_intent_data: {
-        setup_future_usage: "off_session",
-        transfer_group: data.order_number,
-        description: `Order ${data.order_number}`,
-        metadata: { order_id: data.order_id, order_number: data.order_number },
+        ...(o.saveCard ? { setup_future_usage: "off_session" as const } : {}),
+        transfer_group: o.orderNumber,
+        description: `Order ${o.orderNumber}`,
+        metadata: { order_id: o.orderId, order_number: o.orderNumber },
       },
-      metadata: { order_id: data.order_id, order_number: data.order_number },
-      success_url: `${base}/orders/${data.order_number}/paid?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${base}/orders/${data.order_number}/cancelled`,
-    }, { idempotencyKey: `checkout-${data.order_id}` });
-    await db.rpc("attach_checkout_session", { p_order_id: data.order_id, p_session_id: session.id });
+      metadata: { order_id: o.orderId, order_number: o.orderNumber },
+      success_url: `${base}/orders/${o.orderNumber}/paid?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${base}/orders/${o.orderNumber}/cancelled`,
+    }, { idempotencyKey: `checkout-${o.orderId}` });
+    await db.rpc("attach_checkout_session", { p_order_id: o.orderId, p_session_id: session.id });
     if (!session.url) throw new Error("Stripe returned no checkout URL");
     return { ok: true, url: session.url };
   } catch (e) {
     console.error("checkout session failed", e);
-    await db.rpc("cancel_unpaid_order", { p_order_id: data.order_id, p_reason: "checkout could not start" });
+    await db.rpc("cancel_unpaid_order", { p_order_id: o.orderId, p_reason: "checkout could not start" });
     return { ok: false, error: "failed" };
   }
 }

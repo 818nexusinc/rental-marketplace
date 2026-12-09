@@ -21,3 +21,13 @@ export function availableForRange(days: DayAvailability[], start: string, end: s
   if (inRange.length === 0) return null;
   return Math.min(...inRange.map((d) => d.available));
 }
+
+/** Units a customer can buy right now (0 when sold out). A guide only: checkout re-checks under a lock. */
+export async function getSaleStock(shareCode: string): Promise<number> {
+  "use cache";
+  cacheTag(`availability:${shareCode}`);
+  cacheLife("seconds");
+  const { data, error } = await createSupabasePublicClient().rpc("listing_sale_stock", { p_share_code: shareCode });
+  if (error) throw new Error(`stock lookup failed: ${error.message}`);
+  return typeof data === "number" ? data : 0;
+}

@@ -9,6 +9,7 @@ import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels, formatCad, pickLocale, type Locale } from "@/modules/sharing/format";
 import { defaultShareText } from "@/modules/sharing/links";
 import { getPublicListing, type PublicListing } from "@/modules/sharing/queries";
+import { BuyBox } from "./buy-box";
 import { RentalDates } from "./rental-dates";
 
 type Props = {
@@ -102,7 +103,10 @@ async function ListingView({ params, searchParams }: Props) {
           </Suspense>
         ) : null}
         {canBuy ? (
-          <p className="text-sm text-zinc-600">{fr ? "L'achat en ligne arrive bientôt." : "Online checkout opens soon."}</p>
+          <Suspense fallback={<div className="h-40 rounded-xl border border-zinc-200" />}>
+            <BuyBox listing={listing} locale={locale} lang={fr ? "fr" : null}
+              buyError={typeof sp.buy_error === "string" ? sp.buy_error : undefined} />
+          </Suspense>
         ) : null}
 
         <SharePanel

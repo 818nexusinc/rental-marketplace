@@ -13,7 +13,10 @@ export interface MyOrder {
   is_sandbox: boolean;
   stripe_checkout_session_id: string | null;
   created_at: string;
-  items: { title: string; share_code: string; starts_at: string | null; ends_at: string | null; booking_status: string | null; vendor_name: string }[];
+  items: {
+    kind: "rental" | "sale"; title: string; share_code: string; quantity: number; vendor_name: string;
+    starts_at: string | null; ends_at: string | null; booking_status: string | null; sale_status: string | null;
+  }[];
 }
 
 type Row = {
@@ -21,8 +24,10 @@ type Row = {
   deposit_hold_cents: number; total_charged_cents: number; is_sandbox: boolean; stripe_checkout_session_id: string | null; created_at: string;
   vendor_orders: {
     order_items: {
+      offer_type: string; quantity: number;
       price_snapshot: { title?: string; shareCode?: string; vendorName?: string };
       rental_bookings: { starts_at: string; ends_at: string; status: string } | null;
+      sale_fulfilments: { status: string } | null;
     }[];
   }[];
 };
@@ -34,7 +39,7 @@ export async function getMyOrder(customerId: string, orderNumber: string): Promi
   const { data, error } = await supabase.from("orders")
     .select(`id, order_number, status, subtotal_cents, fees_cents, tax_cents, deposit_hold_cents, total_charged_cents, is_sandbox,
       stripe_checkout_session_id, created_at,
-      vendor_orders(order_items(price_snapshot, rental_bookings(starts_at, ends_at, status)))`)
+      vendor_orders(order_items(offer_type, quantity, price_snapshot, rental_bookings(starts_at, ends_at, status), sale_fulfilments(status)))`)
     .eq("order_number", orderNumber).eq("customer_profile_id", customerId).maybeSingle();
   if (error) throw new Error(`could not load order: ${error.message}`);
   if (!data) return null;
@@ -42,6 +47,9 @@ export async function getMyOrder(customerId: string, orderNumber: string): Promi
   return {
     ...row,
     items: row.vendor_orders.flatMap((vo) => vo.order_items.map((oi) => ({
+      kind: oi.offer_type === "sale" ? "sale" as const : "rental" as const,
+      quantity: oi.quantity,
+      sale_status: oi.sale_fulfilments?.status ?? null,
       title: oi.price_snapshot.title ?? "",
       share_code: oi.price_snapshot.shareCode ?? "",
       starts_at: oi.rental_bookings?.starts_at ?? null,

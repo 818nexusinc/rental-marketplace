@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { checkIn, handOver } from "@/modules/booking/handover";
+import { completeSalePickup } from "@/modules/booking/sales";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -23,5 +24,14 @@ export async function checkInAction(form: FormData): Promise<void> {
   const note = String(form.get("note") ?? "");
   if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
   const r = await checkIn(user.id, bookingId, condition, note);
+  redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
+}
+
+export async function salePickupAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/orders");
+  const store = String(form.get("store") ?? "");
+  const fulfilmentId = String(form.get("fulfilmentId") ?? "");
+  if (!UUID.test(fulfilmentId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  const r = await completeSalePickup(user.id, fulfilmentId);
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
 }

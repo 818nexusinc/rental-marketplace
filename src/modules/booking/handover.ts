@@ -173,34 +173,49 @@ export async function checkIn(userId: string, bookingId: string, condition: "ok"
   return payVendor(ctx, stripe, userId);
 }
 
-/** Transfers what the vendor is owed for this booking's order (from the ledger), then closes the booking. */
-export async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): Promise<HandoverResult> {
+export interface PayoutTarget {
+  vendorOrderId: string; orderNumber: string; stripeAccountId: string | null; chargeId: string | null; isSandbox: boolean;
+}
+
+/**
+ * Sends the vendor what they are owed for one vendor order (from the ledger). Failures never
+ * throw: they open a case for staff and report "manual" or "delayed".
+ */
+export async function transferVendorShare(t: PayoutTarget, stripe: Stripe): Promise<"paid" | "manual" | "delayed"> {
   const db = createSupabaseAdminClient();
-  const { data: due, error: dueError } = await db.rpc("vendor_amount_due", { p_vendor_order_id: ctx.vendorOrderId });
+  const { data: due, error: dueError } = await db.rpc("vendor_amount_due", { p_vendor_order_id: t.vendorOrderId });
   if (dueError) throw new Error(dueError.message);
   const amount = due as number;
-  if (!ctx.stripeAccountId || !ctx.chargeId) {
-    await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Payout not sent for order ${ctx.orderNumber}`,
-      related_type: "vendor_order", related_id: ctx.vendorOrderId, recommended_action: "Check the store's Stripe account and the order's charge" });
-    return { ok: true, message: "payout_manual" };
+  if (!t.stripeAccountId || !t.chargeId) {
+    await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Payout not sent for order ${t.orderNumber}`,
+      related_type: "vendor_order", related_id: t.vendorOrderId, recommended_action: "Check the store's Stripe account and the order's charge" });
+    return "manual";
   }
   try {
     const transfer = await stripe.transfers.create({
-      amount, currency: "cad", destination: ctx.stripeAccountId,
-      transfer_group: ctx.orderNumber, source_transaction: ctx.chargeId,
-      description: `Order ${ctx.orderNumber}`, metadata: { vendor_order_id: ctx.vendorOrderId },
-    }, { idempotencyKey: `transfer-${ctx.vendorOrderId}` });
+      amount, currency: "cad", destination: t.stripeAccountId,
+      transfer_group: t.orderNumber, source_transaction: t.chargeId,
+      description: `Order ${t.orderNumber}`, metadata: { vendor_order_id: t.vendorOrderId },
+    }, { idempotencyKey: `transfer-${t.vendorOrderId}` });
     const { error } = await db.rpc("record_vendor_transfer", {
-      p_vendor_order_id: ctx.vendorOrderId, p_transfer_id: transfer.id, p_amount_cents: amount, p_is_sandbox: ctx.isSandbox,
+      p_vendor_order_id: t.vendorOrderId, p_transfer_id: transfer.id, p_amount_cents: amount, p_is_sandbox: t.isSandbox,
     });
     if (error) throw new Error(error.message);
-    await db.rpc("advance_rental_booking", { p_booking_id: ctx.bookingId, p_to: "completed", p_actor: userId });
-    return { ok: true, message: "returned_paid" };
+    return "paid";
   } catch (e) {
     console.error("vendor transfer failed", e);
-    await db.from("exception_items").insert({ source: "payments", severity: "high", title: `Vendor transfer failed for order ${ctx.orderNumber}`,
-      related_type: "vendor_order", related_id: ctx.vendorOrderId, recommended_action: "Retry the transfer from the admin console",
+    await db.from("exception_items").insert({ source: "payments", severity: "high", title: `Vendor transfer failed for order ${t.orderNumber}`,
+      related_type: "vendor_order", related_id: t.vendorOrderId, recommended_action: "Retry the transfer from the admin console",
       evidence: { error: e instanceof Error ? e.message.slice(0, 300) : String(e) } });
-    return { ok: true, message: "payout_delayed" };
+    return "delayed";
   }
+}
+
+/** Transfers what the vendor is owed for this booking's order (from the ledger), then closes the booking. */
+export async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): Promise<HandoverResult> {
+  const result = await transferVendorShare(ctx, stripe);
+  if (result === "manual") return { ok: true, message: "payout_manual" };
+  if (result === "delayed") return { ok: true, message: "payout_delayed" };
+  await createSupabaseAdminClient().rpc("advance_rental_booking", { p_booking_id: ctx.bookingId, p_to: "completed", p_actor: userId });
+  return { ok: true, message: "returned_paid" };
 }

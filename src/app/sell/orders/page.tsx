@@ -4,12 +4,13 @@ import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { canHandleBookings, listVendorBookings, type VendorBooking } from "@/modules/booking/handover";
+import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
-import { checkInAction, handOverAction } from "./actions";
+import { checkInAction, handOverAction, salePickupAction } from "./actions";
 import { ERROR_NOTICES, NOTICES } from "./notices";
 
-export const metadata = { title: "Bookings" };
+export const metadata = { title: "Orders" };
 
 type SP = Promise<{ store?: string; notice?: string }>;
 
@@ -66,13 +67,37 @@ function BookingCard({ b, store, canAct }: { b: VendorBooking; store: string; ca
   );
 }
 
+const SALE_STATUS: Record<string, string> = { confirmed: "Paid, waiting for pick-up", completed: "Picked up", cancelled: "Cancelled" };
+
+function SaleCard({ s, store, canAct }: { s: VendorSale; store: string; canAct: boolean }) {
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-medium text-zinc-900">{s.title}{s.quantity > 1 ? ` × ${s.quantity}` : ""}</span>
+        <span className="text-sm text-zinc-600">{SALE_STATUS[s.sale_status] ?? s.sale_status}</span>
+      </div>
+      <p className="text-sm text-zinc-700">Sold {day(s.ordered_at)} · Order {s.order_number}</p>
+      <p className="text-sm text-zinc-600">You receive {formatCad(s.subtotal_cents - s.commission_cents, "en-CA")} after pick-up</p>
+      {canAct && s.sale_status === "confirmed" ? (
+        <form action={salePickupAction}>
+          <input type="hidden" name="store" value={store} />
+          <input type="hidden" name="fulfilmentId" value={s.fulfilment_id} />
+          <button type="submit" className={buttonClass}>Customer picked it up</button>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
 async function Bookings({ searchParams }: { searchParams: SP }) {
   const user = await requireUser("/sell/orders");
   const { store: storeId, notice } = await searchParams;
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
-  const bookings = await listVendorBookings(store.id);
+  const [bookings, sales] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id)]);
+  const openSales = sales.filter((x) => x.sale_status === "confirmed");
+  const pastSales = sales.filter((x) => x.sale_status !== "confirmed");
   const canAct = canHandleBookings(store.role);
   const upcoming = bookings.filter((b) => ["confirmed", "active", "returned", "disputed"].includes(b.booking_status));
   const past = bookings.filter((b) => !upcoming.includes(b));
@@ -82,22 +107,35 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
     <div className="flex flex-col gap-6">
       <header>
         <p className="text-sm text-zinc-500"><Link href={`/sell?store=${store.id}`} className="underline">{store.display_name}</Link></p>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Bookings</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Orders</h1>
       </header>
       {noticeText ? (
         <p role={ERROR_NOTICES.has(notice!) ? "alert" : "status"}
           className={`rounded-lg px-4 py-3 ${ERROR_NOTICES.has(notice!) ? "bg-red-50 text-red-900" : "bg-emerald-50 text-emerald-900"}`}>{noticeText}</p>
       ) : null}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-zinc-900">Sales to hand over</h2>
+        <p className="text-sm text-zinc-600">
+          When the customer collects their purchase, press &quot;Customer picked it up&quot;. We take it off your stock and send your share (after the 10% commission) to your payout account.
+        </p>
+        {openSales.length === 0 ? <p className="text-zinc-600">No sales waiting for pick-up.</p> : (
+          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} />)}</ul>
+        )}
+      </section>
+      <h2 className="text-lg font-semibold text-zinc-900">Rentals</h2>
       <p className="text-sm text-zinc-600">
         At pick-up, we place the refundable deposit on the customer&apos;s card before you hand the item over. When it comes back in good condition, the deposit is released and your share (after the 10% commission) is sent to your payout account.
       </p>
       {upcoming.length === 0 ? <p className="text-zinc-600">No current bookings.</p> : (
         <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} />)}</ul>
       )}
-      {past.length ? (
+      {past.length || pastSales.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">Past</h2>
-          <ul className="flex flex-col gap-3">{past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} />)}</ul>
+          <ul className="flex flex-col gap-3">
+            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} />)}
+            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} />)}
+          </ul>
         </section>
       ) : null}
     </div>
@@ -107,7 +145,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
 export default function BookingsPage(props: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading bookings…</p>}>
+      <Suspense fallback={<p className="text-zinc-500">Loading orders…</p>}>
         <Bookings searchParams={props.searchParams} />
       </Suspense>
     </main>

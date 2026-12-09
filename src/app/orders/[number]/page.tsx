@@ -23,6 +23,8 @@ async function OrderView({ params }: Props) {
   const fr = user.locale === "fr-CA";
   const money = (c: number) => formatCad(c, user.locale);
   const s = ORDER_STATUS[order.status];
+  const isSale = order.items.some((it) => it.kind === "sale");
+  const isRental = order.items.some((it) => it.kind === "rental");
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,18 +41,28 @@ async function OrderView({ params }: Props) {
         <p className="text-zinc-700">{fr ? "Nous attendons la confirmation de Stripe. Actualisez dans un instant." : "We're waiting for Stripe to confirm your payment. Refresh in a moment."}</p>
       ) : null}
       {order.status === "confirmed" ? (
-        <p className="text-zinc-700">{fr ? "C'est réservé. Le vendeur vous contactera pour la prise en charge." : "You're booked. The vendor will be in touch about pick-up."}</p>
+        <p className="text-zinc-700">{isSale
+          ? (fr ? "C'est payé. Le vendeur vous contactera pour la prise en charge." : "It's paid. The vendor will be in touch about pick-up.")
+          : (fr ? "C'est réservé. Le vendeur vous contactera pour la prise en charge." : "You're booked. The vendor will be in touch about pick-up.")}</p>
       ) : null}
 
       <ul className="flex flex-col gap-3">
         {order.items.map((it, i) => (
           <li key={i} className="rounded-xl border border-zinc-200 p-4">
             <Link href={`/l/${it.share_code}`} className="font-medium text-zinc-900 underline">{it.title}</Link>
+            {it.kind === "sale" ? (
+              <span className="ml-2 text-sm text-zinc-600">{fr ? `Achat${it.quantity > 1 ? ` × ${it.quantity}` : ""}` : `Purchase${it.quantity > 1 ? ` × ${it.quantity}` : ""}`}</span>
+            ) : null}
             <p className="text-sm text-zinc-600">{it.vendor_name}</p>
             {it.starts_at ? (
               <p className="mt-1 text-sm text-zinc-700">
                 {fr ? "Prise en charge" : "Pick up"}: {localDay(it.starts_at, user.locale)} · {fr ? "Retour" : "Return"}: {localDay(it.ends_at, user.locale)}
               </p>
+            ) : null}
+            {it.kind === "sale" ? (
+              <p className="mt-1 text-sm text-zinc-700">{it.sale_status === "completed"
+                ? (fr ? "Récupéré." : "Picked up.")
+                : (fr ? "À récupérer chez le vendeur." : "Pick up from the vendor.")}</p>
             ) : null}
           </li>
         ))}
@@ -66,7 +78,9 @@ async function OrderView({ params }: Props) {
           <dd className="text-right tabular-nums">{money(order.deposit_hold_cents)}</dd>
         </>) : null}
       </dl>
-      <p className="text-xs text-zinc-500">{fr ? "Cette location n'est pas assurée." : "This rental is not insured."}</p>
+      <p className="text-xs text-zinc-500">{isRental
+        ? (fr ? "Cette location n'est pas assurée." : "This rental is not insured.")
+        : (fr ? "Cet achat n'est pas assuré par la plateforme." : "This purchase is not insured by the platform.")}</p>
     </div>
   );
 }

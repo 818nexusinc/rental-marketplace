@@ -131,3 +131,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Stripe Tax calculation at checkout using the pick-up address (`txcd_99999999`, tax exclusive); HST shown as its own Checkout line and on the order page; `STRIPE_TAX_MODE` switch
 - [x] `0017`: orders store tax and the Stripe Tax calculation/transaction; payment posts HST to 2200 GST/HST payable (never revenue); refunds return HST in proportion; vendor share excludes tax
 - [x] Stripe Tax transaction created after payment and reversed (fully or partly) on refunds, for filing reports
+
+## Phase 1 slice: buy now for pick-up (in review, test mode)
+
+- [x] `0018`: `create_sale_order` (quantity 1 to 10, price must match the live offer, holds the units from now on so a sold unit can't be rented, pending order + sale fulfilment + protection record), `confirm_rental_payment` also confirms sales and re-reserves lapsed sale holds, `cancel_unpaid_order` and full refunds cancel the sale and free the units, `complete_sale_pickup` (stock down, `sold` stock movement, reservation fulfilled, order completed), `listing_sale_stock` (units free to buy now). Service-role only except the stock count
+- [x] "Buy now" box on listing pages: quantity, sold-out state, HST note, test-card hint; eligibility for purchases (level 1, ID above $2,000 or stricter categories); Stripe Checkout without saving the card
+- [x] `/sell/orders` shows sales waiting for pick-up; "Customer picked it up" completes the sale and transfers the vendor's share (price minus 10%)
+- [x] Customer order page and staff order page show purchases; staff refunds work before pick-up
+- [ ] Shipping and local delivery for purchases (Freightcom deferred)
+- [ ] Returns policy for purchases (refunds after pick-up need transfer reversals)

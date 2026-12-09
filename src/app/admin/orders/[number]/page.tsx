@@ -59,12 +59,18 @@ async function StaffOrder({ params, searchParams }: Props) {
           ) : null}
         </section>
       ))}
+      {order.sales.map((x) => (
+        <section key={x.id} className="flex flex-col gap-1 rounded-xl border border-zinc-200 p-4">
+          <h2 className="font-semibold text-zinc-900">{x.title}{x.quantity > 1 ? ` × ${x.quantity}` : ""}</h2>
+          <p className="text-sm text-zinc-700">Purchase for pick-up · {x.status === "confirmed" ? "paid, not picked up yet" : x.status}</p>
+        </section>
+      ))}
 
       {hasAny(roles, CAN_REFUND) && refundable > 0 && !order.vendor_paid && order.payment_intent ? (
         <form action={refundAction} className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4">
           <input type="hidden" name="order" value={order.order_number} />
           <h2 className="font-semibold text-zinc-900">Refund</h2>
-          <label className="flex flex-col gap-1 text-sm">Amount (CAD, up to {money(refundable)}). A full refund cancels the booking and frees the dates.
+          <label className="flex flex-col gap-1 text-sm">Amount (CAD, up to {money(refundable)}). A full refund cancels the order and frees the dates or stock.
             <input name="amount" defaultValue={(refundable / 100).toFixed(2)} inputMode="decimal" className={`${inputClass} w-40`} />
           </label>
           <label className="flex flex-col gap-1 text-sm">Reason
