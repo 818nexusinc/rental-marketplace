@@ -133,7 +133,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
             <dt className="font-medium text-zinc-900">{fr ? "Sous-total" : "Subtotal"}</dt>
             <dd className="text-right font-medium tabular-nums">{money(check.quote.subtotalCents)}</dd>
             {check.quote.depositCents ? (<>
-              <dt className="text-zinc-600">{fr ? "Dépôt remboursable (retenue sur carte, pas une assurance)" : "Refundable deposit (card hold, not insurance)"}</dt>
+              <dt className="text-zinc-600">{fr ? "Dépôt remboursable : retenu sur votre carte à la prise en charge, pas payé maintenant (pas une assurance)" : "Refundable deposit: held on your card at pick-up, not charged now (not insurance)"}</dt>
               <dd className="text-right tabular-nums">{money(check.quote.depositCents)}</dd>
             </>) : null}
           </dl>

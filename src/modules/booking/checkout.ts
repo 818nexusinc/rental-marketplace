@@ -1,4 +1,5 @@
 import "server-only";
+import { formatCad } from "@/modules/sharing/format";
 import type Stripe from "stripe";
 import { siteUrl } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -110,6 +111,9 @@ export async function startRentalCheckout(input: {
       }] : [])],
       // Saves the card so the refundable deposit can be held at pick-up (card holds last ~7 days).
       customer_creation: "always",
+      ...(quote.depositCents > 0 ? { custom_text: { submit: { message: fr
+        ? `Votre carte est enregistrée. Le dépôt remboursable de ${formatCad(quote.depositCents, "fr-CA")} sera retenu (pas débité) à la prise en charge, puis libéré au retour.`
+        : `Your card is saved. The refundable ${formatCad(quote.depositCents, "en-CA")} deposit is held (not charged) at pick-up and released on return.` } } } : {}),
       payment_intent_data: {
         setup_future_usage: "off_session",
         transfer_group: data.order_number,

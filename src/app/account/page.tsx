@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { badgeLabels } from "@/modules/sharing/format";
 import { verificationLevel, type VerificationKind } from "@/modules/trust/levels";
 import { listMyOrganizations } from "@/modules/vendors/service";
+import { modeFromEnv } from "@/modules/integrations/registry";
+import { verifiedKindsForCheckout } from "@/modules/trust/identity";
 
 export const metadata = { title: "Your account" };
 
@@ -18,6 +20,11 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
   const kinds = new Set((badges ?? []).map((b) => b.kind as VerificationKind));
   const level = verificationLevel({ registered: true, termsAccepted: Boolean(user.termsAcceptedVersion), verified: kinds });
   const orgs = await listMyOrganizations(user.id);
+  // Public badges never include test-mode checks. In test mode, also show what checkout sees.
+  const testMode = modeFromEnv(process.env.STRIPE_IDENTITY_MODE) === "sandbox";
+  const checkoutKinds = testMode ? new Set(await verifiedKindsForCheckout(user.id, true) as VerificationKind[]) : kinds;
+  const testLevel = verificationLevel({ registered: true, termsAccepted: Boolean(user.termsAcceptedVersion), verified: checkoutKinds });
+  const readyToRent = checkoutKinds.has("phone") && checkoutKinds.has("identity_document");
 
   return (
     <div className="flex flex-col gap-8">
@@ -40,7 +47,12 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
         {!kinds.has("phone") ? (
           <Link href="/account/phone" className="mt-3 inline-block text-sm font-medium text-emerald-800 underline">Verify your phone</Link>
         ) : null}
-        <p className="mt-3 text-sm"><Link href="/account/verify" className="font-medium text-emerald-800 underline">Verify to rent</Link> <span className="text-zinc-500">(phone and photo ID, once)</span></p>
+        {testMode && testLevel !== level ? (
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Test mode: with test checks you are level {testLevel} ({LEVEL_NAMES[testLevel]}). Test checks never show publicly.</p>
+        ) : null}
+        {readyToRent ? null : (
+          <p className="mt-3 text-sm"><Link href="/account/verify" className="font-medium text-emerald-800 underline">Verify to rent</Link> <span className="text-zinc-500">(phone and photo ID, once)</span></p>
+        )}
       </section>
 
       <section aria-labelledby="selling" className="rounded-xl border border-zinc-200 p-5">
