@@ -85,3 +85,10 @@ export async function expireStaleRequests(): Promise<void> {
   const { error } = await createSupabaseAdminClient().rpc("expire_booking_requests");
   if (error) console.error("expire_booking_requests failed", error.message);
 }
+
+/** Same as expireStaleRequests, but reports the count and throws (scheduled job). */
+export async function expireRequestsNow(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("expire_booking_requests");
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}

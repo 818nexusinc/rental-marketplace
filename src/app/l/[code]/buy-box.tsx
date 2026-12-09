@@ -4,6 +4,7 @@ import { getSaleStock } from "@/modules/booking/availability";
 import { MAX_SALE_QUANTITY } from "@/modules/booking/checkout";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { taxEnabled } from "@/modules/payments/tax";
+import { DeliveryOption } from "./delivery-option";
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
 import { buyNow } from "./actions";
@@ -19,6 +20,11 @@ const BUY_ERRORS: Record<string, { en: string; fr: string }> = {
   payments_off: { en: "Online checkout isn't open yet.", fr: "Le paiement en ligne n'est pas encore ouvert." },
   cancelled: { en: "Checkout cancelled. The item was released.", fr: "Paiement annulé. L'article a été libéré." },
   verification_required: { en: "Verify your account to buy this item.", fr: "Vérifiez votre compte pour acheter cet article." },
+  id_required: { en: "This item needs a photo ID check.", fr: "Cet article demande une vérification de pièce d'identité." },
+  under_review: { en: "Our team needs to check this order first, usually within a day. Nothing has been charged; please try again later.", fr: "Notre équipe doit d'abord vérifier cette commande, généralement en moins d'un jour. Rien n'a été facturé; réessayez plus tard." },
+  no_delivery: { en: "This store doesn't deliver. Choose pick-up.", fr: "Cette boutique ne livre pas. Choisissez la prise en charge." },
+  outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
+  invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },
   failed: { en: "Something went wrong starting checkout. Please try again.", fr: "Un problème est survenu. Veuillez réessayer." },
 };
 
@@ -40,7 +46,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
     <section aria-labelledby="buy" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
       <h2 id="buy" className="font-semibold text-zinc-900">{fr ? "Acheter" : "Buy"}</h2>
       <p className="text-sm text-zinc-700">
-        {fr ? `${money(price)} chacun. Prise en charge chez le vendeur.` : `${money(price)} each. Pick up from the vendor.`}
+        {fr ? `${money(price)} chacun.` : `${money(price)} each.`}
       </p>
 
       {buyError ? (
@@ -63,6 +69,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
               </select>
             </div>
           ) : <input type="hidden" name="quantity" value="1" />}
+          <DeliveryOption shareCode={listing.share_code} locale={locale} kind="sale" />
           <button type="submit" className={buttonClass}>
             {fr ? `Acheter${taxOn ? " (+ TVH)" : ""}` : `Buy now${taxOn ? " (+ HST)" : ""}`}
           </button>
