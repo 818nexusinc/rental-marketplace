@@ -45,13 +45,13 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Stock kept as one pool per listing with every change journaled; stock can't be cut below units already booked
 - [x] Fixed: signed-in users lacked `USAGE` on the `app` schema that RLS policies call (tests had granted it by hand); the offer price-history trigger now runs as owner so vendors can change prices
 - [x] `/sell/listings` (list with status), `/sell/listings/new` and `/sell/listings/[id]`: photos resized in the browser and uploaded one at a time with a type check, cover photo and order, category with examples and review notice, rent (day, week, deposit, minimum days, instant or on-request) and/or sell, quantity, draft or publish, pause/resume/archive, share panel once live; public listing and storefront pages refresh on save
-- [ ] Signed-in listing flow tested against the real Supabase project
+- [x] Signed-in listing flow tested by Dolly on the Vercel preview against the real Supabase project (2026-12-09, after 0008)
 
 ## Integrations
 
 | Provider | Status |
 | --- | --- |
-| Supabase | Project created; migrations 0001-0006 applied by Dolly, 0007 pending |
+| Supabase | Project created; migrations 0001-0008 applied by Dolly |
 | Stripe Connect / Identity / Tax | Interfaces only; disabled |
 | Google Maps | Disabled |
 | Anthropic | Disabled |
