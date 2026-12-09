@@ -1,0 +1,27 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { startRentalCheckout } from "@/modules/booking/checkout";
+import { isShareCode } from "@/modules/sharing/links";
+
+/** "Book and pay": signs the customer in if needed, holds the dates and sends them to Stripe. */
+export async function bookRental(form: FormData): Promise<void> {
+  const code = String(form.get("code") ?? "");
+  const start = String(form.get("start") ?? "");
+  const end = String(form.get("end") ?? "");
+  const lang = form.get("lang") === "fr" ? "fr" : null;
+  if (!isShareCode(code)) redirect("/browse");
+  const back = (extra: Record<string, string>) => {
+    const q = new URLSearchParams({ start, end, ...(lang ? { lang } : {}), ...extra });
+    return `/l/${code}?${q.toString()}#dates`;
+  };
+  const user = await getCurrentUser();
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(back({}))}`);
+  if (!user.emailConfirmed) redirect(back({ booking_error: "email_unconfirmed" }));
+  const result = await startRentalCheckout({
+    customerId: user.id, customerEmail: user.email, locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, start, end,
+  });
+  if (!result.ok) redirect(back({ booking_error: result.error }));
+  redirect(result.url);
+}

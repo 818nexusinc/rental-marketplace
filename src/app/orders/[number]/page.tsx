@@ -1,0 +1,79 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { requireUser } from "@/lib/auth";
+import { getMyOrder } from "@/modules/booking/orders";
+import { formatCad } from "@/modules/sharing/format";
+import { ORDER_STATUS } from "../status";
+
+export const metadata = { title: "Order" };
+
+type Props = { params: Promise<{ number: string }> };
+
+function localDay(iso: string | null, locale: string) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat(locale, { timeZone: "America/Moncton", weekday: "short", month: "long", day: "numeric", year: "numeric" }).format(new Date(iso));
+}
+
+async function OrderView({ params }: Props) {
+  const { number } = await params;
+  const user = await requireUser(`/orders/${number}`);
+  const order = await getMyOrder(user.id, number);
+  if (!order) notFound();
+  const fr = user.locale === "fr-CA";
+  const money = (c: number) => formatCad(c, user.locale);
+  const s = ORDER_STATUS[order.status];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <p className="text-sm text-zinc-500"><Link href="/orders" className="underline">{fr ? "Vos commandes" : "Your orders"}</Link></p>
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? `Commande ${order.order_number}` : `Order ${order.order_number}`}</h1>
+        <span className={`w-fit rounded-full px-3 py-1 text-sm ${s?.tone ?? ""}`}>{s ? (fr ? s.fr : s.en) : order.status}</span>
+      </header>
+
+      {order.is_sandbox ? (
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{fr ? "Commande de test : aucun argent réel." : "Test order: no real money was charged."}</p>
+      ) : null}
+      {order.status === "pending_payment" ? (
+        <p className="text-zinc-700">{fr ? "Nous attendons la confirmation de Stripe. Actualisez dans un instant." : "We're waiting for Stripe to confirm your payment. Refresh in a moment."}</p>
+      ) : null}
+      {order.status === "confirmed" ? (
+        <p className="text-zinc-700">{fr ? "C'est réservé. Le vendeur vous contactera pour la prise en charge." : "You're booked. The vendor will be in touch about pick-up."}</p>
+      ) : null}
+
+      <ul className="flex flex-col gap-3">
+        {order.items.map((it, i) => (
+          <li key={i} className="rounded-xl border border-zinc-200 p-4">
+            <Link href={`/l/${it.share_code}`} className="font-medium text-zinc-900 underline">{it.title}</Link>
+            <p className="text-sm text-zinc-600">{it.vendor_name}</p>
+            {it.starts_at ? (
+              <p className="mt-1 text-sm text-zinc-700">
+                {fr ? "Prise en charge" : "Pick up"}: {localDay(it.starts_at, user.locale)} · {fr ? "Retour" : "Return"}: {localDay(it.ends_at, user.locale)}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+
+      <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-zinc-600">{fr ? "Sous-total" : "Subtotal"}</dt><dd className="text-right tabular-nums">{money(order.subtotal_cents)}</dd>
+        {order.fees_cents ? (<><dt className="text-zinc-600">{fr ? "Frais de service" : "Service fee"}</dt><dd className="text-right tabular-nums">{money(order.fees_cents)}</dd></>) : null}
+        <dt className="font-medium text-zinc-900">{fr ? "Payé" : "Paid"}</dt><dd className="text-right font-medium tabular-nums">{money(order.total_charged_cents)}</dd>
+        {order.deposit_hold_cents ? (<>
+          <dt className="text-zinc-600">{fr ? "Dépôt remboursable (retenue sur carte avant la prise en charge, pas une assurance)" : "Refundable deposit (card hold before pick-up, not insurance)"}</dt>
+          <dd className="text-right tabular-nums">{money(order.deposit_hold_cents)}</dd>
+        </>) : null}
+      </dl>
+      <p className="text-xs text-zinc-500">{fr ? "Cette location n'est pas assurée." : "This rental is not insured."}</p>
+    </div>
+  );
+}
+
+export default function OrderPage(props: Props) {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-6 py-10">
+      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><OrderView params={props.params} /></Suspense>
+    </main>
+  );
+}

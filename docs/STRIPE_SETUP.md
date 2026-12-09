@@ -15,6 +15,7 @@ Test mode only. Live keys, live mode and `STRIPE_CONNECT_MODE=production` need t
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` |
 | `STRIPE_CONNECT_MODE` | `sandbox` |
 | `STRIPE_ACCOUNTS_WEBHOOK_SECRET` | signing secret from step 3 (`whsec_…`). Mark as sensitive. |
+| `STRIPE_PAYMENTS_WEBHOOK_SECRET` | signing secret from step 4. Mark as sensitive. |
 | `SUPABASE_SERVICE_ROLE_KEY` | must be set: the server records payout status with it |
 
 Redeploy after changing variables.
@@ -33,6 +34,20 @@ Copy the signing secret into `STRIPE_ACCOUNTS_WEBHOOK_SECRET`.
 
 Preview deployments don't need the webhook: on return from Stripe's form the app reads the account's
 status straight from Stripe. The webhook keeps status current when Stripe changes it later.
+
+## 4. Webhook for payments
+
+Workbench > Webhooks > Create an event destination:
+
+- Events from: **Your account**
+- Payload style: **Snapshot**
+- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`
+- Destination: `https://<production domain>/api/webhooks/stripe-payments`
+
+Copy its signing secret into `STRIPE_PAYMENTS_WEBHOOK_SECRET` (sensitive). On previews, the page Stripe
+returns to confirms the order directly, so the webhook isn't needed for testing there.
+
+Test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 ## Test details for Stripe's onboarding form (test mode)
 

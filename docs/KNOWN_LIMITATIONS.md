@@ -15,3 +15,7 @@
 - The vendor screens (`/sell`) are English only for now; public listing and storefront pages are bilingual.
 - A listing's stock sits at the store's first pickup location; multiple locations per store come later.
 - Payout setup runs in Stripe test mode only; a store linked to a test account gets a new account when live mode is switched on.
+- Checkout charges no sales tax yet (test mode only). Stripe Tax and vendor GST/HST registration status are needed before live payments.
+- Renters need a confirmed email only. The level 2 and ID rules in `src/modules/trust/levels.ts` aren't enforced at checkout yet because address and ID checks don't exist; they must be before live mode.
+- The security deposit is recorded but no card hold is placed yet; that comes with the pick-up flow (card holds expire after about 7 days).
+- One item per checkout; request-to-book items can't be booked online yet.

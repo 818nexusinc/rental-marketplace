@@ -4,8 +4,22 @@ import { addDays, checkRentalDates, todayInMoncton, type DateCheck } from "@/mod
 import { availableForRange, getAvailability, type DayAvailability } from "@/modules/booking/availability";
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
+import { modeFromEnv } from "@/modules/integrations/registry";
+import { bookRental } from "./actions";
 
 const CALENDAR_DAYS = 56;
+
+const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
+  email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
+  insufficient_inventory: { en: "Someone just booked those dates. Try other dates.", fr: "Ces dates viennent d'être réservées. Essayez d'autres dates." },
+  vendor_not_payable: { en: "This store can't take online bookings yet.", fr: "Cette boutique n'accepte pas encore les réservations en ligne." },
+  request_only: { en: "The vendor approves each booking. Requests open soon.", fr: "Le vendeur approuve chaque réservation. Les demandes arrivent bientôt." },
+  own_listing: { en: "This is your own item.", fr: "C'est votre propre article." },
+  listing_unavailable: { en: "This item isn't available right now.", fr: "Cet article n'est pas disponible pour le moment." },
+  payments_off: { en: "Online booking isn't open yet.", fr: "La réservation en ligne n'est pas encore ouverte." },
+  cancelled: { en: "Booking cancelled. Your dates were released.", fr: "Réservation annulée. Les dates ont été libérées." },
+  failed: { en: "Something went wrong starting checkout. Please try again.", fr: "Un problème est survenu. Veuillez réessayer." },
+};
 
 const ERRORS: Record<Exclude<DateCheck, { kind: "none" | "quote" }>["code"], { en: string; fr: string }> = {
   invalid_dates: { en: "Choose a pick-up day and a later return day.", fr: "Choisissez une date de prise en charge et une date de retour ultérieure." },
@@ -47,8 +61,8 @@ function Calendar({ days, locale }: { days: DayAvailability[]; locale: Locale })
   );
 }
 
-export async function RentalDates({ listing, locale, start, end, lang }: {
-  listing: PublicListing; locale: Locale; start?: string; end?: string; lang: string | null;
+export async function RentalDates({ listing, locale, start, end, lang, bookingError }: {
+  listing: PublicListing; locale: Locale; start?: string; end?: string; lang: string | null; bookingError?: string;
 }) {
   const fr = locale === "fr-CA";
   await io(); // "today" is per request, never part of the cached shell
@@ -63,6 +77,9 @@ export async function RentalDates({ listing, locale, start, end, lang }: {
     free = span <= 120 ? availableForRange(days, check.start, check.end) : null;
   }
   const money = (c: number) => formatCad(c, locale);
+  const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
+  const sandbox = paymentsMode === "sandbox";
+  const bookable = paymentsMode !== "disabled" && listing.booking_mode !== "request";
 
   return (
     <section aria-labelledby="dates" className="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4">
@@ -117,14 +134,39 @@ export async function RentalDates({ listing, locale, start, end, lang }: {
               <dd className="text-right tabular-nums">{money(check.quote.depositCents)}</dd>
             </>) : null}
           </dl>
-          <p className="text-xs text-zinc-500">{fr ? "Taxes calculées au paiement." : "Taxes are calculated at checkout."}</p>
+          <p className="text-xs text-zinc-500">{sandbox
+            ? (fr ? "Mode test : aucune taxe n'est calculée." : "Test mode: no tax is calculated.")
+            : (fr ? "Taxes calculées au paiement." : "Taxes are calculated at checkout.")}</p>
         </div>
       ) : null}
 
-      <p className="text-sm text-zinc-600">
-        {fr ? "La réservation en ligne arrive bientôt." : "Online booking opens soon."}
-        {listing.booking_mode === "request" ? (fr ? " Le vendeur approuve chaque réservation." : " The vendor approves each booking.") : null}
-      </p>
+      {bookingError ? (
+        <p role="alert" className="text-sm text-red-700">{(BOOKING_ERRORS[bookingError] ?? BOOKING_ERRORS.failed)[fr ? "fr" : "en"]}</p>
+      ) : null}
+
+      {bookable && check.kind === "quote" && free !== 0 ? (
+        <form action={bookRental} className="flex flex-col gap-2">
+          <input type="hidden" name="code" value={listing.share_code} />
+          <input type="hidden" name="start" value={check.start} />
+          <input type="hidden" name="end" value={check.end} />
+          {lang ? <input type="hidden" name="lang" value={lang} /> : null}
+          <button type="submit" className={buttonClass}>
+            {fr ? `Réserver et payer ${money(check.quote.subtotalCents)}` : `Book and pay ${money(check.quote.subtotalCents)}`}
+          </button>
+          <p className="text-xs text-zinc-500">
+            {fr ? "Paiement sécurisé par Stripe. Les dates sont retenues pendant 30 minutes." : "Secure payment by Stripe. Your dates are held for 30 minutes."}
+            {sandbox ? (fr ? " Mode test : utilisez la carte 4242 4242 4242 4242." : " Test mode: use card 4242 4242 4242 4242.") : null}
+          </p>
+        </form>
+      ) : null}
+
+      {!bookable ? (
+        <p className="text-sm text-zinc-600">
+          {listing.booking_mode === "request"
+            ? (fr ? "Le vendeur approuve chaque réservation. Les demandes arrivent bientôt." : "The vendor approves each booking. Requests open soon.")
+            : (fr ? "La réservation en ligne arrive bientôt." : "Online booking opens soon.")}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -17,3 +17,5 @@
 | 2026-12-08 | Sign-up records acceptance of draft terms (`draft-2026-12`) | Pilot needs consent now; final terms await legal review and will be re-accepted |
 | 2026-12-09 | Stripe Connect via Accounts v2 with only the recipient configuration; separate charges and transfers | Rentals need the platform to hold funds until the item comes back, then transfer to the vendor; vendors are not merchant of record |
 | 2026-12-09 | Payout status comes from `stripe_transfers` capability, re-read from Stripe on every webhook and on return from onboarding | Thin events carry no data; re-reading makes replays and out-of-order deliveries harmless |
+| 2026-12-09 | Commission 10% of the rental subtotal, taken from the vendor payout; no customer fee | Founder decision (decision card) |
+| 2026-12-09 | Checkout via Stripe Checkout Sessions; order rows and the date hold are created before payment, and only Stripe's record (webhook or session lookup) confirms them | Hosted page handles cards, 3DS and French; holds prevent double booking while the customer pays |

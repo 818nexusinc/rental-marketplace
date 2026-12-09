@@ -97,6 +97,7 @@ async function ListingView({ params, searchParams }: Props) {
             <RentalDates listing={listing} locale={locale}
               start={typeof sp.start === "string" ? sp.start : undefined}
               end={typeof sp.end === "string" ? sp.end : undefined}
+              bookingError={typeof sp.booking_error === "string" ? sp.booking_error : undefined}
               lang={fr ? "fr" : null} />
           </Suspense>
         ) : null}

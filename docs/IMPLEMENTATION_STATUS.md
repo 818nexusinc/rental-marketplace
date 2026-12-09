@@ -89,5 +89,14 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell/payouts`: owner-only "Set up payouts", single-use Stripe onboarding links with refresh and return routes; status read straight back from Stripe on return; test-mode banner with Stripe test details
 - [x] `/api/webhooks/stripe-accounts`: thin-event destination, signature verified, re-reads the account from Stripe (replay-safe), duplicates ignored
 - [x] Sandbox mode refuses live keys and production refuses test keys
-- [ ] Booking hold and card payment at checkout (separate charges and transfers)
-- [ ] Deposit hold and vendor transfer after the rental
+
+## Phase 1 slice: rental checkout (in review, test mode)
+
+- [x] `0013`: `create_rental_order` holds the dates (pool lock, 35 min) and creates the pending order, vendor order, item (price snapshot), booking, protection record (insurance `unavailable`) and pending deposit in one transaction; `confirm_rental_payment` confirms once, re-reserves a lapsed hold or flags a refund in `exception_items`, and posts a balanced ledger entry (Stripe balance / vendor payable / commission); `cancel_unpaid_order` frees the dates. All service-role only
+- [x] Commission 10% from vendor payout, no customer fee (founder decision 2026-12-09), in `src/modules/payments/commission.ts`
+- [x] "Book and pay" on listing pages (instant-book items, email confirmed, store payouts active) opens a Stripe Checkout Session (CAD, EN/FR, 30 min, `transfer_group` = order number)
+- [x] Return routes confirm from Stripe's record of the session; back button releases the dates; `/orders` and `/orders/[number]` for customers (EN/FR)
+- [x] `/api/webhooks/stripe-payments`: signature verified, deduped, `checkout.session.completed` / `async_payment_succeeded` / `expired`
+- [ ] Deposit card hold before pick-up, vendor transfer after return, refunds and cancellations
+- [ ] Sales tax (Stripe Tax) before live mode
+- [ ] Level 2 / ID checks for renters (needs address and ID verification) before live mode

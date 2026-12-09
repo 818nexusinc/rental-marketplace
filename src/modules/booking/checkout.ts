@@ -1,0 +1,145 @@
+import "server-only";
+import type Stripe from "stripe";
+import { siteUrl } from "@/lib/env";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { orderSplit } from "@/modules/payments/commission";
+import { stripeConnect } from "@/modules/payments/stripe-client";
+import { getPublicListing } from "@/modules/sharing/queries";
+import { checkRentalDates, todayInMoncton } from "./dates";
+
+export const CHECKOUT_ERRORS = [
+  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
+  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "failed",
+] as const;
+export type CheckoutError = (typeof CHECKOUT_ERRORS)[number];
+
+const HOLD_MINUTES = 35;          // the dates stay held a little longer than the Stripe session
+const SESSION_MINUTES = 30;       // Stripe's minimum session lifetime
+
+function dbError(message: string): CheckoutError {
+  const known = CHECKOUT_ERRORS.find((c) => message.includes(c));
+  return known ?? "failed";
+}
+
+/**
+ * Holds the dates, creates the pending order and opens a Stripe Checkout Session for it.
+ * Separate charges and transfers: the platform takes the payment now and transfers the
+ * vendor's share after the rental (transfer_group = order number).
+ */
+export async function startRentalCheckout(input: {
+  customerId: string; customerEmail: string | null; locale: "en-CA" | "fr-CA"; shareCode: string; start: string; end: string;
+}): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
+  let stripe: Stripe, sandbox: boolean;
+  try {
+    ({ stripe, sandbox } = stripeConnect());
+  } catch {
+    return { ok: false, error: "payments_off" };
+  }
+  const listing = await getPublicListing(input.shareCode);
+  if (!listing || listing.daily_rate_cents == null) return { ok: false, error: "listing_unavailable" };
+  const check = checkRentalDates(listing, input.start, input.end, todayInMoncton());
+  if (check.kind === "none") return { ok: false, error: "invalid_dates" };
+  if (check.kind === "error") return { ok: false, error: check.code };
+
+  const { quote } = check;
+  const split = orderSplit(quote.subtotalCents);
+  const db = createSupabaseAdminClient();
+  const { data, error } = await db.rpc("create_rental_order", {
+    p_customer: input.customerId,
+    p_share_code: input.shareCode,
+    p_start: check.start,
+    p_end: check.end,
+    p_quantity: 1,
+    p_price_snapshot: { ...quote, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: 0 },
+    p_subtotal_cents: quote.subtotalCents,
+    p_deposit_cents: quote.depositCents,
+    p_commission_cents: split.commissionCents,
+    p_customer_fee_cents: split.customerFeeCents,
+    p_is_sandbox: sandbox,
+    p_hold_minutes: HOLD_MINUTES,
+  }).single<{ order_id: string; order_number: string; total_cents: number }>();
+  if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
+
+  const fr = input.locale === "fr-CA";
+  const base = siteUrl();
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      locale: fr ? "fr-CA" : "en",
+      customer_email: input.customerEmail ?? undefined,
+      client_reference_id: data.order_id,
+      expires_at: Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60,
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: "cad",
+          unit_amount: data.total_cents,
+          product_data: {
+            name: listing.title,
+            description: fr ? `Location du ${check.start} au ${check.end} chez ${listing.vendor_name}` : `Rental ${check.start} to ${check.end} from ${listing.vendor_name}`,
+          },
+        },
+      }],
+      payment_intent_data: {
+        transfer_group: data.order_number,
+        description: `Order ${data.order_number}`,
+        metadata: { order_id: data.order_id, order_number: data.order_number },
+      },
+      metadata: { order_id: data.order_id, order_number: data.order_number },
+      success_url: `${base}/orders/${data.order_number}/paid?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${base}/orders/${data.order_number}/cancelled`,
+    }, { idempotencyKey: `checkout-${data.order_id}` });
+    await db.rpc("attach_checkout_session", { p_order_id: data.order_id, p_session_id: session.id });
+    if (!session.url) throw new Error("Stripe returned no checkout URL");
+    return { ok: true, url: session.url };
+  } catch (e) {
+    console.error("checkout session failed", e);
+    await db.rpc("cancel_unpaid_order", { p_order_id: data.order_id, p_reason: "checkout could not start" });
+    return { ok: false, error: "failed" };
+  }
+}
+
+/**
+ * Applies a Checkout Session's outcome to its order. Safe to call any number of times, from the
+ * webhook or from the success page.
+ */
+export async function applyCheckoutSession(session: Stripe.Checkout.Session, sandbox: boolean) {
+  const orderId = session.metadata?.order_id ?? session.client_reference_id;
+  if (!orderId) return null;
+  const db = createSupabaseAdminClient();
+  if (session.status === "expired") {
+    await db.rpc("cancel_unpaid_order", { p_order_id: orderId, p_reason: "checkout expired" });
+    return "cancelled";
+  }
+  if (session.payment_status !== "paid") return "pending";
+  const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  if (!paymentIntent || session.amount_total == null) return "pending";
+  const { data, error } = await db.rpc("confirm_rental_payment", {
+    p_order_id: orderId, p_payment_intent: paymentIntent, p_amount_cents: session.amount_total, p_is_sandbox: sandbox,
+  });
+  if (error) throw new Error(`confirm failed: ${error.message}`);
+  return data as string;
+}
+
+/** Re-reads a session from Stripe (success page) and applies it. */
+export async function syncCheckoutSession(sessionId: string) {
+  const { stripe, sandbox } = stripeConnect();
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  return applyCheckoutSession(session, sandbox);
+}
+
+/** Customer left Stripe without paying: free the dates now instead of waiting for expiry. */
+export async function abandonCheckout(orderId: string, sessionId: string | null) {
+  if (sessionId) {
+    try {
+      const { stripe } = stripeConnect();
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      if (session.status === "open") await stripe.checkout.sessions.expire(sessionId);
+      else if (session.status === "complete") return;
+    } catch (e) {
+      console.error("could not expire checkout session", e);
+      return;
+    }
+  }
+  await createSupabaseAdminClient().rpc("cancel_unpaid_order", { p_order_id: orderId, p_reason: "customer left checkout" });
+}
