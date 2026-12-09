@@ -4,8 +4,9 @@ import { buttonClass, inputClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { myPrivacyRequests } from "@/modules/privacy/export";
 import { requestClosureAction, withdrawClosureAction } from "./actions";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Your data and privacy" };
+export const generateMetadata = localTitle("Your data and privacy", "Vos données et votre vie privée");
 
 type SP = Promise<{ error?: string; notice?: string }>;
 

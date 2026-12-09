@@ -6,8 +6,10 @@ import { myConversations } from "@/modules/messages/messages";
 import { getActiveStore } from "@/modules/vendors/service";
 import { translator } from "@/lib/i18n";
 import type { Locale } from "@/modules/sharing/format";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Messages" };
+export const generateMetadata = localTitle("Messages", "Messages");
 
 type SP = Promise<{ store?: string }>;
 
@@ -47,7 +49,7 @@ async function Inbox({ searchParams }: { searchParams: SP }) {
 export default function MessagesPage(props: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading messages…</p>}><Inbox searchParams={props.searchParams} /></Suspense>
+      <Suspense fallback={<LoadingText en="Loading messages…" fr="Chargement des messages…" />}><Inbox searchParams={props.searchParams} /></Suspense>
     </main>
   );
 }

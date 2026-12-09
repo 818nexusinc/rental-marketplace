@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { LanguageSwitch } from "@/components/language-switch";
+import { HtmlLang } from "@/components/html-lang";
 import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
 
@@ -17,6 +18,7 @@ async function HeaderNav() {
         <Link href="/give" className="text-sm text-zinc-700 hover:text-zinc-900">{fr ? "Donner" : "Give away"}</Link>
       </div>
       <div className="flex items-center gap-4 text-sm">
+        <HtmlLang locale={locale} />
         <LanguageSwitch locale={locale} />
         {user ? (
           <>

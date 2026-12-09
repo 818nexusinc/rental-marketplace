@@ -6,8 +6,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { DeliveryForm } from "./delivery-form";
 import { translator } from "@/lib/i18n";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Delivery" };
+export const generateMetadata = localTitle("Delivery", "Livraison");
 
 type SP = Promise<{ store?: string }>;
 
@@ -53,7 +55,7 @@ async function Delivery({ searchParams }: { searchParams: SP }) {
 export default function DeliveryPage({ searchParams }: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><Delivery searchParams={searchParams} /></Suspense>
+      <Suspense fallback={<LoadingText en="Loading…" fr="Chargement…" />}><Delivery searchParams={searchParams} /></Suspense>
     </main>
   );
 }

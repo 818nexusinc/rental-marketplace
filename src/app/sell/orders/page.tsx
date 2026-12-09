@@ -22,6 +22,8 @@ import type { Locale } from "@/modules/sharing/format";
 import { unreadByOrder } from "@/modules/messages/messages";
 import { customerPassports } from "@/modules/trust/track-record";
 import { passportSummary, type CustomerPassport } from "@/modules/trust/track-record-format";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
 /** Who the customer is, as far as the platform knows: checks (never documents) and past orders. */
 function CustomerLine({ p, fr }: { p?: CustomerPassport; fr: boolean }) {
@@ -87,7 +89,7 @@ function MessagesLink({ order, unread, fr }: { order: string; unread?: number; f
   );
 }
 
-export const metadata = { title: "Orders" };
+export const generateMetadata = localTitle("Orders", "Commandes");
 
 type SP = Promise<{ store?: string; notice?: string }>;
 
@@ -341,7 +343,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
 export default function BookingsPage(props: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading orders…</p>}>
+      <Suspense fallback={<LoadingText en="Loading orders…" fr="Chargement des commandes…" />}>
         <Bookings searchParams={props.searchParams} />
       </Suspense>
     </main>

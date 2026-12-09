@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { translator } from "@/lib/i18n";
 import { OnboardingForm } from "./onboarding-form";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Become a vendor · Devenir vendeur" };
+export const generateMetadata = localTitle("Become a vendor", "Devenir vendeur");
 
 async function Gate() {
   const user = await requireUser("/sell/onboarding");

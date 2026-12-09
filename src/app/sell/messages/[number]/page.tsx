@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { OrderConversation } from "@/components/order-conversation";
 import { requireUser } from "@/lib/auth";
 import { getConversation, markRead } from "@/modules/messages/messages";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Conversation", robots: { index: false } };
+export const generateMetadata = localTitle("Conversation", "Conversation", { robots: { index: false } });
 
 type Props = { params: Promise<{ number: string }> };
 
@@ -36,7 +38,7 @@ async function StoreConversation({ params }: Props) {
 export default function StoreConversationPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><StoreConversation params={props.params} /></Suspense>
+      <Suspense fallback={<LoadingText en="Loading…" fr="Chargement…" />}><StoreConversation params={props.params} /></Suspense>
     </main>
   );
 }

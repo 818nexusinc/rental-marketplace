@@ -6,8 +6,9 @@ import { translator } from "@/lib/i18n";
 import { getMyHomeAddress } from "@/modules/trust/address";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 import { GiveForm } from "./give-form";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Give something away · Donner un article" };
+export const generateMetadata = localTitle("Give something away", "Donner un article");
 
 /** Giving without opening a store: people with a store go straight to "Add an item". */
 async function Give() {

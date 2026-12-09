@@ -13,8 +13,9 @@ import { listingStatusAction } from "../actions";
 import { ListingForm } from "../listing-form";
 import { savedMessage, statusLabel } from "../status";
 import { translator } from "@/lib/i18n";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Edit listing · Modifier l'annonce" };
+export const generateMetadata = localTitle("Edit listing", "Modifier l'annonce");
 
 type Params = Promise<{ id: string }>;
 type SP = Promise<{ store?: string; saved?: string }>;

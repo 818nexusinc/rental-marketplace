@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { requireUser, safeNext } from "@/lib/auth";
 import { getMyHomeAddress } from "@/modules/trust/address";
 import { AddressForm } from "./address-form";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Home address" };
+export const generateMetadata = localTitle("Home address", "Adresse du domicile");
 
 type SP = Promise<{ next?: string }>;
 

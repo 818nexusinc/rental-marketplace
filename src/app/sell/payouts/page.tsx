@@ -7,8 +7,10 @@ import { modeFromEnv } from "@/modules/integrations/registry";
 import { canManagePayouts, getActiveStore, type MyOrganization } from "@/modules/vendors/service";
 import { startPayoutSetup } from "./actions";
 import { translator } from "@/lib/i18n";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Payouts" };
+export const generateMetadata = localTitle("Payouts", "Versements");
 
 type SP = Promise<{ store?: string; returned?: string; error?: string }>;
 
@@ -106,7 +108,7 @@ async function Payouts({ searchParams }: { searchParams: SP }) {
 export default function PayoutsPage(props: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading payouts…</p>}>
+      <Suspense fallback={<LoadingText en="Loading payouts…" fr="Chargement des versements…" />}>
         <Payouts searchParams={props.searchParams} />
       </Suspense>
     </main>

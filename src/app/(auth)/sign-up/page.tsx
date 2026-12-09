@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { safeNext } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
 import { SignUpForm } from "./sign-up-form";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Create an account · Créer un compte" };
+export const generateMetadata = localTitle("Create an account", "Créer un compte");
 
 type SP = Promise<{ next?: string; lang?: string }>;
 

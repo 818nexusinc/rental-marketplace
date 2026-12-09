@@ -5,8 +5,9 @@ import { listMyOrders } from "@/modules/booking/orders";
 import { unreadByOrder } from "@/modules/messages/messages";
 import { formatCad } from "@/modules/sharing/format";
 import { ORDER_STATUS } from "./status";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Your orders" };
+export const generateMetadata = localTitle("Your orders", "Vos commandes");
 
 async function Orders() {
   const user = await requireUser("/orders");

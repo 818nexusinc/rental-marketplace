@@ -5,8 +5,9 @@ import { translator } from "@/lib/i18n";
 import { stars } from "@/modules/reviews/schema";
 import { myCustomerRatings, myPassport } from "@/modules/trust/track-record";
 import { passportSummary } from "@/modules/trust/track-record-format";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Your Trust Passport · Votre passeport de confiance", robots: { index: false } };
+export const generateMetadata = localTitle("Your Trust Passport", "Votre passeport de confiance", { robots: { index: false } });
 
 /** What stores see about the customer when they book, and each store's rating with its note. */
 async function Passport() {
