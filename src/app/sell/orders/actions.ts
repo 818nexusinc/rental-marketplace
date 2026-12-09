@@ -9,6 +9,8 @@ import { addInspectionPhoto } from "@/modules/booking/inspections";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
 import { frMessage } from "@/lib/i18n";
 import { rateCustomer } from "@/modules/trust/customer-ratings";
+import { startStoreRefund } from "@/modules/booking/store-refunds";
+import { dollarsToCents } from "@/modules/booking/refund-amount";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -90,4 +92,16 @@ export async function rateCustomerAction(form: FormData): Promise<void> {
   if (!UUID.test(store) || !/^RM-[0-9A-F]{10}$/.test(order)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
   const problem = await rateCustomer(store, order, rating, note);
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${problem ? (problem === "invalid_rating" ? "rating_missing" : "rating_failed") : "rated"}`);
+}
+
+export async function storeRefundAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/orders");
+  const store = String(form.get("store") ?? "");
+  const order = String(form.get("order") ?? "");
+  if (!UUID.test(store) || !/^RM-[0-9A-F]{10}$/.test(order)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  const cents = dollarsToCents(String(form.get("amount") ?? ""));
+  const notice = cents === null
+    ? "store_refund_too_much"
+    : await startStoreRefund(user.id, store, order, cents, String(form.get("reason") ?? "").slice(0, 400));
+  redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${notice}`);
 }

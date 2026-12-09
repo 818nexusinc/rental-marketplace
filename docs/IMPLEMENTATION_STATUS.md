@@ -284,7 +284,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `0036`: `refund_split` (one place for how a refund divides: HST, each store's share, commission), `record_refund` takes `p_after_payout` (default keeps the old "vendor already paid" guard), `transfer_reversals` table and `record_transfer_reversal` (idempotent per Stripe reversal; never more than the store's share of that refund or what's left of its transfer). Ledger: the refund leaves the paid store owing its share; the reversal clears it
 - [x] `/admin/orders/[number]`: Refund is offered after payout too; the store's share is reversed from its Stripe transfer. Any share that can't be reversed opens a critical "Recover ... from the store" case
-- Not yet: refunds started by the store, returns policy for purchases (when a customer may ask for a refund after pick-up).
+- Not yet: returns policy for purchases (when a customer may ask for a refund after pick-up).
 
 ## Phase 1 slice: French for the everyday pages
 
@@ -338,7 +338,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `0042`: `store_order_refunds(org, order numbers)`: for members of the store only, the total refunded to the customer and the amount taken back from the store's payouts (transfer reversals) per order
 - [x] `/sell/orders`: refunded orders show "Customer refunded $46.00 · $36.00 taken back from your payout" (or "nothing taken back from your payouts"), English and French
-- Not yet: refunds started by the store
+- Refunds started by the store: see "store-started refunds" below
 
 ## Phase 1 slice: French finishing touches
 
@@ -361,3 +361,9 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/account/passport`: "This rating is unfair" asks our team to review (the store doesn't see the reason); status shown afterwards; English and French
 - [x] `/admin/ratings` (linked from Staff): disputed ratings first, remove or restore with a reason
 - Not yet: emailing the customer the outcome, telling the store its rating was removed
+
+## Phase 1 slice: store-started refunds
+
+- [x] `0045`: `record_refund` now accepts the owner of the order's only store as approver (`app.can_approve_refund`), not only finance/admin staff; `refunds.approved_by_store` records which store refunded; `store_refundable` tells the owner what is left to refund per order
+- [x] `/sell/orders`: "Refund the customer" on paid orders (owner only): amount up to what's left, reason shown to the customer; same money path as staff refunds (before payout the store's share comes off what it's owed, after payout it's reversed from the transfer; failures open a critical staff case)
+- Not yet: emailing the customer about the refund, managers refunding, refunds on orders with several stores (staff only)

@@ -12,11 +12,11 @@ import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
 import { orderDeliveryAddress } from "@/modules/booking/delivery";
-import { rateCustomerAction, uploadInspectionPhoto, checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
+import { rateCustomerAction, storeRefundAction, uploadInspectionPhoto, checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
 import { ERROR_NOTICES, NOTICES, NOTICES_FR } from "./notices";
 import { translator } from "@/lib/i18n";
 import { storeRatingsByOrder } from "@/modules/trust/customer-ratings";
-import { storeOrderRefunds, type StoreOrderRefund } from "@/modules/booking/store-refunds";
+import { storeOrderRefunds, storeRefundable, type StoreOrderRefund, type StoreRefundable } from "@/modules/booking/store-refunds";
 import { stars } from "@/modules/reviews/schema";
 import type { Locale } from "@/modules/sharing/format";
 import { unreadByOrder } from "@/modules/messages/messages";
@@ -125,7 +125,35 @@ function DepositLine({ b, locale }: { b: VendorBooking; locale: Locale }) {
   return <span>{fr ? "Dépôt" : "Deposit"} {formatCad(b.deposit.amount_cents, locale)} {label[b.deposit.status] ?? b.deposit.status}</span>;
 }
 
-function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate, refund }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund }) {
+function RefundForm({ r, store, locale }: { r?: StoreRefundable; store: string; locale: Locale }) {
+  if (!r || r.refundable_cents <= 0) return null;
+  const t = translator(locale);
+  const max = formatCad(r.refundable_cents, locale);
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-zinc-600 underline">{t("Refund the customer", "Rembourser le client")}</summary>
+      <form action={storeRefundAction} className="mt-2 flex flex-col gap-2 rounded-lg bg-zinc-50 p-3">
+        <input type="hidden" name="store" value={store} />
+        <input type="hidden" name="order" value={r.order_number} />
+        <p className="text-zinc-700">{r.store_paid
+          ? t(`Up to ${max}. You've already been paid for this order, so your share comes back off that payout.`, `Jusqu'à ${max}. Cette commande vous a déjà été payée : votre part sera reprise sur ce versement.`)
+          : t(`Up to ${max}. Your share comes off what this order will pay you.`, `Jusqu'à ${max}. Votre part est déduite de ce que cette commande vous rapportera.`)}</p>
+        <label className="flex flex-col gap-1">
+          <span>{t("Amount (CAD, tax included)", "Montant ($ CA, taxes incluses)")}</span>
+          <input name="amount" required inputMode="decimal" placeholder={(r.refundable_cents / 100).toFixed(2)} className={`${inputClass} max-w-40`} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>{t("Reason (the customer sees it)", "Raison (le client la voit)")}</span>
+          <input name="reason" required maxLength={400} className={inputClass} />
+        </label>
+        <div><button type="submit" className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-medium">{t("Send refund", "Envoyer le remboursement")}</button></div>
+        <p className="text-xs text-zinc-500">{t("Refunds go back to the customer's card and can't be undone.", "Le remboursement retourne sur la carte du client et ne peut pas être annulé.")}</p>
+      </form>
+    </details>
+  );
+}
+
+function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate, refund, refundable }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund; refundable?: StoreRefundable }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   const ours = (k: "customer_receipt" | "return") => (photos?.[k] ?? []).filter((p) => p.takenBy === "store").map((p) => p.url);
@@ -145,6 +173,7 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated
         <DepositLine b={b} locale={locale} />
       </p>
       <RefundLine r={refund} locale={locale} />
+      <RefundForm r={refundable} store={store} locale={locale} />
       <InspectionGallery set={photos} fr={fr} only={canAct ? "renter" : undefined} />
       {canRate && ["returned", "completed", "disputed"].includes(b.booking_status) ? <RateCustomer store={store} order={b.order_number} rated={rated} fr={fr} /> : null}
       {canAct && (b.booking_status === "confirmed" || b.booking_status === "active") ? (
@@ -230,7 +259,7 @@ const SALE_STATUS: Record<string, [string, string]> = {
   confirmed: ["Paid, waiting for pick-up", "Payé, en attente de cueillette"], completed: ["Picked up", "Récupéré"], cancelled: ["Cancelled", "Annulé"],
 };
 
-function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate, refund }: { s: VendorSale; store: string; canAct: boolean; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund }) {
+function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate, refund, refundable }: { s: VendorSale; store: string; canAct: boolean; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund; refundable?: StoreRefundable }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   return (
@@ -243,6 +272,7 @@ function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate, 
       <CustomerLine p={passport} fr={fr} />
       <DeliveryLine delivery={s.delivery} rental={false} locale={locale} />
       <RefundLine r={refund} locale={locale} />
+      <RefundForm r={refundable} store={store} locale={locale} />
       {canRate && s.sale_status === "completed" ? <RateCustomer store={store} order={s.order_number} rated={rated} fr={fr} /> : null}
       <p className="text-sm text-zinc-600">{s.giveaway
         ? t("Free giveaway: no payment, no commission.", "Don gratuit : aucun paiement, aucune commission.")
@@ -277,9 +307,11 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   const { store } = active;
   await expireStaleRequests();
   const [bookings, sales, requests, unread, ratings] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id), storeRatingsByOrder(store.id)]);
-  const [passports, refunds] = await Promise.all([
+  const orderNumbers = [...bookings, ...sales].map((x) => x.order_number);
+  const [passports, refunds, refundables] = await Promise.all([
     customerPassports(store.id, [...bookings, ...sales, ...requests].map((x) => x.order_number)),
-    storeOrderRefunds(store.id, [...bookings, ...sales].map((x) => x.order_number)),
+    storeOrderRefunds(store.id, orderNumbers),
+    store.role === "owner" ? storeRefundable(store.id, orderNumbers) : Promise.resolve(new Map<string, StoreRefundable>()),
   ]);
   const photos = await listInspectionPhotos(bookings.filter((b) => b.booking_status !== "cancelled").map((b) => b.booking_id));
   const openSales = sales.filter((x) => x.sale_status === "confirmed");
@@ -316,7 +348,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
             "Quand le client vient chercher son article, appuyez sur « Le client l'a récupéré ». Nous le retirons de votre stock et, pour les ventes, versons votre part (après la commission de 10 %) dans votre compte de versement. Si la personne qui a réclamé un don ne vient pas, libérez-le pour que quelqu'un d'autre puisse le réclamer.")}
         </p>
         {openSales.length === 0 ? <p className="text-zinc-600">{t("Nothing waiting for pick-up.", "Rien en attente de cueillette.")}</p> : (
-          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(x.order_number)} />)}</ul>
+          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(x.order_number)} refundable={refundables.get(x.order_number)} />)}</ul>
         )}
       </section>
       <h2 className="text-lg font-semibold text-zinc-900">{t("Rentals", "Locations")}</h2>
@@ -325,14 +357,14 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
           "À la cueillette, nous retenons le dépôt remboursable sur la carte du client avant que vous remettiez l'article. S'il revient en bon état, le dépôt est libéré et votre part (après la commission de 10 %) est versée dans votre compte de versement.")}
       </p>
       {upcoming.length === 0 ? <p className="text-zinc-600">{t("No current bookings.", "Aucune réservation en cours.")}</p> : (
-        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} />)}</ul>
+        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} refundable={refundables.get(b.order_number)} />)}</ul>
       )}
       {past.length || pastSales.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">{t("Past", "Passées")}</h2>
           <ul className="flex flex-col gap-3">
-            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} />)}
-            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(x.order_number)} />)}
+            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} refundable={refundables.get(b.order_number)} />)}
+            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(x.order_number)} refundable={refundables.get(x.order_number)} />)}
           </ul>
         </section>
       ) : null}
