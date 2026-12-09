@@ -19,6 +19,7 @@ async function managedStore(userId: string, organizationId: string) {
 /** Public pages for this listing and its store show the change straight away. */
 function refreshPublicPages(shareCode: string, handle: string | null) {
   updateTag(`listing:${shareCode}`);
+  updateTag("listings");
   if (handle) updateTag(`storefront:${handle}`);
 }
 

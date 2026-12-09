@@ -66,3 +66,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/account/phone`: Canadian number check, one-time code by text through Supabase Auth, code confirmation, clear errors for rate limits, wrong codes and numbers in use; link from the account page until verified
 - [x] `PHONE_VERIFICATION_MODE`: `disabled` (default, shows "coming soon"), `sandbox` (Supabase test numbers, no texts), `production`
 - [ ] SMS provider account (Twilio Verify) approved by the founder and connected in Supabase
+
+## Phase 1 slice: browse and search (in review)
+
+- [x] `0010`: `public_listings` gains `search_tsv`, `category_rank` and `created_at` (appended columns)
+- [x] `/browse`: keyword search (web-style queries), category chips and filter, town/city filter built from live listings, rent/buy filter, 24 per page, English/French by browser or `?lang=fr`, cached and refreshed when a vendor saves a listing
+- [x] Home page search box and header "Browse" link
+- [x] Verified locally through PostgREST: keyword, category, city, rent/buy and French rendering
