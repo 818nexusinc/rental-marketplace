@@ -18,6 +18,8 @@ const schema = z.object({
   /** GST/HST via Stripe Tax on every order (founder decision 2026-12-09). */
   STRIPE_TAX_MODE: mode,
   STRIPE_SECRET_KEY: z.string().optional(),
+  /** Restricted key that may read date of birth from Stripe Identity checks (18+ rule). */
+  STRIPE_IDENTITY_RESULTS_KEY: z.string().optional(),
   /** Signing secret of the Stripe event destination for connected-account events. */
   STRIPE_ACCOUNTS_WEBHOOK_SECRET: z.string().optional(),
   /** Signing secret of the Stripe event destination for the platform's own payment events. */
