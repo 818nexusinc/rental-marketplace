@@ -1,4 +1,5 @@
 import "server-only";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface MyOrder {
@@ -13,7 +14,10 @@ export interface MyOrder {
   is_sandbox: boolean;
   stripe_checkout_session_id: string | null;
   created_at: string;
-  items: { title: string; share_code: string; starts_at: string | null; ends_at: string | null; booking_status: string | null; vendor_name: string }[];
+  items: {
+    kind: "rental" | "sale" | "giveaway"; fulfilment_id: string | null; booking_id: string | null; request: boolean; title: string; share_code: string; quantity: number; vendor_name: string;
+    starts_at: string | null; ends_at: string | null; booking_status: string | null; sale_status: string | null;
+  }[];
 }
 
 type Row = {
@@ -21,8 +25,10 @@ type Row = {
   deposit_hold_cents: number; total_charged_cents: number; is_sandbox: boolean; stripe_checkout_session_id: string | null; created_at: string;
   vendor_orders: {
     order_items: {
-      price_snapshot: { title?: string; shareCode?: string; vendorName?: string };
-      rental_bookings: { starts_at: string; ends_at: string; status: string } | null;
+      offer_type: string; quantity: number; line_subtotal_cents: number;
+      price_snapshot: { title?: string; shareCode?: string; vendorName?: string; request?: boolean };
+      rental_bookings: { id: string; starts_at: string; ends_at: string; status: string } | null;
+      sale_fulfilments: { id: string; status: string } | null;
     }[];
   }[];
 };
@@ -34,7 +40,7 @@ export async function getMyOrder(customerId: string, orderNumber: string): Promi
   const { data, error } = await supabase.from("orders")
     .select(`id, order_number, status, subtotal_cents, fees_cents, tax_cents, deposit_hold_cents, total_charged_cents, is_sandbox,
       stripe_checkout_session_id, created_at,
-      vendor_orders(order_items(price_snapshot, rental_bookings(starts_at, ends_at, status)))`)
+      vendor_orders(order_items(offer_type, quantity, line_subtotal_cents, price_snapshot, rental_bookings(id, starts_at, ends_at, status), sale_fulfilments(id, status)))`)
     .eq("order_number", orderNumber).eq("customer_profile_id", customerId).maybeSingle();
   if (error) throw new Error(`could not load order: ${error.message}`);
   if (!data) return null;
@@ -42,6 +48,12 @@ export async function getMyOrder(customerId: string, orderNumber: string): Promi
   return {
     ...row,
     items: row.vendor_orders.flatMap((vo) => vo.order_items.map((oi) => ({
+      kind: oi.offer_type !== "sale" ? "rental" as const : oi.line_subtotal_cents === 0 ? "giveaway" as const : "sale" as const,
+      fulfilment_id: oi.sale_fulfilments?.id ?? null,
+      booking_id: oi.rental_bookings?.id ?? null,
+      request: oi.price_snapshot.request === true,
+      quantity: oi.quantity,
+      sale_status: oi.sale_fulfilments?.status ?? null,
       title: oi.price_snapshot.title ?? "",
       share_code: oi.price_snapshot.shareCode ?? "",
       starts_at: oi.rental_bookings?.starts_at ?? null,
@@ -66,4 +78,17 @@ export async function listMyOrders(customerId: string): Promise<MyOrderSummary[]
     order_number: o.order_number, status: o.status, total_charged_cents: o.total_charged_cents, created_at: o.created_at,
     title: o.vendor_orders[0]?.order_items[0]?.price_snapshot.title ?? "",
   }));
+}
+
+/** Cancels booking requests and approvals whose 24-hour window passed, so pages show the truth. */
+export async function expireStaleRequests(): Promise<void> {
+  const { error } = await createSupabaseAdminClient().rpc("expire_booking_requests");
+  if (error) console.error("expire_booking_requests failed", error.message);
+}
+
+/** Same as expireStaleRequests, but reports the count and throws (scheduled job). */
+export async function expireRequestsNow(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("expire_booking_requests");
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
 }

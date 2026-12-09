@@ -1,4 +1,6 @@
 import "server-only";
+import { placeDepositHold } from "./deposits";
+import { notifyRequestAnswered } from "@/modules/notifications/events";
 import type Stripe from "stripe";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -19,11 +21,13 @@ export interface VendorBooking {
   subtotal_cents: number;
   commission_cents: number;
   deposit: { amount_cents: number; status: string } | null;
+  /** Set when the renter chose delivery (the store drops off and collects). */
+  delivery: { orderId: string; feeCents: number } | null;
 }
 
 type Row = {
-  id: string; commission_cents: number;
-  orders: { order_number: string; status: string } | null;
+  id: string; commission_cents: number; fulfilment_method: string; delivery_fee_cents: number;
+  orders: { id: string; order_number: string; status: string } | null;
   deposits: { amount_cents: number; status: string }[];
   order_items: { line_subtotal_cents: number; price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null }[];
 };
@@ -32,7 +36,7 @@ type Row = {
 export async function listVendorBookings(organizationId: string): Promise<VendorBooking[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("vendor_orders")
-    .select("id, commission_cents, orders(order_number, status), deposits(amount_cents, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
+    .select("id, commission_cents, fulfilment_method, delivery_fee_cents, orders(id, order_number, status), deposits(amount_cents, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error(`could not load bookings: ${error.message}`);
   const rows = (data ?? []) as unknown as Row[];
@@ -48,18 +52,19 @@ export async function listVendorBookings(organizationId: string): Promise<Vendor
       subtotal_cents: oi.line_subtotal_cents,
       commission_cents: r.commission_cents,
       deposit: r.deposits[0] ? { amount_cents: r.deposits[0].amount_cents, status: r.deposits[0].status } : null,
+      delivery: r.fulfilment_method === "local_delivery" ? { orderId: r.orders!.id, feeCents: r.delivery_fee_cents } : null,
     }] : []))
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-interface BookingContext {
+export interface BookingContext {
   bookingId: string; status: string; vendorOrderId: string; organizationId: string; orderId: string; orderNumber: string;
   customerRef: string | null; paymentMethod: string | null; chargeId: string | null; isSandbox: boolean;
   stripeAccountId: string | null; netCents: number;
   deposit: { id: string; amount_cents: number; status: string; stripe_payment_intent_id: string | null } | null;
 }
 
-async function loadBooking(bookingId: string): Promise<BookingContext | null> {
+export async function loadBooking(bookingId: string): Promise<BookingContext | null> {
   const db = createSupabaseAdminClient();
   const { data } = await db.from("rental_bookings")
     .select(`id, status, order_items!inner(line_subtotal_cents, vendor_orders!inner(id, organization_id, commission_cents,
@@ -86,7 +91,7 @@ export type HandoverNotice = "not_allowed" | "not_waiting" | "no_card" | "deposi
 export type HandoverResult = { ok: true; message: HandoverNotice } | { ok: false; error: HandoverNotice };
 
 /** The signed-in user must be able to handle bookings for the booking's store. */
-async function authorize(userId: string, bookingId: string): Promise<BookingContext | null> {
+export async function authorize(userId: string, bookingId: string): Promise<BookingContext | null> {
   const ctx = await loadBooking(bookingId);
   if (!ctx) return null;
   const supabase = await createSupabaseServerClient();
@@ -95,7 +100,7 @@ async function authorize(userId: string, bookingId: string): Promise<BookingCont
   return data && canHandleBookings(data.role as string) ? ctx : null;
 }
 
-function stripeFor(ctx: BookingContext): Stripe {
+export function stripeFor(ctx: BookingContext): Stripe {
   const { stripe, sandbox } = stripeConnect();
   if (sandbox !== ctx.isSandbox) throw new Error("order and Stripe mode differ");
   return stripe;
@@ -115,16 +120,12 @@ export async function handOver(userId: string, bookingId: string): Promise<Hando
     if (!ctx.customerRef || !ctx.paymentMethod) return { ok: false, error: "no_card" };
     const stripe = stripeFor(ctx);
     try {
-      const pi = await stripe.paymentIntents.create({
-        amount: dep.amount_cents, currency: "cad", customer: ctx.customerRef, payment_method: ctx.paymentMethod,
-        capture_method: "manual", off_session: true, confirm: true,
-        description: `Refundable deposit for order ${ctx.orderNumber}`,
-        metadata: { order_id: ctx.orderId, deposit_id: dep.id }, transfer_group: ctx.orderNumber,
-      }, { idempotencyKey: `deposit-${dep.id}` });
-      if (pi.status !== "requires_capture") throw new Error(`deposit status ${pi.status}`);
-      // Stripe card authorizations last about 7 days for online payments.
-      await db.rpc("record_deposit_result", { p_deposit_id: dep.id, p_payment_intent: pi.id, p_status: "authorized",
-        p_expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+      const hold = await placeDepositHold(stripe, {
+        amountCents: dep.amount_cents, customer: ctx.customerRef, paymentMethod: ctx.paymentMethod, orderId: ctx.orderId,
+        orderNumber: ctx.orderNumber, depositId: dep.id, idempotencyKey: `deposit-${dep.id}`,
+      });
+      await db.rpc("record_deposit_result", { p_deposit_id: dep.id, p_payment_intent: hold.id, p_status: "authorized",
+        p_expires_at: hold.expiresAt.toISOString() });
     } catch (e) {
       console.error("deposit hold failed", e);
       await db.rpc("record_deposit_result", { p_deposit_id: dep.id, p_payment_intent: null, p_status: "failed" });
@@ -152,7 +153,7 @@ export async function checkIn(userId: string, bookingId: string, condition: "ok"
     await db.from("exception_items").insert({
       source: "rentals", severity: "high", title: `Problem reported at return for order ${ctx.orderNumber}`,
       related_type: "rental_booking", related_id: bookingId,
-      recommended_action: "Review the vendor's report and photos before the deposit hold expires (about 7 days after pick-up)",
+      recommended_action: "Review the vendor's report and photos while the deposit is held (holds are renewed automatically while the case is open)",
       evidence: { note: note.slice(0, 1000), deposit_status: ctx.deposit?.status ?? "none" },
     });
     return { ok: true, message: "problem_reported" };
@@ -173,30 +174,87 @@ export async function checkIn(userId: string, bookingId: string, condition: "ok"
   return payVendor(ctx, stripe, userId);
 }
 
-async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): Promise<HandoverResult> {
+export interface PayoutTarget {
+  vendorOrderId: string; orderNumber: string; stripeAccountId: string | null; chargeId: string | null; isSandbox: boolean;
+}
+
+/**
+ * Sends the vendor what they are owed for one vendor order (from the ledger). Failures never
+ * throw: they open a case for staff and report "manual" or "delayed".
+ */
+export async function transferVendorShare(t: PayoutTarget, stripe: Stripe): Promise<"paid" | "manual" | "delayed"> {
   const db = createSupabaseAdminClient();
-  if (!ctx.stripeAccountId || !ctx.chargeId) {
-    await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Payout not sent for order ${ctx.orderNumber}`,
-      related_type: "vendor_order", related_id: ctx.vendorOrderId, recommended_action: "Check the store's Stripe account and the order's charge" });
-    return { ok: true, message: "payout_manual" };
+  const { data: due, error: dueError } = await db.rpc("vendor_amount_due", { p_vendor_order_id: t.vendorOrderId });
+  if (dueError) throw new Error(dueError.message);
+  const amount = due as number;
+  if (amount <= 0) return "paid"; // nothing owed (e.g. fully refunded)
+  if (!t.stripeAccountId || !t.chargeId) {
+    await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Payout not sent for order ${t.orderNumber}`,
+      related_type: "vendor_order", related_id: t.vendorOrderId, recommended_action: "Check the store's Stripe account and the order's charge" });
+    return "manual";
   }
   try {
     const transfer = await stripe.transfers.create({
-      amount: ctx.netCents, currency: "cad", destination: ctx.stripeAccountId,
-      transfer_group: ctx.orderNumber, source_transaction: ctx.chargeId,
-      description: `Order ${ctx.orderNumber}`, metadata: { vendor_order_id: ctx.vendorOrderId },
-    }, { idempotencyKey: `transfer-${ctx.vendorOrderId}` });
+      amount, currency: "cad", destination: t.stripeAccountId,
+      transfer_group: t.orderNumber, source_transaction: t.chargeId,
+      description: `Order ${t.orderNumber}`, metadata: { vendor_order_id: t.vendorOrderId },
+    }, { idempotencyKey: `transfer-${t.vendorOrderId}` });
     const { error } = await db.rpc("record_vendor_transfer", {
-      p_vendor_order_id: ctx.vendorOrderId, p_transfer_id: transfer.id, p_amount_cents: ctx.netCents, p_is_sandbox: ctx.isSandbox,
+      p_vendor_order_id: t.vendorOrderId, p_transfer_id: transfer.id, p_amount_cents: amount, p_is_sandbox: t.isSandbox,
     });
     if (error) throw new Error(error.message);
-    await db.rpc("advance_rental_booking", { p_booking_id: ctx.bookingId, p_to: "completed", p_actor: userId });
-    return { ok: true, message: "returned_paid" };
+    return "paid";
   } catch (e) {
     console.error("vendor transfer failed", e);
-    await db.from("exception_items").insert({ source: "payments", severity: "high", title: `Vendor transfer failed for order ${ctx.orderNumber}`,
-      related_type: "vendor_order", related_id: ctx.vendorOrderId, recommended_action: "Retry the transfer from the admin console",
+    await db.from("exception_items").insert({ source: "payments", severity: "high", title: `Vendor transfer failed for order ${t.orderNumber}`,
+      related_type: "vendor_order", related_id: t.vendorOrderId, recommended_action: "Retry the transfer from the admin console",
       evidence: { error: e instanceof Error ? e.message.slice(0, 300) : String(e) } });
-    return { ok: true, message: "payout_delayed" };
+    return "delayed";
   }
+}
+
+/** Transfers what the vendor is owed for this booking's order (from the ledger), then closes the booking. */
+export async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): Promise<HandoverResult> {
+  const result = await transferVendorShare(ctx, stripe);
+  if (result === "manual") return { ok: true, message: "payout_manual" };
+  if (result === "delayed") return { ok: true, message: "payout_delayed" };
+  await createSupabaseAdminClient().rpc("advance_rental_booking", { p_booking_id: ctx.bookingId, p_to: "completed", p_actor: userId });
+  return { ok: true, message: "returned_paid" };
+}
+
+export interface BookingRequest {
+  booking_id: string; starts_at: string; ends_at: string; order_number: string; title: string;
+  subtotal_cents: number; commission_cents: number; requested_at: string;
+}
+
+/** Requests waiting for this store's answer, oldest first (RLS: members only). */
+export async function listBookingRequests(organizationId: string): Promise<BookingRequest[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("vendor_orders")
+    .select("commission_cents, created_at, orders(order_number, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
+    .eq("organization_id", organizationId).order("created_at", { ascending: true }).limit(100);
+  if (error) throw new Error(`could not load requests: ${error.message}`);
+  type R = { commission_cents: number; created_at: string; orders: { order_number: string; status: string } | null;
+    order_items: { line_subtotal_cents: number; price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null }[] };
+  return ((data ?? []) as unknown as R[])
+    .filter((r) => r.orders?.status === "pending_payment")
+    .flatMap((r) => r.order_items.flatMap((oi) => oi.rental_bookings?.status === "requested" ? [{
+      booking_id: oi.rental_bookings.id, starts_at: oi.rental_bookings.starts_at, ends_at: oi.rental_bookings.ends_at,
+      order_number: r.orders!.order_number, title: oi.price_snapshot.title ?? "", subtotal_cents: oi.line_subtotal_cents,
+      commission_cents: r.commission_cents, requested_at: r.created_at,
+    }] : []));
+}
+
+export type RequestNotice = "request_approved" | "request_declined" | "request_expired" | "not_allowed" | "update_failed";
+
+/** Vendor's answer to a booking request. Approval gives the renter 24 hours to pay. */
+export async function respondToRequest(userId: string, bookingId: string, approve: boolean, note: string): Promise<RequestNotice> {
+  const ctx = await authorize(userId, bookingId);
+  if (!ctx) return "not_allowed";
+  const { data, error } = await createSupabaseAdminClient().rpc("respond_booking_request", {
+    p_booking_id: bookingId, p_actor: userId, p_approve: approve, p_note: note.slice(0, 500) || null,
+  });
+  if (error) return error.message.includes("invalid_transition") ? "request_expired" : "update_failed";
+  if (data === "approved" || data === "declined") await notifyRequestAnswered(ctx.orderId, data === "approved", note.slice(0, 500) || null);
+  return data === "approved" ? "request_approved" : data === "declined" ? "request_declined" : "request_expired";
 }

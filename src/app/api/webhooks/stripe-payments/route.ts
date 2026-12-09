@@ -2,10 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { applyCheckoutSession } from "@/modules/booking/checkout";
+import { applyIdentitySession } from "@/modules/trust/identity";
 import { IntegrationUnavailableError } from "@/modules/integrations/types";
 import { stripeConnect } from "@/modules/payments/stripe-client";
 
 const HANDLED = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired"]);
+const IDENTITY = new Set(["identity.verification_session.verified", "identity.verification_session.requires_input", "identity.verification_session.canceled"]);
 
 /** Stripe event destination for the platform's own payments (snapshot events). */
 export async function POST(request: NextRequest) {
@@ -29,9 +31,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid signature" }, { status: 400 });
   }
   if (event.livemode === sandbox) return NextResponse.json({ ignored: "wrong mode" });
-  if (!HANDLED.has(event.type)) return NextResponse.json({ ignored: event.type });
+  if (!HANDLED.has(event.type) && !IDENTITY.has(event.type)) return NextResponse.json({ ignored: event.type });
 
-  const session = event.data.object as Stripe.Checkout.Session;
+  const session = event.data.object as { id: string };
   const db = createSupabaseAdminClient();
   const { data: logged } = await db.from("provider_webhook_events")
     .upsert({ provider: "stripe", event_id: event.id, event_type: event.type, object_ref: session.id, is_sandbox: sandbox },
@@ -44,7 +46,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const outcome = await applyCheckoutSession(session, stripe, sandbox);
+    const outcome = IDENTITY.has(event.type)
+      ? await applyIdentitySession(session.id, stripe, sandbox)
+      : await applyCheckoutSession(event.data.object as Stripe.Checkout.Session, stripe, sandbox);
     await db.from("provider_webhook_events").update({ processed_at: new Date().toISOString(), error: null })
       .eq("provider", "stripe").eq("event_id", event.id);
     return NextResponse.json({ received: true, outcome });

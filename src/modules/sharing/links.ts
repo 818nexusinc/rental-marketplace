@@ -86,8 +86,11 @@ export function channelFromSource(source: string | null | undefined): ShareChann
 /** Default share text, in the visitor-facing locale. */
 export function defaultShareText(
   locale: "en-CA" | "fr-CA",
-  l: { title: string; vendorName: string; canRent: boolean; canBuy: boolean },
+  l: { title: string; vendorName: string; canRent: boolean; canBuy: boolean; giveaway?: boolean },
 ): string {
+  if (l.giveaway) {
+    return locale === "fr-CA" ? `À donner gratuitement : ${l.title}, chez ${l.vendorName}` : `Free to a good home: ${l.title}, from ${l.vendorName}`;
+  }
   if (locale === "fr-CA") {
     const how = l.canRent && l.canBuy ? "à louer ou à vendre" : l.canRent ? "à louer" : "à vendre";
     return `${l.title}, ${how} chez ${l.vendorName}`;
