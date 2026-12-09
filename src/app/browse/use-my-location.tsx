@@ -7,7 +7,7 @@ export function UseMyLocation({ label, busyLabel, deniedLabel }: { label: string
   const [state, setState] = useState<"idle" | "busy" | "denied">("idle");
   return (
     <span className="flex items-center gap-2">
-      <button type="button" className="text-sm text-emerald-800 underline disabled:opacity-60" disabled={state === "busy"}
+      <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold text-ink transition-colors hover:bg-rent-soft disabled:opacity-60" disabled={state === "busy"}
         onClick={(e) => {
           const form = e.currentTarget.form;
           if (!form || !("geolocation" in navigator)) { setState("denied"); return; }
@@ -20,9 +20,10 @@ export function UseMyLocation({ label, busyLabel, deniedLabel }: { label: string
             form.requestSubmit();
           }, () => setState("denied"), { maximumAge: 600_000, timeout: 10_000 });
         }}>
+        <svg viewBox="0 0 20 20" className={`h-4 w-4 ${state === "busy" ? "animate-spin" : ""}`} aria-hidden="true"><circle cx="10" cy="10" r="3" fill="currentColor" /><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={state === "busy" ? "10 6" : undefined} /></svg>
         {state === "busy" ? busyLabel : label}
       </button>
-      {state === "denied" ? <span role="status" className="text-xs text-zinc-500">{deniedLabel}</span> : null}
+      {state === "denied" ? <span role="status" className="text-sm text-zinc-600">{deniedLabel}</span> : null}
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import type { ListingCard as Card } from "@/modules/catalogue/browse";
 import { badgeLabels, formatCad, isGiveaway, type Locale } from "@/modules/sharing/format";
@@ -21,6 +22,8 @@ export function ListingCard({ listing, locale }: { listing: Card; locale: Locale
   const href = fr ? `/l/${listing.share_code}?lang=fr` : `/l/${listing.share_code}`;
   const kind = cardKind(listing);
   const k = KIND[kind];
+  // Whole dollars read better on a card: "$28", not "$28.00".
+  const cad = (cents: number) => formatCad(cents, locale).replace(/[.,]00(?=\D|$)/, "");
   const alsoSale = kind === "rent" && listing.sale_price_cents != null && listing.sale_price_cents > 0;
 
   return (
@@ -28,9 +31,11 @@ export function ListingCard({ listing, locale }: { listing: Card; locale: Locale
       className="lift group flex h-full flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white">
       <div className="relative">
         {listing.photo_paths[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage URL, already resized on upload
-          <img src={publicStorageUrl(listing.photo_paths[0])} alt="" loading="lazy"
-            className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+          <ViewTransition name={`photo-${listing.share_code}`} share="morph" default="none">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase public storage URL, already resized on upload */}
+            <img src={publicStorageUrl(listing.photo_paths[0])} alt="" loading="lazy"
+              className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+          </ViewTransition>
         ) : (
           <div className="flex aspect-square w-full items-center justify-center bg-fog" aria-hidden="true">
             <svg viewBox="0 0 48 48" className="h-12 w-12 text-zinc-400"><path d="M8 14h32v24H8zM16 14l4-6h8l4 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" /><circle cx="24" cy="26" r="6" fill="none" stroke="currentColor" strokeWidth="2.5" /></svg>
@@ -45,11 +50,11 @@ export function ListingCard({ listing, locale }: { listing: Card; locale: Locale
         <span className="line-clamp-2 font-bold leading-snug text-ink group-hover:underline">{listing.title}</span>
         <span className="font-display text-xl font-bold text-ink">
           {kind === "rent" ? (
-            <>{formatCad(listing.daily_rate_cents!, locale)}<span className="font-sans text-sm font-semibold text-zinc-600">{fr ? " /jour" : " /day"}</span></>
-          ) : kind === "free" ? (fr ? "Gratuit" : "Free") : formatCad(listing.sale_price_cents!, locale)}
+            <>{cad(listing.daily_rate_cents!)}<span className="font-sans text-sm font-semibold text-zinc-600">{fr ? " /jour" : " /day"}</span></>
+          ) : kind === "free" ? (fr ? "Gratuit" : "Free") : cad(listing.sale_price_cents!)}
         </span>
         {alsoSale ? (
-          <span className="text-sm text-zinc-600">{fr ? "ou achat " : "or buy for "}{formatCad(listing.sale_price_cents!, locale)}</span>
+          <span className="text-sm text-zinc-600">{fr ? "ou achat " : "or buy for "}{cad(listing.sale_price_cents!)}</span>
         ) : null}
         <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm text-zinc-600">
           <span>{listing.vendor_name}{listing.vendor_city ? `, ${listing.vendor_city}` : ""}</span>

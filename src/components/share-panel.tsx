@@ -64,14 +64,17 @@ export function SharePanel(props: {
     }
   }
 
-  const btn = "rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-600";
+  const btn = "press inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-white px-4 text-sm font-bold text-ink hover:bg-give";
 
   return (
-    <section aria-labelledby="share-heading" className="flex flex-col gap-3">
-      <h2 id="share-heading" className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{t("heading", locale)}</h2>
+    <section aria-labelledby="share-heading" className="flex flex-col gap-3 rounded-3xl border-2 border-dashed border-ink bg-white/60 p-5">
+      <h2 id="share-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
+        <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true"><circle cx="5" cy="10" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="15" cy="4.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="15" cy="15.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M7.2 8.8l5.6-3M7.2 11.2l5.6 3" stroke="currentColor" strokeWidth="2" /></svg>
+        {t("heading", locale)}
+      </h2>
       <div className="flex flex-wrap gap-2">
         {canNativeShare ? (
-          <button type="button" className={btn} onClick={nativeShare}>{t("native", locale)}</button>
+          <button type="button" className={`${btn} bg-rent text-white hover:bg-emerald-800`} onClick={nativeShare}>{t("native", locale)}</button>
         ) : null}
         {INTENT_CHANNELS.map((channel) => {
           const intent = shareIntent(baseUrl, target, channel, text);
@@ -89,8 +92,8 @@ export function SharePanel(props: {
           );
         })}
         {COPY_CHANNELS.map((channel) => (
-          <button key={channel} type="button" className={btn} onClick={() => copy(channel)}>
-            {copied === channel ? t("copied", locale) : t(channel, locale)}
+          <button key={channel} type="button" className={`${btn} ${copied === channel ? "bg-kelp-soft" : ""}`} onClick={() => copy(channel)}>
+            {copied === channel ? <span className="animate-rise" role="status">✓ {t("copied", locale)}</span> : t(channel, locale)}
           </button>
         ))}
         <a className={btn} href={imagePath} download>{t("image", locale)}</a>
