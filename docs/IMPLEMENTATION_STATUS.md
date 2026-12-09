@@ -320,13 +320,13 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0039`: `customer_ratings` (one per store order, 1 to 5, optional note up to 500 characters, append-only); `rate_customer` lets the store's owner, managers and staff rate after the order is completed, within 60 days; the customer summary (`customer_passports`) now carries the average and count across all stores
 - [x] `/sell/orders`: "Rate this customer" on returned rentals and picked-up sales and giveaways; "You rated this customer ★★★★☆" afterwards; the customer line shows "rated 4.5/5 by stores (2)"
 - [x] The customer can read ratings about them (RLS) and they're in "download my data"
-- Not yet: staff hiding an abusive rating, using ratings in the risk rules (deliberately not done: ratings inform people, they don't decide)
+- Not yet: using ratings in the risk rules (deliberately not done: ratings inform people, they don't decide)
 
 ## Phase 1 slice: your own Trust Passport
 
 - [x] `/account/passport` (linked from the account page): the exact summary stores see when you book (checks passed, past orders, late or problem returns, stores' average rating), plus each store's rating of you with its note and the order
 - [x] `0040`: `my_passport()` and `my_customer_ratings()`, own data only
-- Not yet: disputing a rating with staff
+- Disputes and staff removal: see "rating disputes" below
 
 ## Phase 1 slice: store reliability
 
@@ -353,3 +353,11 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell/payouts/statement` (linked from Payouts): month by month, totals (sales, commission, taken back, net), one line per payout or take-back, test-mode tag; English and French
 - [x] "Download this month as a spreadsheet (CSV)" for bookkeeping; cells that look like spreadsheet formulas are neutralised
 - Not yet: Stripe's own bank payout dates (Stripe pays the store's bank on its own schedule), yearly tax summaries
+
+## Phase 1 slice: rating disputes
+
+- [x] `0044`: `customer_rating_moderation` (ratings themselves stay append-only); `dispute_customer_rating` (the rated customer, once, with a reason, opens a staff case); `moderate_customer_rating` (support/compliance/admin, service role, reason required to remove, closes the case); `staff_customer_ratings` queue
+- [x] Removed ratings leave the averages stores see (`customer_passports`) and the customer's own count (`my_passport`); the customer still sees them, marked removed, with staff's reason
+- [x] `/account/passport`: "This rating is unfair" asks our team to review (the store doesn't see the reason); status shown afterwards; English and French
+- [x] `/admin/ratings` (linked from Staff): disputed ratings first, remove or restore with a reason
+- Not yet: emailing the customer the outcome, telling the store its rating was removed

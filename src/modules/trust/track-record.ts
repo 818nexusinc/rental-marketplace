@@ -28,7 +28,10 @@ export async function myPassport(): Promise<CustomerPassport | null> {
   return r ? { ...r, order_number: "" } : null;
 }
 
-export interface MyRating { store_name: string; rating: number; note: string; rated_at: string; order_number: string }
+export interface MyRating {
+  id: string; store_name: string; rating: number; note: string; rated_at: string; order_number: string;
+  disputed_at: string | null; hidden: boolean; hidden_reason: string | null;
+}
 
 /** Stores' ratings of the signed-in customer, newest first, with their notes. */
 export async function myCustomerRatings(): Promise<MyRating[]> {

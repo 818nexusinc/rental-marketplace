@@ -79,3 +79,7 @@ When staff or a cancellation refunds a customer after the store was paid, the st
 ## 2026-12-09: Payout statement by month, owners and finance only (Claude default)
 
 Stores get a monthly statement of payouts and take-backs with a CSV download, using our own records (settlements and transfer reversals), in Atlantic time. Only the owner and finance members see it, matching who may read settlements. Bank deposit dates stay in Stripe's dashboard.
+
+## 2026-12-09: Customers can dispute a store's rating; staff remove only rule-breaking ones (Claude default)
+
+Same rules as store reviews: remove only for abuse, private details, or not being about the order; a low rating alone stays. Removed ratings are kept on record (append-only) but no longer count in the average other stores see. The customer's dispute reason goes to staff only.
