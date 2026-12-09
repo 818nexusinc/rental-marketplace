@@ -87,3 +87,10 @@ Same rules as store reviews: remove only for abuse, private details, or not bein
 ## 2026-12-09: Store owners can refund their own customers (Claude default)
 
 Only the store's owner, only on orders where that store is the only seller, up to what is left to refund. Commission comes back in proportion, as with staff refunds, so the store isn't charged the platform's cut on money it returned. Staff keep full refund powers for disputes.
+
+## 2026-12-09: "Buoy and Tide" visual redesign
+
+The founder approved a full redesign direction (preview canvas linked in `DESIGN.md`). Colours,
+type, shape and motion are tokens in `src/app/globals.css`; Tailwind's zinc and emerald scales are
+re-pointed at the brand so pages not yet rebuilt still match. Rolled out one area per PR; business
+rules (HST, commission, refunds, ID rules, payouts) are unchanged by the redesign.
