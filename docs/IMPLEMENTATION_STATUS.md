@@ -198,3 +198,84 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [ ] Address autocomplete while typing (Places Autocomplete; needs a browser key)
 - [ ] Delivery zones (distance check against the store's delivery radius at checkout)
 - [ ] Re-geocoding when a store edits its address (no address editing yet)
+
+## Phase 1 slice: AI listing assistant (in review)
+
+- [x] "Draft it for me" on Add an item: up to 3 uploaded photos + notes -> Claude (`claude-opus-5-5`, structured output validated against the live category and condition lists, server-side refusal fallback) -> fills the form; prices are labelled suggestions and rounded; "worth checking" list
+- [x] Guardrails: off until key + mode set; store managers only; photos must belong to the store; 20 drafts per person per day; never claims insurance or guarantees; nothing saved without the vendor submitting
+- [x] `0026`: `ai_listing_drafts` usage log (tokens, status), staff-readable
+- [ ] Drafting in French by default for French-speaking vendors (follows the notes' language today)
+
+## Phase 1 slice: scheduled jobs and rental reminders (in review)
+
+- Vercel Schedules (`vercel.json`): hourly housekeeping and daily 10:00 Atlantic reminders, off until `CRON_SECRET` is set. Setup in `docs/SCHEDULED_JOBS.md`.
+- Housekeeping: expires requests, settles abandoned checkouts by asking Stripe (late payments confirmed, expired sessions cancelled), releases giveaway claims after 14 days (emails both sides), expires lapsed insurance certificates, frees lapsed holds.
+- Reminders: pick-up (renter and store) and return (renter), for today and tomorrow, deduplicated per booking.
+- Migration 0027: `stale_unpaid_orders`, `expire_giveaway_claims`, `rental_reminders_due`, `release_expired_holds`, `housekeeping_runs` log; staff view at `/admin/jobs`. Test `22_housekeeping`.
+- Not yet: deposit re-authorisation for rentals longer than 7 days, overdue-return escalation.
+
+## Phase 1 slice: late returns and long-rental deposits (in review, test mode)
+
+- Deposit holds are renewed by the hourly job before they lapse (card holds last about 7 days; the real expiry is read from Stripe's `capture_before`). New hold first, then the old one is released, guarded against races with staff capture/release. A declined renewal opens a staff case and is retried once a day; the old hold stays usable until it lapses.
+- Late returns: the daily job emails the renter and the store the day after the end date, and opens a staff case from 3 days late (critical from 7). Cases are opened once per booking and kind (`open_exception_once`).
+- Migration 0028; test `23_overdue_deposits`.
+- Not yet: late fees (needs a policy decision), Stripe extended authorizations (plan-dependent).
+
+## Phase 1 slice: vendor local delivery (in review, test mode)
+
+- Stores set delivery at `/sell/delivery`: flat fee, optional per-km, a radius (used once addresses are on the map) and a list of towns (used until then; the store's own town always counts).
+- Listing page: pick-up or delivery choice with an address, for rentals (drop-off and collection) and purchases. The server prices delivery (`delivery_quote`), adds the fee to the vendor's line (no commission on it) and to the order total, taxes it with the rest, and stores the address as a snapshot (`attach_delivery`).
+- Orders show the delivery address to the customer, the store and staff only (`order_delivery_address`); vendor buttons read "Mark as delivered".
+- Late renter cancellations keep half of the rental but refund the delivery fee and its tax in full.
+- Migration 0029; test `24_local_delivery`.
+- Not yet: Google address autocomplete (needs the Google key), delivery time slots, reminder emails worded for delivery.
+
+## Phase 1 slice: customer reviews of stores (in review)
+
+- After a completed order (returned rental, picked-up purchase or giveaway), the customer can rate the store 1 to 5 stars with an optional comment, once per store order, within 60 days (`review_eligibility`, `submit_store_review`).
+- Store page and listing pages show the average rating and count, and the store page lists recent reviews with first name and initial only (`store_rating`, `store_reviews_public`).
+- Stores see their reviews at `/sell/reviews`, can reply once publicly, and can report a review; a report opens a staff case.
+- Staff hide or restore reviews at `/admin/reviews` (support, compliance, admin); hiding resolves the open report case. Hidden reviews don't count in the average.
+- Migration 0030; test `25_store_reviews`.
+- Not yet: reviews of customers by stores, review reminder email, photos in reviews.
+
+## Phase 1 slice: order messages (in review)
+
+- One conversation per store order between the customer and the store team (spec §88 "secure messaging"): on the customer's order page, and for stores at `/sell/messages` (inbox with unread counts) and `/sell/messages/[order]`. Orders lists show "new message" badges.
+- Only the two sides can read or send (`order_conversation`, `send_order_message`); staff (support, compliance, claims, admin) read conversations on the staff order page. Messages are append-only.
+- Limits: 2,000 characters, 30 messages per person per hour; a conversation closes 30 days after the order is completed or cancelled.
+- Either side can report a conversation; that opens one staff case per conversation (`report_conversation`).
+- New-message email to the other side (at most one per 15 minutes per conversation), through the existing email setup, so nothing is sent until email is switched on.
+- Migration 0031; test `26_order_messages`.
+- Not yet: photos in messages, push/SMS alerts, automatic flagging of contact details or off-platform payment requests.
+
+## Phase 1 slice: Trust Passport track records (in review)
+
+- Store and listing pages show the store's completed orders and since when it has been on the platform (`store_track_record`, counted from returned rentals and picked-up purchases; demo orders excluded).
+- Store order cards show the customer's passport (`customer_passports`): first name and initial, live checks (email, phone, address, ID) with test-mode checks shown separately, completed rentals and purchases, member since, and late returns or returns with a reported problem. Only members of a store that has an order from that customer can see it; never documents, numbers or addresses.
+- Migration 0032; test `27_track_records`.
+- Not yet: store response times, cancellation rate, using the track record in the risk rules.
+
+## Phase 1 slice: renter home address (in review)
+
+- Founder rule: photo ID only for deposits over $500 (or stricter categories); otherwise email + phone + address. Until now the address step only came from an ID check, so every renter needed ID.
+- `/account/address`: the renter gives their home address (Canadian, postal code checked and normalised). It is private (the person and staff only) and saving it records an `address` verification with source `customer_declared` (`save_home_address`, migration 0033).
+- `/account/verify` now lists email, phone, home address, and photo ID only when the item needs it (checkout returns `id_required`, and the page says so).
+- An ID check no longer revokes a declared address; stores see "address on file" for a declared address and "address" when it came from an ID.
+- Test `28_home_address`.
+- Not yet: confirming the address against the card's billing address or a mailed code.
+
+## Phase 1 slice: privacy self-service (in review)
+
+- `/account/privacy`: what we keep in plain words, "Download my data" (JSON of every table tied to the account, logged, 5 a day) and "Ask to close my account" (staff case due in 30 days, can be withdrawn).
+- `docs/PRIVACY_MODEL.md`: data inventory, who sees what, proposed retention, open questions. Draft for privacy/legal review.
+- Migration 0034 (`privacy_requests`, `log_data_export`, `request_account_closure`, `withdraw_account_closure`); test `29_privacy_requests`.
+- Not yet: automated closure/anonymisation, retention clean-up jobs, privacy policy text.
+
+## Phase 1 slice: risk rules at checkout (in review)
+
+- Deterministic, versioned rules in `src/modules/trust/risk.ts` (spec §17): 2+ returns with a reported problem, 3+ late returns, 5+ orders in 24 hours, or an account under a day old with a deposit/price over $500 send the checkout to manual review. Signals come from order history only (`customer_risk_signals`).
+- Every rental and purchase checkout records an assessment with its signals and reasons (`risk_assessments`).
+- A flagged checkout stops before payment ("our team needs to check this order first"), opens one staff case per customer and listing, and staff can approve that customer for that item for 7 days from the cases page (`approve_risk_review`, `risk_approvals`).
+- Migration 0035; tests `30_risk_reviews`, `risk.test.ts`.
+- Not yet: emailing the customer when approved, rule thresholds editable by staff, payment-risk signals from Stripe Radar.

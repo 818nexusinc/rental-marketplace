@@ -8,6 +8,7 @@ import { formatCad } from "@/modules/sharing/format";
 import { refundAction, resolveDisputeAction } from "../../actions";
 import { InspectionGallery } from "@/components/inspection-gallery";
 import { listInspectionPhotos } from "@/modules/booking/inspections";
+import { listMessagesForStaff } from "@/modules/messages/messages";
 import { STAFF_NOTICES } from "../../notices";
 import { serviceKeyProblem } from "@/lib/supabase/admin";
 import { SetupProblem } from "../../setup-problem";
@@ -28,7 +29,7 @@ async function StaffOrder({ params, searchParams }: Props) {
   if (!order) notFound();
   const n = notice ? STAFF_NOTICES[notice] : undefined;
   const refundable = order.total_charged_cents - order.refunded_cents;
-  const photos = await listInspectionPhotos(order.bookings.map((b) => b.id));
+  const [photos, messages] = await Promise.all([listInspectionPhotos(order.bookings.map((b) => b.id)), listMessagesForStaff(order.id)]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,6 +90,17 @@ async function StaffOrder({ params, searchParams }: Props) {
         <ol className="mt-2 flex flex-col gap-1 text-sm text-zinc-700">
           {order.history.map((h, i) => <li key={i}>{when(h.created_at)}: {h.subject_type} → {h.to_status}{h.note ? ` (${h.note})` : ""}</li>)}
         </ol>
+      </section>
+      <section className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4">
+        <h2 className="font-semibold text-zinc-900">Customer and store messages ({messages.length})</h2>
+        {messages.length === 0 ? <p className="text-sm text-zinc-600">No messages.</p> : (
+          <ol className="flex flex-col gap-1 text-sm">
+            {messages.map((m) => (
+              <li key={m.id}><span className="text-zinc-500">{when(m.created_at)} · {m.author_side}:</span> <span className="whitespace-pre-line">{m.body}</span></li>
+            ))}
+          </ol>
+        )}
+        <p className="text-xs text-zinc-500">Read only. Staff read conversations to handle a case, not to monitor customers.</p>
       </section>
     </div>
   );

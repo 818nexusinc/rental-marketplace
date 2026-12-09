@@ -1,0 +1,22 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { CustomerPassport } from "./track-record-format";
+
+/** Public: a store's completed orders and since when it's on the platform. Cached for an hour. */
+export async function getStoreTrackRecord(by: { handle?: string; shareCode?: string }): Promise<{ completed: number; since: string } | null> {
+  "use cache";
+  cacheTag(by.handle ? `track:${by.handle}` : `track:code:${by.shareCode}`);
+  cacheLife("hours");
+  const { data } = await createSupabasePublicClient().rpc("store_track_record", { p_handle: by.handle ?? null, p_share_code: by.shareCode ?? null });
+  const r = ((data ?? []) as { completed_orders: number; on_platform_since: string }[])[0];
+  return r ? { completed: r.completed_orders, since: r.on_platform_since } : null;
+}
+
+/** For store members: the customers behind these orders (the database checks membership). */
+export async function customerPassports(orgId: string, orderNumbers: string[]): Promise<Map<string, CustomerPassport>> {
+  if (orderNumbers.length === 0) return new Map();
+  const { data } = await (await createSupabaseServerClient()).rpc("customer_passports", { p_org: orgId, p_order_numbers: [...new Set(orderNumbers)] });
+  return new Map(((data ?? []) as CustomerPassport[]).map((p) => [p.order_number, p]));
+}

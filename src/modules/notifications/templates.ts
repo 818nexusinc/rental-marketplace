@@ -25,7 +25,13 @@ export type EmailTemplate =
   | { template: "request_declined_customer"; order: OrderFacts; url: string; note?: string | null }
   | { template: "order_cancelled_customer"; order: OrderFacts; url: string; by: "customer" | "vendor"; refundCents: number; reason?: string | null }
   | { template: "order_cancelled_store"; order: OrderFacts; url: string; by: "customer" | "vendor"; refundCents: number; reason?: string | null }
-  | { template: "giveaway_released"; order: OrderFacts; url: string; by: "giver" | "claimer"; toGiver: boolean }
+  | { template: "giveaway_released"; order: OrderFacts; url: string; by: "giver" | "claimer" | "expired"; toGiver: boolean }
+  | { template: "pickup_reminder_customer"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "pickup_reminder_store"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "return_reminder_customer"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "overdue_customer"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "overdue_store"; order: OrderFacts; url: string; dueOn: string }
+  | { template: "new_message"; order: OrderFacts; url: string; toStore: boolean; preview: string }
   | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string };
 
 export interface RenderedEmail { subject: string; text: string; html: string }
@@ -34,6 +40,15 @@ interface Content { subject: string; heading: string; lines: string[]; cta: { la
 
 function day(d: string, locale: Locale) {
   return new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, { weekday: "short", month: "long", day: "numeric", timeZone: "UTC" });
+}
+
+/** "today" / "tomorrow" relative to the day the email is written, otherwise the date. */
+function when(dueOn: string, fr: boolean, locale: Locale, today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Moncton" })): string {
+  if (dueOn === today) return fr ? "aujourd'hui" : "today";
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  if (dueOn === tomorrow.toISOString().slice(0, 10)) return fr ? "demain" : "tomorrow";
+  return day(dueOn, locale);
 }
 
 function what(o: OrderFacts, fr: boolean, locale: Locale): string {
@@ -129,10 +144,78 @@ function content(e: EmailTemplate, locale: Locale): Content {
     }
     case "giveaway_released": {
       const o = e.order;
-      const line = e.toGiver
-        ? (fr ? "La personne a annulé sa demande. L'article est de nouveau offert." : "The claimer cancelled. The item is available again.")
-        : (fr ? "La personne qui donne a libéré votre demande (rendez-vous manqué)." : "The giver released your claim (missed pick-up).");
+      const line = e.by === "expired"
+        ? (e.toGiver
+          ? (fr ? "Personne n'est venu le chercher à temps. L'article est de nouveau offert." : "Nobody picked it up in time. The item is available again.")
+          : (fr ? "Votre demande a expiré parce que l'article n'a pas été récupéré à temps." : "Your claim expired because the item wasn't picked up in time."))
+        : e.toGiver
+          ? (fr ? "La personne a annulé sa demande. L'article est de nouveau offert." : "The claimer cancelled. The item is available again.")
+          : (fr ? "La personne qui donne a libéré votre demande (rendez-vous manqué)." : "The giver released your claim (missed pick-up).");
       return { subject: fr ? `Don libéré : ${o.title}` : `Giveaway released: ${o.title}`, heading: o.title, lines: [line], cta: { label: viewOrder, url: e.url } };
+    }
+    case "pickup_reminder_customer": {
+      const o = e.order;
+      return {
+        subject: fr ? `Prise en charge ${when(e.dueOn, fr, locale)} : ${o.title}` : `Pick-up ${when(e.dueOn, fr, locale)}: ${o.title}`,
+        heading: fr ? "Rappel de prise en charge" : "Pick-up reminder",
+        lines: [what(o, fr, locale), fr ? `Boutique : ${o.storeName}` : `Store: ${o.storeName}`,
+          fr ? "L'adresse et les détails de ramassage sont sur votre commande. Apportez la carte utilisée pour payer : le dépôt, s'il y en a un, y est retenu."
+            : "The address and pick-up details are on your order. Bring the card you paid with: the deposit, if there is one, is held on it."],
+        cta: { label: viewOrder, url: e.url },
+      };
+    }
+    case "pickup_reminder_store": {
+      const o = e.order;
+      return {
+        subject: fr ? `Remise ${when(e.dueOn, fr, locale)} : ${o.title}` : `Hand-over ${when(e.dueOn, fr, locale)}: ${o.title}`,
+        heading: fr ? `Commande ${o.orderNumber}` : `Order ${o.orderNumber}`,
+        lines: [what(o, fr, locale), fr ? "À la remise, prenez les photos d'état et marquez la location comme récupérée dans vos commandes."
+          : "At hand-over, take the condition photos and mark the rental picked up in your orders."],
+        cta: { label: fr ? "Ouvrir vos commandes" : "Open your orders", url: e.url },
+      };
+    }
+    case "return_reminder_customer": {
+      const o = e.order;
+      return {
+        subject: fr ? `Retour ${when(e.dueOn, fr, locale)} : ${o.title}` : `Return ${when(e.dueOn, fr, locale)}: ${o.title}`,
+        heading: fr ? "Rappel de retour" : "Return reminder",
+        lines: [what(o, fr, locale), fr ? `Rapportez-le à ${o.storeName}. Votre dépôt est libéré une fois le retour confirmé par la boutique.`
+          : `Bring it back to ${o.storeName}. Your deposit is released once the store confirms the return.`],
+        cta: { label: viewOrder, url: e.url },
+      };
+    }
+    case "overdue_customer": {
+      const o = e.order;
+      return {
+        subject: fr ? `En retard : ${o.title}` : `Overdue: ${o.title}`,
+        heading: fr ? "Votre location devait être rendue" : "Your rental was due back",
+        lines: [what(o, fr, locale), fr ? `Retour prévu le ${day(e.dueOn, locale)}. Rapportez-le à ${o.storeName} dès que possible ou écrivez à la boutique.`
+          : `It was due back on ${day(e.dueOn, locale)}. Please return it to ${o.storeName} as soon as you can, or contact the store.`,
+          fr ? "Votre dépôt reste retenu jusqu'au retour." : "Your deposit stays held until it's back."],
+        cta: { label: viewOrder, url: e.url },
+      };
+    }
+    case "overdue_store": {
+      const o = e.order;
+      return {
+        subject: fr ? `Pas encore rendu : ${o.title}` : `Not returned yet: ${o.title}`,
+        heading: fr ? `Commande ${o.orderNumber}` : `Order ${o.orderNumber}`,
+        lines: [what(o, fr, locale), fr ? "Nous avons rappelé le client. Le dépôt reste retenu. Si l'article revient, marquez-le comme rendu; sinon notre équipe fera le suivi."
+          : "We've reminded the customer. The deposit stays held. When it comes back, mark it returned; if it doesn't, our team will follow up."],
+        cta: { label: fr ? "Ouvrir vos commandes" : "Open your orders", url: e.url },
+      };
+    }
+    case "new_message": {
+      const o = e.order;
+      const from = e.toStore ? (fr ? "Votre client" : "Your customer") : o.storeName;
+      return {
+        subject: fr ? `Nouveau message de ${from} : ${o.title}` : `New message from ${from}: ${o.title}`,
+        heading: fr ? `Commande ${o.orderNumber}` : `Order ${o.orderNumber}`,
+        lines: [fr ? `${from} : « ${e.preview} »` : `${from}: "${e.preview}"`,
+          fr ? "Répondez sur la commande. Ne payez jamais en dehors de la plateforme : vous perdriez la protection du dépôt et des remboursements."
+            : "Reply on the order. Never pay outside the platform: you'd lose the deposit and refund protection."],
+        cta: { label: fr ? "Lire et répondre" : "Read and reply", url: e.url },
+      };
     }
     case "certificate_reviewed_store": {
       const verdict = e.decision === "verify"
