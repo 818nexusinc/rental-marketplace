@@ -26,3 +26,6 @@ export async function requireStaff(returnTo: string): Promise<{ user: CurrentUse
   if (roles.length === 0) notFound();
   return { user, roles };
 }
+
+export const CAN_REVIEW_INSURANCE: StaffRole[] = ["insurance_ops", "compliance", "admin", "super_admin"];
+export const CAN_MODERATE_REVIEWS: StaffRole[] = ["support", "compliance", "admin", "super_admin"];

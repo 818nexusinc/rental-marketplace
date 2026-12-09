@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { onboardingSchema } from "@/modules/vendors/onboarding-schema";
 import { createVendorOrganization } from "@/modules/vendors/service";
+import { locateStore } from "@/modules/geo/stores";
 
 export type OnboardingState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; values?: Record<string, string> };
 
@@ -23,5 +24,6 @@ export async function onboardVendor(_prev: OnboardingState, form: FormData): Pro
   if (!result.ok) {
     return result.field ? { fieldErrors: { [result.field]: [result.message] }, values: raw } : { error: result.message, values: raw };
   }
+  await locateStore(result.organizationId);
   redirect(`/sell?store=${result.organizationId}&welcome=1`);
 }
