@@ -6,6 +6,7 @@ import { sandboxIdentityProvider } from "./sandbox";
  * when its dependency is met and the matching *_MODE env var is set (spec §108).
  */
 export const ACTIVATION_DEPENDENCIES = {
+  stripe_connect: "Stripe account with Connect enabled; test keys for sandbox, founder approval and live keys for production",
   stripe_identity: "Stripe Identity access for a Canada-based business (public beta) and production keys",
   freightcom: "Freightcom account, API key and written permission for the marketplace account model",
   insurance: "Signed agreement with a licensed Canadian insurer, broker or embedded provider; licensing confirmed",

@@ -16,6 +16,8 @@ const schema = z.object({
   STRIPE_CONNECT_MODE: mode,
   STRIPE_IDENTITY_MODE: mode,
   STRIPE_SECRET_KEY: z.string().optional(),
+  /** Signing secret of the Stripe event destination for connected-account events. */
+  STRIPE_ACCOUNTS_WEBHOOK_SECRET: z.string().optional(),
   GOOGLE_MAPS_MODE: mode,
   GOOGLE_MAPS_SERVER_KEY: z.string().optional(),
   ANTHROPIC_MODE: mode,

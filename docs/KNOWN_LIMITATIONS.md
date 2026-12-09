@@ -14,3 +14,4 @@
 - Photos uploaded to a listing form that is then abandoned stay in storage (harmless, not shown anywhere); a cleanup job can remove files no listing references.
 - The vendor screens (`/sell`) are English only for now; public listing and storefront pages are bilingual.
 - A listing's stock sits at the store's first pickup location; multiple locations per store come later.
+- Payout setup runs in Stripe test mode only; a store linked to a test account gets a new account when live mode is switched on.

@@ -53,7 +53,8 @@ audit, integration status, tests and docs are all in place (spec §111).
 | Provider | Status |
 | --- | --- |
 | Supabase | Project created; migrations 0001-0008 applied by Dolly |
-| Stripe Connect / Identity / Tax | Interfaces only; disabled |
+| Stripe Connect | Vendor payout onboarding built (Accounts v2, recipient); sandbox (test mode) approved by Dolly 2026-12-09, live needs separate approval |
+| Stripe Identity / Tax | Interfaces only; disabled |
 | Google Maps | Disabled |
 | Anthropic | Disabled |
 | Resend / Twilio | Disabled |
@@ -80,3 +81,13 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Listing page "Check dates": 8-week availability calendar, pick-up/return dates, deterministic quote (daily vs weekly, cleaning fee, subtotal, deposit shown as a card hold that is not insurance, taxes at checkout), available/booked message, EN/FR
 - [x] Verified locally through PostgREST: booked days crossed out, booked range refused, free range priced, invalid range explained, French
 - [ ] Booking and checkout (needs Stripe; founder approval)
+
+## Phase 1 slice: vendor payouts with Stripe Connect (in review, test mode)
+
+- [x] `0012`: organizations record the Stripe account, sandbox flag, payout status and whether details are due; `payouts_enabled` must equal an active transfer capability (check constraint); vendors can't change any of it; `provider_webhook_events` logs each Stripe delivery once (service role only)
+- [x] Connected accounts via Accounts v2: recipient configuration (`stripe_balance.stripe_transfers`), Express dashboard, platform collects fees and carries losses, Canada, CAD, EN/FR
+- [x] `/sell/payouts`: owner-only "Set up payouts", single-use Stripe onboarding links with refresh and return routes; status read straight back from Stripe on return; test-mode banner with Stripe test details
+- [x] `/api/webhooks/stripe-accounts`: thin-event destination, signature verified, re-reads the account from Stripe (replay-safe), duplicates ignored
+- [x] Sandbox mode refuses live keys and production refuses test keys
+- [ ] Booking hold and card payment at checkout (separate charges and transfers)
+- [ ] Deposit hold and vendor transfer after the rental

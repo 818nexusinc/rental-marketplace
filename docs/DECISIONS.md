@@ -15,4 +15,5 @@
 | 2026-12-08 | Auto-posting to vendors' social accounts deferred | Needs Meta/TikTok/X app review and OAuth per platform |
 | 2026-12-08 | Storefronts go live (status `active`) when onboarding completes; checkout waits for `payouts_enabled`, which only the Stripe webhook sets | Lets vendors start sharing immediately without letting unpaid-out stores take money |
 | 2026-12-08 | Sign-up records acceptance of draft terms (`draft-2026-12`) | Pilot needs consent now; final terms await legal review and will be re-accepted |
-
+| 2026-12-09 | Stripe Connect via Accounts v2 with only the recipient configuration; separate charges and transfers | Rentals need the platform to hold funds until the item comes back, then transfer to the vendor; vendors are not merchant of record |
+| 2026-12-09 | Payout status comes from `stripe_transfers` capability, re-read from Stripe on every webhook and on return from onboarding | Thin events carry no data; re-reading makes replays and out-of-order deliveries harmless |
