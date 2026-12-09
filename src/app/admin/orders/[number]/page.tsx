@@ -71,11 +71,13 @@ async function StaffOrder({ params, searchParams }: Props) {
         </section>
       ))}
 
-      {hasAny(roles, CAN_REFUND) && refundable > 0 && !order.vendor_paid && order.payment_intent ? (
+      {hasAny(roles, CAN_REFUND) && refundable > 0 && order.payment_intent ? (
         <form action={refundAction} className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4">
           <input type="hidden" name="order" value={order.order_number} />
           <h2 className="font-semibold text-zinc-900">Refund</h2>
-          <label className="flex flex-col gap-1 text-sm">Amount (CAD, up to {money(refundable)}). A full refund cancels the order and frees the dates or stock.
+          <label className="flex flex-col gap-1 text-sm">Amount (CAD, up to {money(refundable)}). {order.vendor_paid
+            ? "The store is already paid: its share of the refund (the amount minus our commission and HST) is taken back from its Stripe payout."
+            : "A full refund cancels the order and frees the dates or stock."}
             <input name="amount" defaultValue={(refundable / 100).toFixed(2)} inputMode="decimal" className={`${inputClass} w-40`} />
           </label>
           <label className="flex flex-col gap-1 text-sm">Reason

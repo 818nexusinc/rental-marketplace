@@ -3,6 +3,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadBooking, payVendor, stripeFor } from "@/modules/booking/handover";
 import { stripeConnect } from "@/modules/payments/stripe-client";
 import { reverseTax } from "@/modules/payments/tax";
+import { planReversals, type RefundSplitRow } from "./reversals";
 
 export interface CaseRow {
   id: string; source: string; severity: string; title: string; related_type: string | null; related_id: string | null;
@@ -132,11 +133,14 @@ export async function resolveDispute(staffId: string, bookingId: string, capture
   return { ok: true, notice: "payout_delayed" };
 }
 
-/** Refund before the vendor is paid. A full refund also releases any deposit hold. */
+/**
+ * Refund the customer. Before the store is paid, its share is taken off what it's owed.
+ * After, its share of the refund (price minus commission) is reversed from its Stripe transfer.
+ * A full refund also releases any deposit hold.
+ */
 export async function refundOrder(staffId: string, orderNumber: string, amountCents: number, reason: string): Promise<StaffResult> {
   const order = await getOrderForStaff(orderNumber);
   if (!order || !order.payment_intent) return { ok: false, notice: "no_payment" };
-  if (order.vendor_paid) return { ok: false, notice: "vendor_already_paid" };
   if (amountCents < 1 || order.refunded_cents + amountCents > order.total_charged_cents) return { ok: false, notice: "too_much" };
   if (!reason.trim()) return { ok: false, notice: "reason_required" };
   const { stripe, sandbox } = stripeConnect();
@@ -152,8 +156,9 @@ export async function refundOrder(staffId: string, orderNumber: string, amountCe
     return { ok: false, notice: "refund_failed" };
   }
   const db = createSupabaseAdminClient();
-  const { error } = await db.rpc("record_refund", {
+  const { data: refundRowId, error } = await db.rpc("record_refund", {
     p_order_id: order.id, p_amount_cents: amountCents, p_reason: reason.slice(0, 500), p_stripe_refund_id: refundId, p_approver: staffId, p_is_sandbox: order.is_sandbox,
+    p_after_payout: order.vendor_paid,
   });
   if (error) {
     // Stripe has refunded; make sure someone reconciles the record.
@@ -161,6 +166,7 @@ export async function refundOrder(staffId: string, orderNumber: string, amountCe
       related_type: "order", related_id: order.id, recommended_action: "Record the refund in the ledger", evidence: { error: error.message } });
     return { ok: false, notice: "record_failed" };
   }
+  const reversalsOk = order.vendor_paid ? await reverseStoreShares(order, refundRowId as string, refundId, amountCents) : true;
   const full = order.refunded_cents + amountCents === order.total_charged_cents;
   try {
     await reverseTax(stripe, order.id, refundId, amountCents, full && order.refunded_cents === 0);
@@ -182,7 +188,62 @@ export async function refundOrder(staffId: string, orderNumber: string, amountCe
       }
     }
   }
-  return { ok: true, notice: "refunded" };
+  if (!order.vendor_paid) return { ok: true, notice: "refunded" };
+  return { ok: true, notice: reversalsOk ? "refunded_reversed" : "refunded_reversal_missing" };
+}
+
+/**
+ * Pulls each paid store's share of a refund back from its transfer. The refund itself is
+ * already recorded, so anything that can't be reversed stays as an amount the store owes and
+ * opens a critical case for staff. Returns false if any share is still owed.
+ */
+async function reverseStoreShares(order: { id: string; order_number: string; is_sandbox: boolean }, refundRowId: string, stripeRefundId: string, amountCents: number): Promise<boolean> {
+  const db = createSupabaseAdminClient();
+  const { stripe } = stripeConnect();
+  // The split is computed for this refund's amount; reversible amounts already include
+  // earlier reversals, so a retry never reverses twice.
+  const { data, error } = await db.rpc("refund_split", { p_order_id: order.id, p_amount_cents: amountCents });
+  if (error) {
+    await openRecoveryCase(order, null, amountCents, `Couldn't work out the store's share of refund ${stripeRefundId}: ${error.message}`);
+    return false;
+  }
+  let allOk = true;
+  for (const r of planReversals((data ?? []) as RefundSplitRow[])) {
+    if (r.amountCents > 0) {
+      try {
+        const reversal = await stripe.transfers.createReversal(r.transferId, {
+          amount: r.amountCents, metadata: { order_number: order.order_number, refund: stripeRefundId },
+        }, { idempotencyKey: `reversal-${stripeRefundId}-${r.vendorOrderId}` });
+        const { error: recErr } = await db.rpc("record_transfer_reversal", {
+          p_refund_id: refundRowId, p_vendor_order_id: r.vendorOrderId, p_stripe_reversal_id: reversal.id, p_amount_cents: r.amountCents, p_is_sandbox: order.is_sandbox,
+        });
+        if (recErr) {
+          allOk = false;
+          await openRecoveryCase(order, r.vendorOrderId, 0, `Reversal ${reversal.id} (${r.amountCents} cents) went through in Stripe but wasn't recorded: ${recErr.message}`);
+        }
+      } catch (e) {
+        console.error("transfer reversal failed", e);
+        allOk = false;
+        await openRecoveryCase(order, r.vendorOrderId, r.amountCents, `Stripe refused to reverse ${r.amountCents} cents from transfer ${r.transferId}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    if (r.shortfallCents > 0) {
+      allOk = false;
+      await openRecoveryCase(order, r.vendorOrderId, r.shortfallCents, `The store's transfer is already fully reversed; ${r.shortfallCents} cents must be recovered another way.`);
+    }
+  }
+  return allOk;
+}
+
+async function openRecoveryCase(order: { id: string; order_number: string }, vendorOrderId: string | null, cents: number, detail: string) {
+  const db = createSupabaseAdminClient();
+  await db.from("exception_items").insert({
+    source: "payments", severity: "critical",
+    title: cents > 0 ? `Recover ${(cents / 100).toFixed(2)} CAD from the store for ${order.order_number}` : `Reconcile store reversal for ${order.order_number}`,
+    related_type: vendorOrderId ? "vendor_order" : "order", related_id: vendorOrderId ?? order.id,
+    recommended_action: "Reverse the store's share in Stripe and record it, or agree repayment with the store",
+    evidence: { detail },
+  });
 }
 
 export async function closeCase(staffId: string, caseId: string, status: "resolved" | "dismissed", note: string) {
