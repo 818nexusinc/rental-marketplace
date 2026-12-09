@@ -219,7 +219,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
         </p>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat href={`/sell/payouts/statement?${q}`} label={t("Paid to you this month", "Versé ce mois-ci")} value={formatCad(earnedThisMonth, locale)}
           note={earnedLastMonth || earnedThisMonth ? <Trend now={earnedThisMonth} before={earnedLastMonth} fr={fr} /> : t("After each return or pick-up", "Après chaque retour ou cueillette")} />
         <Stat href={`/sell/orders?${q}`} label={t("On its way to you", "En route vers vous")} value={formatCad(pendingCents, locale)}
@@ -228,7 +228,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
           note={fr ? `${outNow.length} en location en ce moment` : `${outNow.length} out on rent right now`} tone={overdue.length ? "danger" : undefined} />
         <Stat href={`/sell/reviews?${q}`} label={t("Customer rating", "Note des clients")} value={rating ? rating.toFixed(1) : "–"}
           note={published.length ? (fr ? `Sur ${published.length} avis` : `From ${published.length} review${published.length > 1 ? "s" : ""}`) : t("No reviews yet", "Aucun avis pour l'instant")} star={!!rating} />
-      </dl>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -393,11 +393,11 @@ const LISTING_STATUS: Record<string, [string, string]> = {
 function Stat({ href, label, value, note, tone, star }: { href: string; label: string; value: string; note: React.ReactNode; tone?: "danger"; star?: boolean }) {
   return (
     <Link href={href} className="lift flex flex-col gap-1 rounded-2xl border border-line bg-white p-4 sm:p-5">
-      <dt className="text-sm text-zinc-600">{label}</dt>
-      <dd className={`flex items-center gap-1.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-[28px] ${tone === "danger" ? "text-danger" : "text-ink"}`}>
+      <span className="text-sm text-zinc-600">{label}</span>
+      <span className={`flex items-center gap-1.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-[28px] ${tone === "danger" ? "text-danger" : "text-ink"}`}>
         {value}{star ? <Icon name="reviews" className="h-5 w-5 fill-current text-ink" /> : null}
-      </dd>
-      <dd className="text-xs text-zinc-500 sm:text-sm">{note}</dd>
+      </span>
+      <span className="text-xs text-zinc-500 sm:text-sm">{note}</span>
     </Link>
   );
 }

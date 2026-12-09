@@ -92,3 +92,32 @@ export async function expireRequestsNow(): Promise<number> {
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
 }
+
+export interface MyActiveItem {
+  order_number: string; order_status: string; kind: "rental" | "sale" | "giveaway"; title: string; vendor_name: string;
+  starts_at: string | null; ends_at: string | null; booking_status: string | null; sale_status: string | null; request: boolean;
+}
+
+const OPEN_BOOKING = new Set(["requested", "pending_verification", "pending_payment", "confirmed", "preparing", "dispatched", "active", "return_due"]);
+
+/** The signed-in customer's items still in motion (requests, upcoming and current rentals, purchases to pick up), soonest first. */
+export async function listMyActiveItems(customerId: string): Promise<MyActiveItem[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("orders")
+    .select(`order_number, status, created_at,
+      vendor_orders(order_items(offer_type, line_subtotal_cents, price_snapshot, rental_bookings(id, starts_at, ends_at, status), sale_fulfilments(id, status)))`)
+    .eq("customer_profile_id", customerId).in("status", ["pending_payment", "pending_verification", "confirmed", "partially_fulfilled"])
+    .order("created_at", { ascending: false }).limit(30);
+  if (error) throw new Error(`could not load active orders: ${error.message}`);
+  type R = { order_number: string; status: string; created_at: string; vendor_orders: Row["vendor_orders"] };
+  return ((data ?? []) as unknown as R[]).flatMap((o) => o.vendor_orders.flatMap((vo) => vo.order_items.flatMap((oi) => {
+    const kind = oi.offer_type !== "sale" ? "rental" as const : oi.line_subtotal_cents === 0 ? "giveaway" as const : "sale" as const;
+    const open = oi.rental_bookings ? OPEN_BOOKING.has(oi.rental_bookings.status) : oi.sale_fulfilments?.status === "confirmed";
+    if (!open) return [];
+    return [{
+      order_number: o.order_number, order_status: o.status, kind, title: oi.price_snapshot.title ?? "", vendor_name: oi.price_snapshot.vendorName ?? "",
+      starts_at: oi.rental_bookings?.starts_at ?? null, ends_at: oi.rental_bookings?.ends_at ?? null,
+      booking_status: oi.rental_bookings?.status ?? null, sale_status: oi.sale_fulfilments?.status ?? null, request: oi.price_snapshot.request === true,
+    }];
+  }))).sort((a, b) => (a.starts_at ?? "9").localeCompare(b.starts_at ?? "9"));
+}
