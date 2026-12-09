@@ -65,3 +65,28 @@ export async function rentalRemindersDue(): Promise<ReminderDue[]> {
   if (error) throw new Error(`rental_reminders_due: ${error.message}`);
   return (data ?? []) as ReminderDue[];
 }
+
+/** Days late before staff get a case for a rental that hasn't come back. */
+export const OVERDUE_CASE_DAYS = 3;
+
+export interface OverdueRental { booking_id: string; order_id: string; order_number: string; due_on: string; days_overdue: number }
+
+/** Rentals still out after their end date (Atlantic time). */
+export async function overdueRentals(): Promise<OverdueRental[]> {
+  const { data, error } = await createSupabaseAdminClient().rpc("overdue_rentals", { p_timezone: "America/Moncton" });
+  if (error) throw new Error(`overdue_rentals: ${error.message}`);
+  return (data ?? []) as OverdueRental[];
+}
+
+/** Opens one staff case per late rental (a no-op while one is open). */
+export async function openOverdueCase(r: OverdueRental): Promise<boolean> {
+  const { data, error } = await createSupabaseAdminClient().rpc("open_exception_once", {
+    p_source: "rentals", p_kind: "overdue_return", p_severity: r.days_overdue >= 7 ? "critical" : "high",
+    p_title: `Rental not returned: order ${r.order_number} (${r.days_overdue} days late)`,
+    p_related_type: "rental_booking", p_related_id: r.booking_id,
+    p_action: "Contact the renter and the store. The deposit stays held (renewed automatically) until the case is settled.",
+    p_evidence: { due_on: r.due_on, days_overdue: r.days_overdue },
+  });
+  if (error) throw new Error(`open_exception_once: ${error.message}`);
+  return Boolean(data);
+}

@@ -1,8 +1,11 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { expireRequestsNow } from "@/modules/booking/orders";
-import { expireGiveawayClaims, releaseLapsedHolds, rentalRemindersDue, sweepUnpaidOrders } from "@/modules/booking/housekeeping";
-import { notifyGiveawayReleased, notifyRentalReminder } from "@/modules/notifications/events";
+import { renewDepositHolds } from "@/modules/booking/deposits";
+import {
+  expireGiveawayClaims, OVERDUE_CASE_DAYS, openOverdueCase, overdueRentals, releaseLapsedHolds, rentalRemindersDue, sweepUnpaidOrders,
+} from "@/modules/booking/housekeeping";
+import { notifyGiveawayReleased, notifyRentalOverdue, notifyRentalReminder } from "@/modules/notifications/events";
 import { expireCertificates } from "@/modules/protection/insurance";
 
 export type JobName = "housekeeping" | "reminders";
@@ -33,7 +36,7 @@ async function logged(job: JobName, steps: Record<string, () => Promise<unknown>
   return { ok: errors.length === 0, result, errors };
 }
 
-/** Hourly: expire requests, settle abandoned checkouts, free stale giveaways, lapsed certificates and holds. */
+/** Hourly: expire requests, settle abandoned checkouts, free stale giveaways, renew deposit holds, lapsed certificates and holds. */
 export function runHousekeeping() {
   return logged("housekeeping", {
     // Requests first: the later steps must not touch their held dates.
@@ -44,18 +47,28 @@ export function runHousekeeping() {
       for (const id of ids) await notifyGiveawayReleased(id, "expired");
       return ids.length;
     },
+    renewedDeposits: renewDepositHolds,
     expiredCertificates: expireCertificates,
     lapsedHolds: releaseLapsedHolds,
   });
 }
 
-/** Daily: pick-up and return reminders for today and tomorrow. */
+/** Daily: pick-up and return reminders for today and tomorrow; late-return nudges and staff cases. */
 export function runReminders() {
   return logged("reminders", {
     rentalReminders: async () => {
       const due = await rentalRemindersDue();
       for (const r of due) await notifyRentalReminder(r.order_id, r.booking_id, r.kind, r.due_on);
       return due.length;
+    },
+    overdueRentals: async () => {
+      const late = await overdueRentals();
+      let cases = 0;
+      for (const r of late) {
+        await notifyRentalOverdue(r.order_id, r.booking_id, r.due_on);
+        if (r.days_overdue >= OVERDUE_CASE_DAYS && (await openOverdueCase(r))) cases++;
+      }
+      return { late: late.length, newCases: cases };
     },
   });
 }

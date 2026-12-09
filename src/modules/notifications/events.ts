@@ -156,6 +156,21 @@ export function notifyRentalReminder(orderId: string, bookingId: string, kind: "
   });
 }
 
+/** A rental that wasn't returned on time: one nudge to each side per booking. */
+export function notifyRentalOverdue(orderId: string, bookingId: string, dueOn: string) {
+  return safely("rental_overdue", async () => {
+    const ctx = await loadOrder(orderId);
+    if (!ctx) return;
+    const c = await customer(ctx.customerId);
+    if (c) await sendEmail({ dedupeKey: `${bookingId}:overdue:${dueOn}:customer`, to: c, relatedType: "order", relatedId: orderId,
+      email: { template: "overdue_customer", order: ctx.facts, url: orderUrl(ctx.facts.orderNumber), dueOn } });
+    for (const s of await storeTeam(ctx.orgId)) {
+      await sendEmail({ dedupeKey: `${bookingId}:overdue:${dueOn}:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
+        email: { template: "overdue_store", order: ctx.facts, url: storeOrdersUrl(ctx.orgId), dueOn } });
+    }
+  });
+}
+
 /** Order id for a booking or a sale/giveaway line, for callers that only hold those. */
 export async function orderIdForFulfilment(fulfilmentId: string): Promise<string | null> {
   const { data } = await createSupabaseAdminClient().from("sale_fulfilments")

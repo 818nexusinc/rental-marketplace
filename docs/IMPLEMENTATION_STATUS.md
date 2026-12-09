@@ -213,3 +213,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - Reminders: pick-up (renter and store) and return (renter), for today and tomorrow, deduplicated per booking.
 - Migration 0027: `stale_unpaid_orders`, `expire_giveaway_claims`, `rental_reminders_due`, `release_expired_holds`, `housekeeping_runs` log; staff view at `/admin/jobs`. Test `22_housekeeping`.
 - Not yet: deposit re-authorisation for rentals longer than 7 days, overdue-return escalation.
+
+## Phase 1 slice: late returns and long-rental deposits (in review, test mode)
+
+- Deposit holds are renewed by the hourly job before they lapse (card holds last about 7 days; the real expiry is read from Stripe's `capture_before`). New hold first, then the old one is released, guarded against races with staff capture/release. A declined renewal opens a staff case and is retried once a day; the old hold stays usable until it lapses.
+- Late returns: the daily job emails the renter and the store the day after the end date, and opens a staff case from 3 days late (critical from 7). Cases are opened once per booking and kind (`open_exception_once`).
+- Migration 0028; test `23_overdue_deposits`.
+- Not yet: late fees (needs a policy decision), Stripe extended authorizations (plan-dependent).
