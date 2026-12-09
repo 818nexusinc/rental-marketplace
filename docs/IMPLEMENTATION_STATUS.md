@@ -326,4 +326,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `/account/passport` (linked from the account page): the exact summary stores see when you book (checks passed, past orders, late or problem returns, stores' average rating), plus each store's rating of you with its note and the order
 - [x] `0040`: `my_passport()` and `my_customer_ratings()`, own data only
-- Not yet: disputing a rating with staff, store-side public metrics (response time, cancellation rate)
+- Not yet: disputing a rating with staff
+
+## Phase 1 slice: store reliability
+
+- [x] `0041`: `store_reliability` (public, counts only, last 12 months, demo orders left out): booking requests received and answered, median time to answer, confirmed orders, and how many of those the store itself cancelled
+- [x] Storefront and listing pages, under the track record: "Usually answers booking requests within 2 hours", "Answered 4 of 5 requests", "No cancellations by the store in 12 orders" (English and French). Shown only after 3 answered requests / 5 confirmed orders, so new stores aren't judged on one case
+- Not yet: response time for order messages, using these in search ranking

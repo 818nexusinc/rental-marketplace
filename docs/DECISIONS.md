@@ -67,3 +67,7 @@ Two-sided trust: after a completed order the store gives the customer 1 to 5 sta
 ## 2026-12-09: Customers see what stores see about them (Claude default)
 
 The customer summary is shown to the customer too, word for word, with stores' notes. People should know what is said about them before it affects a booking (spec trust principles; privacy access).
+
+## 2026-12-09: Public store reliability with minimums (Claude default)
+
+Stores show how fast they answer booking requests and how often they cancel confirmed orders, from order records only. Nothing shows until 3 answered requests or 5 confirmed orders, so one bad day doesn't define a new store. Thresholds and the 12-month window can change.

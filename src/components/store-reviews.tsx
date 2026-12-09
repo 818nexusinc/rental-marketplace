@@ -1,13 +1,19 @@
 import { getStoreRating, getStoreReviews } from "@/modules/reviews/reviews";
 import { ratingLabel, stars } from "@/modules/reviews/schema";
-import { getStoreTrackRecord } from "@/modules/trust/track-record";
-import { storeTrackLabel } from "@/modules/trust/track-record-format";
+import { getStoreReliability, getStoreTrackRecord } from "@/modules/trust/track-record";
+import { reliabilityLines, storeTrackLabel } from "@/modules/trust/track-record-format";
 
-/** "12 completed orders · On the platform since December 2026", from order records only. */
+/** "12 completed orders · On the platform since December 2026" plus reliability lines, from order records only. */
 export async function TrackRecord({ handle, shareCode, fr }: { handle?: string; shareCode?: string; fr: boolean }) {
-  const r = await getStoreTrackRecord({ handle, shareCode });
+  const [r, rel] = await Promise.all([getStoreTrackRecord({ handle, shareCode }), getStoreReliability({ handle, shareCode })]);
   if (!r) return null;
-  return <p className="text-sm text-zinc-600">{storeTrackLabel(r.completed, r.since, fr)}</p>;
+  const lines = rel ? reliabilityLines(rel, fr) : [];
+  return (
+    <div className="flex flex-col gap-0.5 text-sm text-zinc-600">
+      <p>{storeTrackLabel(r.completed, r.since, fr)}</p>
+      {lines.map((l) => <p key={l}>{l}</p>)}
+    </div>
+  );
 }
 
 /** "★★★★☆ 4.3 (12)" next to a store name; nothing until the store has a review. */
