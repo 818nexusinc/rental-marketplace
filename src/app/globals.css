@@ -1,26 +1,177 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * "Buoy and Tide" design system. Values and roles are documented in DESIGN.md.
+ * Pages use these names (bg-rent, text-ink, font-display…), never raw hex values.
+ */
+@theme {
+  /* Brand colours */
+  --color-ink: #0b1f33; /* text, 2px outlines, dark sections */
+  --color-fog: #eef3f6; /* page ground, input fills */
+  --color-rent: #1d4ed8; /* Fundy blue: rent, links, primary actions */
+  --color-rent-soft: #dce6ff;
+  --color-buy: #f25c2a; /* buoy orange: buy. Always with ink text */
+  --color-buy-soft: #ffe1d6;
+  --color-give: #ffc93c; /* Acadian yellow: give away, highlights */
+  --color-give-soft: #fff1c7;
+  --color-kelp: #0b7a55; /* verified, success, money in */
+  --color-kelp-soft: #d5f2e6;
+  --color-focus: #e5468f; /* keyboard focus ring only */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /*
+   * Neutrals: Tailwind's zinc and emerald are re-pointed at the brand so every existing page
+   * picks up the new look. New code uses the brand names above.
+   */
+  --color-zinc-50: #f5f8fa;
+  --color-zinc-100: #eef3f6;
+  --color-zinc-200: #d9e2e9;
+  --color-zinc-300: #b9c7d2;
+  --color-zinc-400: #8a9baa;
+  --color-zinc-500: #536476;
+  --color-zinc-600: #43546a;
+  --color-zinc-700: #2f4157;
+  --color-zinc-800: #1c2f44;
+  --color-zinc-900: #0b1f33;
+  --color-zinc-950: #06121f;
+  --color-emerald-50: #eef3ff;
+  --color-emerald-100: #dce6ff;
+  --color-emerald-200: #bfd0ff;
+  --color-emerald-300: #93adf7;
+  --color-emerald-400: #5d84ef;
+  --color-emerald-500: #3a68e4;
+  --color-emerald-600: #2b5fe6;
+  --color-emerald-700: #1d4ed8;
+  --color-emerald-800: #1a41b0;
+  --color-emerald-900: #15348a;
+  --color-emerald-950: #0e2360;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+
+  --shadow-ink: 0 6px 0 var(--color-ink);
+  --shadow-ink-sm: 0 4px 0 var(--color-ink);
+
+  --animate-sway: sway 4.6s ease-in-out infinite alternate;
+  --animate-rise: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-tide: tide 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes sway {
+    from { transform: rotate(-3.5deg); }
+    to { transform: rotate(3.5deg); }
+  }
+  @keyframes rise {
+    from { transform: translateY(32px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes tide {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    background: var(--color-zinc-50);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: var(--color-give);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Colour bands, like a painted lobster buoy. */
+  .buoy-bands {
+    display: flex;
+    height: 12px;
+  }
+  .buoy-bands > span {
+    flex: 1;
+    transform-origin: left;
+    animation: var(--animate-tide);
+  }
+  .buoy-bands > span:nth-child(1) { background: var(--color-rent); }
+  .buoy-bands > span:nth-child(2) { background: var(--color-buy); animation-delay: 0.12s; }
+  .buoy-bands > span:nth-child(3) { background: var(--color-give); animation-delay: 0.24s; }
+  .buoy-bands > span:nth-child(4) { background: var(--color-kelp); animation-delay: 0.36s; }
+
+  /* A listing hanging on the line. The string is drawn by ::before. */
+  .hanging-tag {
+    position: relative;
+    transform-origin: 50% calc(-1 * var(--string, 40px));
+    animation: var(--animate-sway), var(--animate-rise);
+    transition: filter 0.2s;
+  }
+  .hanging-tag::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1px);
+    top: calc(-1 * var(--string, 40px));
+    width: 2px;
+    height: calc(var(--string, 40px) + 6px);
+    background: var(--color-ink);
+  }
+  .hanging-tag:hover,
+  .hanging-tag:focus-within {
+    animation-duration: 0.9s, 0.8s;
+    filter: drop-shadow(0 18px 22px rgb(11 31 51 / 0.25));
+  }
+
+  .lift {
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+  }
+  .lift:hover {
+    transform: translateY(-4px) rotate(-0.6deg);
+    box-shadow: var(--shadow-ink);
+  }
+  .press {
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .press:hover {
+    transform: translateY(-2px);
+  }
+  .press:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  details > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] > .reveal {
+    animation: var(--animate-rise);
+    animation-duration: 0.35s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hanging-tag {
+    animation: none;
+  }
 }
