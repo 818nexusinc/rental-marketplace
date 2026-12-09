@@ -1,6 +1,6 @@
 /** Sections of "download my data", in the order they appear in the file. */
 export const EXPORT_SECTIONS = [
-  "profile", "home_address", "verifications", "orders", "messages_sent", "reviews", "stores", "emails", "listing_drafts", "privacy_requests",
+  "profile", "home_address", "verifications", "orders", "messages_sent", "reviews", "ratings_received", "stores", "emails", "listing_drafts", "privacy_requests",
 ] as const;
 
 export type DataExport = {

@@ -3,8 +3,9 @@ import type { SaleNotice } from "@/modules/booking/sales";
 import type { RequestNotice } from "@/modules/booking/handover";
 
 export type CancelNotice = "vendor_cancelled" | "cancel_failed";
+export type RatingNotice = "rated" | "rating_missing" | "rating_failed";
 
-export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | CancelNotice, string> = {
+export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | CancelNotice | RatingNotice, string> = {
   not_allowed: "Only the store's team can do this.",
   not_waiting: "This booking isn't waiting for pick-up.",
   no_card: "No saved card for the deposit. Don't hand the item over; contact support.",
@@ -28,6 +29,9 @@ export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | Cance
   given_away: "Marked as picked up. Thanks for giving it a second life!",
   claim_released: "Claim released. The item is available to claim again.",
   sold_payout_delayed: "Sale picked up and stock updated. Your payout is delayed; we'll take care of it.",
+  rated: "Thanks. Your rating helps other stores.",
+  rating_missing: "Choose 1 to 5 stars.",
+  rating_failed: "Your rating didn't save. You can rate each order once, within 60 days.",
 };
 
 export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
@@ -54,6 +58,9 @@ export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
   given_away: "Marqué comme récupéré. Merci de lui donner une seconde vie!",
   claim_released: "Réservation du don libérée. L'article peut de nouveau être réclamé.",
   sold_payout_delayed: "Vente récupérée et stock mis à jour. Votre versement est retardé; nous nous en occupons.",
+  rated: "Merci. Votre note aide les autres boutiques.",
+  rating_missing: "Choisissez de 1 à 5 étoiles.",
+  rating_failed: "Votre note n'a pas été enregistrée. Vous pouvez noter chaque commande une fois, dans les 60 jours.",
 };
 
-export const ERROR_NOTICES = new Set<string>(["not_allowed", "not_waiting", "no_card", "deposit_declined", "update_failed", "not_out", "sale_not_waiting", "request_expired", "cancel_failed"]);
+export const ERROR_NOTICES = new Set<string>(["not_allowed", "not_waiting", "no_card", "deposit_declined", "update_failed", "not_out", "sale_not_waiting", "request_expired", "cancel_failed", "rating_missing", "rating_failed"]);

@@ -8,6 +8,7 @@ import { vendorCancelBooking } from "@/modules/booking/cancellations";
 import { addInspectionPhoto } from "@/modules/booking/inspections";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
 import { frMessage } from "@/lib/i18n";
+import { rateCustomer } from "@/modules/trust/customer-ratings";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -77,4 +78,16 @@ export async function uploadInspectionPhoto(form: FormData): Promise<{ ok: true;
   if (!UUID.test(bookingId) || !(file instanceof Blob)) return { ok: false, error: frMessage("Choose a photo.", locale) };
   const r = await addInspectionPhoto(user.id, bookingId, stage, new Uint8Array(await file.arrayBuffer()));
   return r.ok ? r : { ok: false, error: frMessage(r.error, locale) };
+}
+
+/** Rate the customer of a completed order, 1 to 5, with an optional private note. */
+export async function rateCustomerAction(form: FormData): Promise<void> {
+  await requireUser("/sell/orders");
+  const store = String(form.get("store") ?? "");
+  const order = String(form.get("order") ?? "");
+  const rating = Number(form.get("rating"));
+  const note = String(form.get("note") ?? "").slice(0, 500);
+  if (!UUID.test(store) || !/^RM-[0-9A-F]{10}$/.test(order)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  const problem = await rateCustomer(store, order, rating, note);
+  redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${problem ? (problem === "invalid_rating" ? "rating_missing" : "rating_failed") : "rated"}`);
 }
