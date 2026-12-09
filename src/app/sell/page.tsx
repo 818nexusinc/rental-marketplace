@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { myConversations } from "@/modules/messages/messages";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
@@ -22,7 +23,8 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
   if (orgs.length === 0) redirect("/sell/onboarding");
   const { store: storeId, welcome } = await searchParams;
   const org = orgs.find((o) => o.id === storeId) ?? orgs[0];
-  const [stats, located] = await Promise.all([getShareStats(org.id), locateStore(org.id)]);
+  const [stats, located, conversations] = await Promise.all([getShareStats(org.id), locateStore(org.id), myConversations(org.id)]);
+  const unreadMessages = conversations.reduce((n, c) => n + c.unread, 0);
   const baseUrl = siteUrl();
   const storeUrl = org.handle ? `${baseUrl.replace(/\/$/, "")}/v/${org.handle}` : null;
 
@@ -82,6 +84,7 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
         <h2 id="next" className="font-semibold text-zinc-900">Next steps</h2>
         <ul className="mt-2 list-disc pl-5 text-sm text-zinc-700">
           <li><Link href={`/sell/orders?store=${org.id}`} className="text-emerald-800 underline">Orders</Link>: hand over rentals and sales, record returns.</li>
+          <li><Link href={`/sell/messages?store=${org.id}`} className="text-emerald-800 underline">Messages</Link>{unreadMessages ? ` (${unreadMessages} new)` : ""}: talk to customers about pick-up and delivery.</li>
           <li><Link href={`/sell/listings?store=${org.id}`} className="text-emerald-800 underline">Add and manage your items</Link>. Each one gets its own link to share.</li>
           <li><Link href={`/sell/reviews?store=${org.id}`} className="text-emerald-800 underline">Reviews</Link>: read and reply to what customers say.</li>
           <li><Link href={`/sell/delivery?store=${org.id}`} className="text-emerald-800 underline">Delivery</Link>: deliver orders yourself for a fee you set.</li>

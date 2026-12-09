@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { coverageLabel } from "@/modules/protection/insurance-schema";
 import { sendEmail, type Recipient } from "./email";
 import type { OrderFacts } from "./templates";
+import { preview } from "@/modules/messages/schema";
 
 /** Order emails: who gets what after each step. All functions are best-effort and never throw. */
 
@@ -176,4 +177,25 @@ export async function orderIdForFulfilment(fulfilmentId: string): Promise<string
   const { data } = await createSupabaseAdminClient().from("sale_fulfilments")
     .select("order_items!inner(vendor_orders!inner(order_id))").eq("id", fulfilmentId).maybeSingle();
   return (data as unknown as { order_items: { vendor_orders: { order_id: string } } } | null)?.order_items.vendor_orders.order_id ?? null;
+}
+
+/** A new order message: email the other side, at most once per 15 minutes per person and conversation. */
+export function notifyNewMessage(vendorOrderId: string, fromSide: "customer" | "store", body: string) {
+  return safely("new_message", async () => {
+    const { data: vo } = await createSupabaseAdminClient().from("vendor_orders").select("order_id").eq("id", vendorOrderId).maybeSingle();
+    const ctx = vo && (await loadOrder(vo.order_id as string));
+    if (!ctx) return;
+    const bucket = Math.floor(Date.now() / 900_000);
+    const text = preview(body);
+    if (fromSide === "customer") {
+      for (const s of await storeTeam(ctx.orgId)) {
+        await sendEmail({ dedupeKey: `${vendorOrderId}:message:${s.profile_id}:${bucket}`, to: s, relatedType: "vendor_order", relatedId: vendorOrderId,
+          email: { template: "new_message", order: ctx.facts, url: `${siteUrl()}/sell/messages/${ctx.facts.orderNumber}`, toStore: true, preview: text } });
+      }
+    } else {
+      const c = await customer(ctx.customerId);
+      if (c) await sendEmail({ dedupeKey: `${vendorOrderId}:message:${c.profile_id}:${bucket}`, to: c, relatedType: "vendor_order", relatedId: vendorOrderId,
+        email: { template: "new_message", order: ctx.facts, url: `${orderUrl(ctx.facts.orderNumber)}#messages`, toStore: false, preview: text } });
+    }
+  });
 }
