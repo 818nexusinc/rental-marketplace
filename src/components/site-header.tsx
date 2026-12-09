@@ -26,7 +26,10 @@ export function SiteHeader() {
   return (
     <header className="border-b border-zinc-200">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
-        <Link href="/" className="font-semibold text-zinc-900">Rental Marketplace</Link>
+        <div className="flex items-center gap-6">
+          <Link href="/" className="font-semibold text-zinc-900">Rental Marketplace</Link>
+          <Link href="/browse" className="text-sm text-zinc-700 hover:text-zinc-900">Browse</Link>
+        </div>
         <Suspense fallback={<div className="h-8" />}>
           <AuthLinks />
         </Suspense>

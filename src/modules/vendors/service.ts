@@ -9,6 +9,9 @@ export interface MyOrganization {
   kind: string;
   status: string;
   payouts_enabled: boolean;
+  payout_status: string;
+  payout_details_due: boolean;
+  stripe_account_sandbox: boolean;
   role: string;
 }
 
@@ -17,7 +20,7 @@ export async function listMyOrganizations(userId: string): Promise<MyOrganizatio
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("organization_members")
-    .select("role, organizations(id, display_name, handle, kind, status, payouts_enabled)")
+    .select("role, organizations(id, display_name, handle, kind, status, payouts_enabled, payout_status, payout_details_due, stripe_account_sandbox)")
     .eq("profile_id", userId);
   if (error) throw new Error(`could not load organizations: ${error.message}`);
   return (data ?? []).flatMap((row) => {
@@ -68,4 +71,24 @@ export async function getShareStats(organizationId: string): Promise<ShareStatRo
     byChannel.set(r.channel, cur);
   }
   return [...byChannel.values()].sort((a, b) => b.visits - a.visits);
+}
+
+/**
+ * The store a /sell page works on: the one named by ?store=, else the user's first.
+ * Returns null when the user has no store yet (send them to onboarding).
+ */
+export async function getActiveStore(userId: string, storeId?: string | null): Promise<{ store: MyOrganization; stores: MyOrganization[] } | null> {
+  const stores = await listMyOrganizations(userId);
+  if (stores.length === 0) return null;
+  return { store: stores.find((o) => o.id === storeId) ?? stores[0], stores };
+}
+
+/** Only the owner links the store's bank account and Stripe payout details. */
+export function canManagePayouts(role: string): boolean {
+  return role === "owner";
+}
+
+/** Roles that may create and edit listings (matches save_listing in the database). */
+export function canManageListings(role: string): boolean {
+  return role === "owner" || role === "manager";
 }

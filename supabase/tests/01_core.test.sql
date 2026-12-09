@@ -106,7 +106,7 @@ do $$ begin
 end $$;
 
 -- 8. RLS: another user cannot read the vendor's orders or insurance documents
-grant usage on schema public, app, auth to authenticated;
+grant usage on schema public, auth to authenticated;
 grant select on all tables in schema public to authenticated;
 grant execute on all functions in schema app to authenticated;
 set role authenticated;

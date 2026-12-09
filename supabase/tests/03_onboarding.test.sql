@@ -15,7 +15,7 @@ do $$ begin
   assert exists (select 1 from public.trust_badges where profile_id = '00000000-0000-0000-0000-0000000000d1' and kind = 'email'), 'email badge after confirmation';
 end $$;
 
-grant usage on schema public, app, auth to authenticated;
+grant usage on schema public, auth to authenticated;
 grant select, update on public.organizations to authenticated;
 grant select on public.fulfilment_locations, public.addresses, public.organization_members to authenticated;
 set role authenticated;

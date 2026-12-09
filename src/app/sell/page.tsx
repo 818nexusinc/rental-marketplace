@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { myConversations } from "@/modules/messages/messages";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { requireUser } from "@/lib/auth";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { getShareStats, listMyOrganizations } from "@/modules/vendors/service";
+import { locateStore } from "@/modules/geo/stores";
 
 export const metadata = { title: "Your store" };
 
@@ -21,15 +23,23 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
   if (orgs.length === 0) redirect("/sell/onboarding");
   const { store: storeId, welcome } = await searchParams;
   const org = orgs.find((o) => o.id === storeId) ?? orgs[0];
-  const stats = await getShareStats(org.id);
-  const siteUrl = serverEnv().NEXT_PUBLIC_SITE_URL;
-  const storeUrl = org.handle ? `${siteUrl.replace(/\/$/, "")}/v/${org.handle}` : null;
+  const [stats, located, conversations] = await Promise.all([getShareStats(org.id), locateStore(org.id), myConversations(org.id)]);
+  const unreadMessages = conversations.reduce((n, c) => n + c.unread, 0);
+  const baseUrl = siteUrl();
+  const storeUrl = org.handle ? `${baseUrl.replace(/\/$/, "")}/v/${org.handle}` : null;
 
   return (
     <div className="flex flex-col gap-8">
       {welcome ? (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">
           Your store is live. Share your link below so your followers can find you.
+        </p>
+      ) : null}
+
+      {located === "check_address" || located === "not_found" ? (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          We couldn&apos;t match your pick-up address exactly on the map, so “near me” searches may place your store roughly.
+          Check the street and postal code; contact us if they&apos;re right.
         </p>
       ) : null}
 
@@ -45,7 +55,7 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
 
       {org.handle ? (
         <div className="rounded-xl border border-zinc-200 p-5">
-          <SharePanel baseUrl={siteUrl} target={{ kind: "storefront", handle: org.handle }} text={`Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={user.locale} />
+          <SharePanel baseUrl={baseUrl} target={{ kind: "storefront", handle: org.handle }} text={`Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={user.locale} />
         </div>
       ) : null}
 
@@ -73,8 +83,13 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
       <section aria-labelledby="next" className="rounded-xl border border-zinc-200 p-5">
         <h2 id="next" className="font-semibold text-zinc-900">Next steps</h2>
         <ul className="mt-2 list-disc pl-5 text-sm text-zinc-700">
-          <li>Add your first item: listing creation is coming next.</li>
-          <li>{org.payouts_enabled ? "Payouts are set up." : "Payouts: set up before your first paid order (coming with checkout)."}</li>
+          <li><Link href={`/sell/orders?store=${org.id}`} className="text-emerald-800 underline">Orders</Link>: hand over rentals and sales, record returns.</li>
+          <li><Link href={`/sell/messages?store=${org.id}`} className="text-emerald-800 underline">Messages</Link>{unreadMessages ? ` (${unreadMessages} new)` : ""}: talk to customers about pick-up and delivery.</li>
+          <li><Link href={`/sell/listings?store=${org.id}`} className="text-emerald-800 underline">Add and manage your items</Link>. Each one gets its own link to share.</li>
+          <li><Link href={`/sell/reviews?store=${org.id}`} className="text-emerald-800 underline">Reviews</Link>: read and reply to what customers say.</li>
+          <li><Link href={`/sell/delivery?store=${org.id}`} className="text-emerald-800 underline">Delivery</Link>: deliver orders yourself for a fee you set.</li>
+          <li><Link href={`/sell/insurance?store=${org.id}`} className="text-emerald-800 underline">Insurance certificate</Link>: upload it to show a verified insurance badge.</li>
+          <li><Link href={`/sell/payouts?store=${org.id}`} className="text-emerald-800 underline">{org.payouts_enabled ? "Payouts are set up" : "Set up payouts"}</Link>{org.payouts_enabled ? "." : " before your first paid order."}</li>
         </ul>
       </section>
     </div>

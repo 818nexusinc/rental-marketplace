@@ -3,10 +3,11 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
+import { TrackRecord, RatingBadge, StoreReviews } from "@/components/store-reviews";
 import { VisitTracker } from "@/components/visit-tracker";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, formatCad, pickLocale } from "@/modules/sharing/format";
+import { badgeLabels, offerLabels, pickLocale } from "@/modules/sharing/format";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
 type Props = {
@@ -38,7 +39,6 @@ async function StorefrontView({ params, searchParams }: Props) {
   const sp = await searchParams;
   const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
   const fr = locale === "fr-CA";
-  const env = serverEnv();
   const badges = badgeLabels(store.badges, locale);
 
   return (
@@ -50,6 +50,8 @@ async function StorefrontView({ params, searchParams }: Props) {
         ) : null}
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{store.display_name}</h1>
+          <RatingBadge handle={store.handle} fr={fr} />
+          <TrackRecord handle={store.handle} fr={fr} />
           {store.service_area_text ? <p className="text-zinc-600">{store.service_area_text}</p> : null}
           {badges.length ? (
             <ul className="flex flex-wrap gap-2">
@@ -62,7 +64,7 @@ async function StorefrontView({ params, searchParams }: Props) {
       {store.bio ? <p className="max-w-3xl whitespace-pre-line text-zinc-700">{store.bio}</p> : null}
 
       <SharePanel
-        baseUrl={env.NEXT_PUBLIC_SITE_URL}
+        baseUrl={siteUrl()}
         target={{ kind: "storefront", handle: store.handle }}
         text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
         imagePath={`/v/${store.handle}/opengraph-image`}
@@ -82,10 +84,7 @@ async function StorefrontView({ params, searchParams }: Props) {
                 <a href={`/l/${l.share_code}`} className="flex flex-col gap-1">
                   <span className="font-medium text-zinc-900">{l.title}</span>
                   <span className="text-sm text-zinc-600">
-                    {[
-                      l.daily_rate_cents != null ? (fr ? `Location ${formatCad(l.daily_rate_cents, locale)}/jour` : `Rent ${formatCad(l.daily_rate_cents, locale)}/day`) : null,
-                      l.sale_price_cents != null ? (fr ? `Achat ${formatCad(l.sale_price_cents, locale)}` : `Buy ${formatCad(l.sale_price_cents, locale)}`) : null,
-                    ].filter(Boolean).join(" · ")}
+                    {offerLabels(l, locale)}
                   </span>
                 </a>
               </li>
@@ -93,6 +92,8 @@ async function StorefrontView({ params, searchParams }: Props) {
           </ul>
         )}
       </section>
+
+      <StoreReviews handle={store.handle} fr={fr} />
 
       <Suspense fallback={null}>
         <VisitTracker target={{ kind: "storefront", handle: store.handle }} searchParams={searchParams} locale={locale} />

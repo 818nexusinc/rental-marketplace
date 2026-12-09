@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNext, TERMS_VERSION } from "@/lib/auth";
-import { serverEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthFormState = { error?: string; message?: string; fieldErrors?: Record<string, string[] | undefined> };
@@ -26,7 +26,7 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
     password: parsed.data.password,
     options: {
       data: { display_name: parsed.data.displayName, terms_version: TERMS_VERSION, locale: parsed.data.locale },
-      emailRedirectTo: `${serverEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) return { error: error.message };

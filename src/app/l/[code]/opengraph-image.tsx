@@ -13,7 +13,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
   const l = await getPublicListing(code);
   const title = l?.title ?? "Listing not available";
   const prices = l
-    ? [l.daily_rate_cents != null ? `Rent ${formatCad(l.daily_rate_cents)}/day` : null, l.sale_price_cents != null ? `Buy ${formatCad(l.sale_price_cents)}` : null]
+    ? [l.daily_rate_cents != null ? `Rent ${formatCad(l.daily_rate_cents)}/day` : null, l.sale_price_cents === 0 ? "FREE · giveaway" : l.sale_price_cents != null ? `Buy ${formatCad(l.sale_price_cents)}` : null]
         .filter(Boolean).join("  ·  ")
     : "";
   const verified = l?.vendor_badges.some((b) => b === "identity_document" || b === "business");
