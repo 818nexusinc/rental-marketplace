@@ -6,6 +6,8 @@ import { getOrderForStaff } from "@/modules/admin/cases";
 import { CAN_CAPTURE, CAN_REFUND, hasAny, requireStaff } from "@/modules/admin/staff";
 import { formatCad } from "@/modules/sharing/format";
 import { refundAction, resolveDisputeAction } from "../../actions";
+import { InspectionGallery } from "@/components/inspection-gallery";
+import { listInspectionPhotos } from "@/modules/booking/inspections";
 import { STAFF_NOTICES } from "../../notices";
 import { serviceKeyProblem } from "@/lib/supabase/admin";
 import { SetupProblem } from "../../setup-problem";
@@ -26,6 +28,7 @@ async function StaffOrder({ params, searchParams }: Props) {
   if (!order) notFound();
   const n = notice ? STAFF_NOTICES[notice] : undefined;
   const refundable = order.total_charged_cents - order.refunded_cents;
+  const photos = await listInspectionPhotos(order.bookings.map((b) => b.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,6 +43,7 @@ async function StaffOrder({ params, searchParams }: Props) {
         <section key={b.id} className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
           <h2 className="font-semibold text-zinc-900">{b.title}</h2>
           <p className="text-sm text-zinc-700">{when(b.starts_at)} to {when(b.ends_at)} · booking {b.status}</p>
+          <InspectionGallery set={photos.get(b.id)} />
           {b.deposit ? <p className="text-sm text-zinc-700">Deposit {money(b.deposit.amount_cents)}: {b.deposit.status}{b.deposit.captured_cents ? `, captured ${money(b.deposit.captured_cents)}` : ""}</p> : null}
           {(b.status === "disputed" || b.status === "returned") && !order.vendor_paid ? (
             <form action={resolveDisputeAction} className="flex flex-col gap-2 rounded-lg bg-zinc-50 p-3">

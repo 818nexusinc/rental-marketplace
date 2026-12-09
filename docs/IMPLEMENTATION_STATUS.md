@@ -164,3 +164,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0021`: `cancellation_quote` (the policy, computed in the database) and `cancel_paid_order` (records the Stripe refund with the same ledger split as staff refunds, cancels the order, frees dates or units, releases pending deposits; refuses a refund below the policy)
 - [x] Renter/buyer order page: "Cancel booking" shows the refund before confirming; vendor `/sell/orders`: "Cancel booking and refund" with a reason
 - [x] Late cancellations pay the vendor their share of the kept half right away; Stripe Tax reversed for the refund
+
+## Phase 1 slice: condition photos (in review)
+
+- [x] `0022`: private `inspection-photos` bucket (server-only access), one inspection per booking and stage (pick-up, return), `add_inspection_photo` (right stage only, path tied to the booking, SHA-256 required, up to 12 per stage), inspection photos append-only
+- [x] `/sell/orders`: take or upload photos before hand-over and when the item comes back (resized in the browser, camera on phones)
+- [x] Renter's order page and the staff order page show the photos with time and hash, for deposit decisions
+- [ ] Renter's own photos at pick-up (needs a renter-side upload flow)

@@ -5,6 +5,8 @@ import { buttonClass, inputClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { canHandleBookings, listBookingRequests, listVendorBookings, type BookingRequest, type VendorBooking } from "@/modules/booking/handover";
 import { expireStaleRequests } from "@/modules/booking/orders";
+import { listInspectionPhotos, type InspectionSet } from "@/modules/booking/inspections";
+import { InspectionUploader } from "./inspection-uploader";
 import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
@@ -30,7 +32,9 @@ function DepositLine({ b }: { b: VendorBooking }) {
   return <span>Deposit {formatCad(b.deposit.amount_cents, "en-CA")} {label[b.deposit.status] ?? b.deposit.status}</span>;
 }
 
-function BookingCard({ b, store, canAct }: { b: VendorBooking; store: string; canAct: boolean }) {
+function BookingCard({ b, store, canAct, photos }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet }) {
+  const pickupUrls = (photos?.customer_receipt ?? []).map((p) => p.url);
+  const returnUrls = (photos?.return ?? []).map((p) => p.url);
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -42,6 +46,14 @@ function BookingCard({ b, store, canAct }: { b: VendorBooking; store: string; ca
         <span>You receive {formatCad(b.subtotal_cents - b.commission_cents, "en-CA")} after return</span>
         <DepositLine b={b} />
       </p>
+      {canAct && (b.booking_status === "confirmed" || b.booking_status === "active") ? (
+        <InspectionUploader bookingId={b.booking_id} stage="customer_receipt" initial={pickupUrls}
+          label={b.booking_status === "confirmed" ? "Condition at pick-up: take photos before handing it over" : "Condition at pick-up"} />
+      ) : null}
+      {canAct && (b.booking_status === "active" || b.booking_status === "returned" || b.booking_status === "disputed") ? (
+        <InspectionUploader bookingId={b.booking_id} stage="return" initial={returnUrls}
+          label={b.booking_status === "active" ? "Condition at return: take photos when it comes back" : "Condition at return"} />
+      ) : null}
       {canAct && b.booking_status === "confirmed" ? (
         <form action={handOverAction}>
           <input type="hidden" name="store" value={store} />
@@ -153,6 +165,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   const { store } = active;
   await expireStaleRequests();
   const [bookings, sales, requests] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id)]);
+  const photos = await listInspectionPhotos(bookings.filter((b) => ["confirmed", "active", "returned", "disputed"].includes(b.booking_status)).map((b) => b.booking_id));
   const openSales = sales.filter((x) => x.sale_status === "confirmed");
   const pastSales = sales.filter((x) => x.sale_status !== "confirmed");
   const canAct = canHandleBookings(store.role);
@@ -191,7 +204,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
         At pick-up, we place the refundable deposit on the customer&apos;s card before you hand the item over. When it comes back in good condition, the deposit is released and your share (after the 10% commission) is sent to your payout account.
       </p>
       {upcoming.length === 0 ? <p className="text-zinc-600">No current bookings.</p> : (
-        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} />)}</ul>
+        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} />)}</ul>
       )}
       {past.length || pastSales.length ? (
         <section className="flex flex-col gap-3">

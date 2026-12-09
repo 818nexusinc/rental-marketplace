@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
+import { InspectionGallery } from "@/components/inspection-gallery";
 import { getCancellationQuote } from "@/modules/booking/cancellations";
+import { listInspectionPhotos } from "@/modules/booking/inspections";
 import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
 import { formatCad } from "@/modules/sharing/format";
 import { ORDER_STATUS } from "../status";
@@ -33,6 +35,7 @@ async function OrderView({ params, searchParams }: Props) {
   const request = order.status === "pending_payment" ? order.items.find((it) => it.request) : undefined;
   const sp = await searchParams;
   const payError = typeof sp.pay_error === "string" ? sp.pay_error : null;
+  const photos = await listInspectionPhotos(order.items.flatMap((it) => (it.booking_id ? [it.booking_id] : [])));
   const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
   const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
 
@@ -124,6 +127,7 @@ async function OrderView({ params, searchParams }: Props) {
                 ? (fr ? "Récupéré." : "Picked up.")
                 : (fr ? "À récupérer chez le vendeur." : "Pick up from the vendor.")}</p>
             ) : null}
+            {it.booking_id ? <InspectionGallery set={photos.get(it.booking_id)} fr={fr} /> : null}
           </li>
         ))}
       </ul>
