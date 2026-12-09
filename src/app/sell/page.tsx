@@ -348,8 +348,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
           </Panel>
 
           {org.handle ? (
-            <section id="share" aria-labelledby="share-title" className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-              <h2 id="share-title" className="mb-3 text-base font-semibold text-ink">{t("Share your store", "Partagez votre boutique")}</h2>
+            <section id="share" aria-label={t("Share your store", "Partagez votre boutique")} className="rounded-2xl border border-line bg-white p-5 sm:p-6">
               <SharePanel baseUrl={baseUrl} target={{ kind: "storefront", handle: org.handle }} text={fr ? `Découvrez ${org.display_name}` : `Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={locale} />
             </section>
           ) : null}

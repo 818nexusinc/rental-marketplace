@@ -29,8 +29,8 @@ export async function GiveawayBox({ listing, locale, lang, claimError }: {
   const stock = await getSaleStock(listing.share_code);
 
   return (
-    <section aria-labelledby="claim" className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-give-soft p-5 shadow-ink">
-      <h2 id="claim" className="text-xl font-bold text-ink">{fr ? "Gratuit : à donner" : "Free: giveaway"}</h2>
+    <section aria-labelledby="claim" className="flex flex-col gap-3 rounded-2xl border border-line bg-give-soft p-5 shadow-card">
+      <h2 id="claim" className="text-xl font-semibold text-ink">{fr ? "Gratuit : à donner" : "Free: giveaway"}</h2>
       <p className="text-sm text-zinc-700">
         {fr
           ? "Le propriétaire fait du ménage. Réservez-le gratuitement et récupérez-le sur place : moins de déchets, plus de place."

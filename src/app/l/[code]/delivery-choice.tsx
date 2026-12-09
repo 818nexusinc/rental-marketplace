@@ -8,18 +8,18 @@ export function DeliveryChoice({ fr, feeText, areaText, pickupText }: { fr: bool
   const [method, setMethod] = useState<"pickup" | "delivery">("pickup");
   const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-sm font-bold text-ink">{label}</label>
+      <label htmlFor={name} className="text-sm font-semibold text-ink">{label}</label>
       <input id={name} name={name} className={inputClass} required={method === "delivery" && props.required !== false} {...props} />
     </div>
   );
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="sr-only">{fr ? "Prise en charge ou livraison" : "Pick-up or delivery"}</legend>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-zinc-200 p-3 text-sm text-ink transition-colors has-[:checked]:border-ink has-[:checked]:bg-rent-soft">
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3 text-sm text-ink transition-colors has-[:checked]:border-ink has-[:checked]:bg-rent-soft">
         <input type="radio" name="fulfilment" value="pickup" checked={method === "pickup"} onChange={() => setMethod("pickup")} className="mt-0.5 h-4 w-4 accent-[var(--color-rent)]" />
         <span>{pickupText}</span>
       </label>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-zinc-200 p-3 text-sm text-ink transition-colors has-[:checked]:border-ink has-[:checked]:bg-rent-soft">
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3 text-sm text-ink transition-colors has-[:checked]:border-ink has-[:checked]:bg-rent-soft">
         <input type="radio" name="fulfilment" value="delivery" checked={method === "delivery"} onChange={() => setMethod("delivery")} className="mt-0.5 h-4 w-4 accent-[var(--color-rent)]" />
         <span>{feeText}<span className="block text-sm text-zinc-600">{areaText}</span></span>
       </label>

@@ -51,69 +51,58 @@ const T = {
 } as const;
 
 const MODE_TABS = [
-  { key: "all", mode: null, on: "bg-ink text-white", dot: "bg-white" },
-  { key: "rent", mode: "rent", on: "bg-rent text-white", dot: "bg-rent" },
-  { key: "buy", mode: "buy", on: "bg-buy text-ink", dot: "bg-buy" },
-  { key: "free", mode: "free", on: "bg-give text-ink", dot: "bg-give" },
+  { key: "all", mode: null, mark: null, line: "after:bg-ink" },
+  { key: "rent", mode: "rent", mark: "mark-rent", line: "after:bg-rent" },
+  { key: "buy", mode: "buy", mark: "mark-buy", line: "after:bg-buy" },
+  { key: "free", mode: "free", mark: "mark-give", line: "after:bg-give" },
 ] as const;
 
-const pageBtn = "press inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-white px-5 font-bold text-ink hover:bg-give";
-
-/** An empty washing line with three pegs: nothing hanging yet. */
-function EmptyLine() {
-  return (
-    <svg viewBox="0 0 320 70" className="h-14 w-64" aria-hidden="true">
-      <path d="M4 10 Q160 60 316 10" stroke="var(--color-ink)" strokeWidth="3" fill="none" />
-      {[70, 160, 250].map((x, i) => (
-        <rect key={x} x={x - 4} y={[24, 33, 24][i]} width="8" height="16" rx="2" fill={["var(--color-rent)", "var(--color-buy)", "var(--color-give)"][i]} stroke="var(--color-ink)" strokeWidth="2" />
-      ))}
-    </svg>
-  );
-}
+const pageBtn = "press inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-white px-5 font-semibold text-ink hover:border-ink";
+const label = "text-sm font-semibold text-ink";
 
 const tr = (key: Exclude<keyof typeof T, "results">, locale: Locale) => (locale === "fr-CA" ? T[key].fr : T[key].en);
 
-function Filters({ f, categories, cities, locale }: { f: BrowseFilters; categories: CategoryOption[]; cities: string[]; locale: Locale }) {
+function Filters({ f, categories, cities, locale, id }: { f: BrowseFilters; categories: CategoryOption[]; cities: string[]; locale: Locale; id: string }) {
   const fr = locale === "fr-CA";
   return (
-    <form action="/browse" method="get" role="search"
-      className="grid gap-3 rounded-[28px] border-2 border-ink bg-white p-4 shadow-ink sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end sm:p-5">
+    <form action="/browse" method="get" role="search" className="flex flex-col gap-5">
       {fr ? <input type="hidden" name="lang" value="fr" /> : null}
       {f.mode ? <input type="hidden" name="mode" value={f.mode} /> : null}
-      <div className="flex flex-col gap-1">
-        <label htmlFor="q" className="text-sm font-bold text-ink">{tr("search", locale)}</label>
-        <input id="q" name="q" type="search" defaultValue={f.q} placeholder={tr("placeholder", locale)} className={inputClass} />
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-q`} className={label}>{tr("search", locale)}</label>
+        <input id={`${id}-q`} name="q" type="search" defaultValue={f.q} placeholder={tr("placeholder", locale)} className={inputClass} />
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="category" className="text-sm font-bold text-ink">{tr("category", locale)}</label>
-        <select id="category" name="category" defaultValue={f.category ?? ""} className={inputClass}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-category`} className={label}>{tr("category", locale)}</label>
+        <select id={`${id}-category`} name="category" defaultValue={f.category ?? ""} className={inputClass}>
           <option value="">{tr("allCategories", locale)}</option>
           {categories.map((c) => <option key={c.slug} value={c.slug}>{fr ? c.name_fr : c.name_en}</option>)}
         </select>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="city" className="text-sm font-bold text-ink">{tr("city", locale)}</label>
-        <select id="city" name="city" defaultValue={f.city ?? ""} className={inputClass}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-city`} className={label}>{tr("city", locale)}</label>
+        <select id={`${id}-city`} name="city" defaultValue={f.city ?? ""} className={inputClass}>
           <option value="">{tr("allCities", locale)}</option>
           {cities.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
-      <button type="submit" className={`${buttonClass} min-h-11`}>{tr("search", locale)}</button>
-      <div className="flex flex-wrap items-end gap-3 border-t-2 border-dashed border-zinc-200 pt-3 sm:col-span-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="near" className="text-sm font-bold text-ink">{tr("near", locale)}</label>
-          <input id="near" name="near" defaultValue={f.near ?? ""} placeholder={tr("nearPlaceholder", locale)} className={`${inputClass} w-56`} />
+      <fieldset className="flex flex-col gap-3 border-t border-line pt-5">
+        <legend className="sr-only">{tr("near", locale)}</legend>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-near`} className={label}>{tr("near", locale)}</label>
+          <input id={`${id}-near`} name="near" defaultValue={f.near ?? ""} placeholder={tr("nearPlaceholder", locale)} className={inputClass} />
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="radius" className="text-sm font-bold text-ink">{tr("within", locale)}</label>
-          <select id="radius" name="radius" defaultValue={String(f.radius)} className={inputClass}>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-radius`} className={label}>{tr("within", locale)}</label>
+          <select id={`${id}-radius`} name="radius" defaultValue={String(f.radius)} className={inputClass}>
             {RADII_KM.map((r) => <option key={r} value={r}>{r} km</option>)}
           </select>
         </div>
         <input type="hidden" name="lat" defaultValue={f.lat ?? ""} />
         <input type="hidden" name="lng" defaultValue={f.lng ?? ""} />
         <UseMyLocation label={tr("myLocation", locale)} busyLabel={tr("locating", locale)} deniedLabel={tr("denied", locale)} />
-      </div>
+      </fieldset>
+      <button type="submit" className={`${buttonClass} min-h-11 w-full justify-center`}>{tr("search", locale)}</button>
     </form>
   );
 }
@@ -131,73 +120,84 @@ async function Results({ searchParams }: { searchParams: SP }) {
   const lang = fr ? "fr" : null;
 
   return (
-    <div lang={fr ? "fr-CA" : "en-CA"} className="flex flex-col gap-8">
-      <header className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-extrabold text-ink sm:text-5xl">{tr("heading", locale)}</h1>
-          <p className="text-lg text-zinc-700">{tr("sub", locale)}</p>
-        </div>
-        <nav aria-label={tr("all", locale)} className="flex flex-wrap gap-2">
-          {MODE_TABS.map((m) => {
-            const on = f.mode === m.mode;
-            return (
-              <Link key={m.key} href={browseHref({ ...f, mode: m.mode, page: 1, lang })} aria-current={on ? "page" : undefined}
-                className={`press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-bold ${on ? `${m.on} shadow-ink-sm` : "bg-white text-ink hover:bg-fog"}`}>
-                <span aria-hidden="true" className={`h-3 w-3 rounded-full border-2 border-ink ${m.dot}`} />
-                {tr(m.key, locale)}
-              </Link>
-            );
-          })}
-        </nav>
+    <div lang={fr ? "fr-CA" : "en-CA"} className="flex flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{tr("heading", locale)}</h1>
+        <p className="text-zinc-600">{tr("sub", locale)}</p>
       </header>
 
-      <Filters f={f} categories={categories} cities={cities} locale={locale} />
+      <nav aria-label={tr("all", locale)} className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
+        {MODE_TABS.map((m) => {
+          const on = f.mode === m.mode;
+          return (
+            <Link key={m.key} href={browseHref({ ...f, mode: m.mode, page: 1, lang })} aria-current={on ? "page" : undefined}
+              className={`relative inline-flex min-h-12 shrink-0 items-center gap-2 font-semibold after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full ${on ? `text-ink ${m.line}` : "text-zinc-500 after:bg-transparent hover:text-ink"}`}>
+              {m.mark ? <span aria-hidden="true" className={`mark ${m.mark}`} /> : null}
+              {tr(m.key, locale)}
+            </Link>
+          );
+        })}
+      </nav>
 
-      {nearProblem ? <p role="status" className="rounded-2xl border-2 border-amber-700 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{nearProblem}</p> : null}
-      {origin && items.length > 0 ? <p className="text-sm text-zinc-500">{tr("nearYou", locale)}</p> : null}
-
-      <nav aria-label={tr("category", locale)} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+      <nav aria-label={tr("category", locale)} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {categories.map((c) => (
           <Link key={c.slug} href={browseHref({ ...f, category: f.category === c.slug ? null : c.slug, page: 1, lang })}
             aria-current={f.category === c.slug ? "true" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-sm font-bold transition-colors ${f.category === c.slug ? "border-ink bg-ink text-white" : "border-zinc-300 bg-white text-ink hover:border-ink hover:bg-give"}`}>
+            className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${f.category === c.slug ? "border-ink bg-ink text-white" : "border-line bg-white text-zinc-700 hover:border-line-strong hover:text-ink"}`}>
             {fr ? c.name_fr : c.name_en}
           </Link>
         ))}
       </nav>
 
-      {items.length === 0 ? (
-        <div className="relative flex flex-col items-start gap-4 overflow-hidden rounded-[28px] border-2 border-dashed border-ink bg-white p-8 sm:p-10">
-          <EmptyLine />
-          <p className="max-w-lg text-lg font-semibold text-ink">{filtered ? tr("none", locale) : tr("empty", locale)}</p>
-          {!filtered ? <Link href="/sell/onboarding" className={buttonClass}>{tr("sell", locale)}</Link> : null}
-        </div>
-      ) : (
-        <>
-          <p className="font-bold text-zinc-700" aria-live="polite">{(fr ? T.results.fr : T.results.en)(total)}</p>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-            {items.map((l, i) => (
-              <li key={l.share_code} className="enter" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
-                <ListingCard listing={l} locale={locale} />
-              </li>
-            ))}
-          </ul>
-          {pages > 1 ? (
-            <nav aria-label="Pages" className="flex items-center justify-between gap-4">
-              {f.page > 1 ? <Link href={browseHref({ ...f, page: f.page - 1, lang })} className={pageBtn}>{tr("prev", locale)}</Link> : <span />}
-              <span className="font-display font-bold text-ink">{f.page} / {pages}</span>
-              {f.page < pages ? <Link href={browseHref({ ...f, page: f.page + 1, lang })} className={pageBtn}>{tr("next", locale)}</Link> : <span />}
-            </nav>
-          ) : null}
-        </>
-      )}
+      <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside>
+          <details className="group rounded-xl border border-line bg-white lg:hidden">
+            <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 font-semibold text-ink">
+              {fr ? "Filtres" : "Filters"}
+              <span aria-hidden="true" className="text-zinc-500 transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="border-t border-line p-4"><Filters id="m" f={f} categories={categories} cities={cities} locale={locale} /></div>
+          </details>
+          <div className="hidden lg:sticky lg:top-6 lg:block"><Filters id="d" f={f} categories={categories} cities={cities} locale={locale} /></div>
+        </aside>
+
+        <section aria-label={fr ? "Résultats" : "Results"} className="flex min-w-0 flex-col gap-5">
+          {nearProblem ? <p role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-ink">{nearProblem}</p> : null}
+          {items.length === 0 ? (
+            <div className="flex flex-col items-start gap-4 rounded-2xl border border-dashed border-line-strong bg-white p-8 sm:p-10">
+              <p className="max-w-lg text-lg font-medium text-ink">{filtered ? tr("none", locale) : tr("empty", locale)}</p>
+              {filtered ? <Link href={browseHref({ lang })} className="font-semibold text-rent hover:underline">{fr ? "Effacer les filtres" : "Clear filters"}</Link>
+                : <Link href="/sell/onboarding" className={buttonClass}>{tr("sell", locale)}</Link>}
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-zinc-600" aria-live="polite">
+                <strong className="font-semibold text-ink">{(fr ? T.results.fr : T.results.en)(total)}</strong>
+                {origin ? ` · ${tr("nearYou", locale)}` : ""}
+              </p>
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5">
+                {items.map((l) => (
+                  <li key={l.share_code}><ListingCard listing={l} locale={locale} /></li>
+                ))}
+              </ul>
+              {pages > 1 ? (
+                <nav aria-label="Pages" className="flex items-center justify-between gap-4 pt-2">
+                  {f.page > 1 ? <Link href={browseHref({ ...f, page: f.page - 1, lang })} className={pageBtn}>{tr("prev", locale)}</Link> : <span />}
+                  <span className="text-sm text-zinc-600 tabular-nums">{f.page} / {pages}</span>
+                  {f.page < pages ? <Link href={browseHref({ ...f, page: f.page + 1, lang })} className={pageBtn}>{tr("next", locale)}</Link> : <span />}
+                </nav>
+              ) : null}
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
 
 export default function BrowsePage(props: { searchParams: SP }) {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
       <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
         <Results searchParams={props.searchParams} />
       </Suspense>

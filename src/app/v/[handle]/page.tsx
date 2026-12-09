@@ -44,20 +44,20 @@ async function StorefrontView({ params, searchParams }: Props) {
 
   return (
     <main className="flex w-full flex-col">
-      <header className="border-b-2 border-ink bg-white">
+      <header className="border-b border-line bg-white">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:px-6 sm:py-10">
           <div className="relative shrink-0">
             {store.logo_path ? (
               // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
-              <img src={publicStorageUrl(store.logo_path, "vendor-logos")} alt="" className="h-28 w-28 rounded-[28px] border-2 border-ink object-cover shadow-ink" />
+              <img src={publicStorageUrl(store.logo_path, "vendor-logos")} alt="" className="h-28 w-28 rounded-2xl border border-line object-cover shadow-card" />
             ) : (
-              <span aria-hidden="true" className="flex h-28 w-28 items-center justify-center rounded-[28px] bg-ink text-5xl font-bold text-white">
+              <span aria-hidden="true" className="flex h-28 w-28 items-center justify-center rounded-2xl bg-ink text-5xl font-semibold text-white">
                 {store.display_name.charAt(0).toUpperCase()}
               </span>
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-3xl font-extrabold leading-tight text-ink sm:text-5xl">{store.display_name}</h1>
+            <h1 className="text-3xl font-semibold leading-tight text-ink sm:text-5xl">{store.display_name}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <RatingBadge handle={store.handle} fr={fr} />
               {store.service_area_text ? (
@@ -71,7 +71,7 @@ async function StorefrontView({ params, searchParams }: Props) {
             {badges.length ? (
               <ul className="flex flex-wrap gap-2">
                 {badges.map((b) => (
-                  <li key={b} className="inline-flex items-center gap-1 rounded-full bg-kelp-soft px-2.5 py-0.5 text-sm font-bold text-kelp">
+                  <li key={b} className="inline-flex items-center gap-1 rounded-full bg-kelp-soft px-2.5 py-0.5 text-sm font-semibold text-kelp">
                     <svg viewBox="0 0 14 14" className="h-3 w-3" aria-hidden="true"><path d="M2 7.5l3 3 7-7" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>
                     {b}
                   </li>
@@ -85,22 +85,24 @@ async function StorefrontView({ params, searchParams }: Props) {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-10 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
           {store.bio ? <p className="whitespace-pre-line text-lg leading-relaxed text-zinc-700">{store.bio}</p> : <span />}
-          <SharePanel
-            baseUrl={siteUrl()}
-            target={{ kind: "storefront", handle: store.handle }}
-            text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
-            imagePath={`/v/${store.handle}/opengraph-image`}
-            locale={locale}
-          />
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <SharePanel
+              baseUrl={siteUrl()}
+              target={{ kind: "storefront", handle: store.handle }}
+              text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
+              imagePath={`/v/${store.handle}/opengraph-image`}
+              locale={locale}
+            />
+          </div>
         </div>
 
         <section aria-labelledby="items" className="flex flex-col gap-5">
-          <h2 id="items" className="flex items-center gap-3 text-2xl font-bold text-ink sm:text-3xl">
+          <h2 id="items" className="flex items-center gap-3 text-2xl font-semibold text-ink sm:text-3xl">
             {fr ? "Articles" : "Items"}
-            <span className="rounded-full border-2 border-ink bg-give px-3 py-0.5 font-sans text-base font-bold">{listings.length}</span>
+            <span className="rounded-full bg-fog px-3 py-0.5 font-sans text-base font-semibold">{listings.length}</span>
           </h2>
           {listings.length === 0 ? (
-            <p className="rounded-3xl border-2 border-dashed border-ink bg-white p-8 text-lg text-zinc-700">{fr ? "Aucun article publié pour le moment." : "No items published yet."}</p>
+            <p className="rounded-2xl border border-dashed border-line-strong bg-white p-8 text-lg text-zinc-700">{fr ? "Aucun article publié pour le moment." : "No items published yet."}</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {listings.map((l, i) => (
@@ -124,7 +126,7 @@ async function StorefrontView({ params, searchParams }: Props) {
 
 export default function StorefrontPage(props: Props) {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-6 py-10"><div className="h-40 animate-pulse rounded-3xl bg-fog" /></div>}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-6 py-10"><div className="h-40 animate-pulse rounded-2xl bg-fog" /></div>}>
       <StorefrontView {...props} />
     </Suspense>
   );
