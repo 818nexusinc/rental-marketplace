@@ -44,3 +44,7 @@ create table if not exists storage.objects (
 alter table storage.objects enable row level security;
 -- As on Supabase, API roles can use extension functions.
 grant usage on schema extensions to anon, authenticated, service_role;
+-- As on Supabase, the service role can use every table in public (it also bypasses RLS).
+grant usage on schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;

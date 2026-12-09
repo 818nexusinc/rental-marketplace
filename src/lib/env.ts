@@ -15,11 +15,29 @@ const schema = z.object({
   SHARE_VISITOR_SALT: z.string().min(16).optional(),
   STRIPE_CONNECT_MODE: mode,
   STRIPE_IDENTITY_MODE: mode,
+  /** GST/HST via Stripe Tax on every order (founder decision 2026-12-09). */
+  STRIPE_TAX_MODE: mode,
   STRIPE_SECRET_KEY: z.string().optional(),
+  /** Restricted key that may read date of birth from Stripe Identity checks (18+ rule). */
+  STRIPE_IDENTITY_RESULTS_KEY: z.string().optional(),
+  /** Signing secret of the Stripe event destination for connected-account events. */
+  STRIPE_ACCOUNTS_WEBHOOK_SECRET: z.string().optional(),
+  /** Signing secret of the Stripe event destination for the platform's own payment events. */
+  STRIPE_PAYMENTS_WEBHOOK_SECRET: z.string().optional(),
   GOOGLE_MAPS_MODE: mode,
   GOOGLE_MAPS_SERVER_KEY: z.string().optional(),
+  /** AI listing assistant (Claude). Off unless a mode is set and the key is present. */
   ANTHROPIC_MODE: mode,
+  ANTHROPIC_API_KEY: z.string().optional(),
+  /** Transactional email via Resend. sandbox = only EMAIL_TEST_RECIPIENTS get mail; production needs founder approval. */
   RESEND_MODE: mode,
+  RESEND_API_KEY: z.string().optional(),
+  /** Sender, e.g. "Rental Marketplace <hello@yourdomain.ca>". Default onboarding@resend.dev only reaches the Resend account's own address. */
+  EMAIL_FROM: z.string().optional(),
+  /** Comma-separated addresses allowed to receive email in sandbox mode. */
+  EMAIL_TEST_RECIPIENTS: z.string().optional(),
+  /** Random string (24+ chars). Vercel sends it to the scheduled jobs in vercel.json; without it they don't run. */
+  CRON_SECRET: z.string().optional(),
   /** Phone codes are sent by the SMS provider configured in Supabase Auth (Twilio Verify). */
   PHONE_VERIFICATION_MODE: mode,
   FREIGHTCOM_MODE: mode,

@@ -14,3 +14,11 @@
 - Photos uploaded to a listing form that is then abandoned stay in storage (harmless, not shown anywhere); a cleanup job can remove files no listing references.
 - The vendor screens (`/sell`) are English only for now; public listing and storefront pages are bilingual.
 - A listing's stock sits at the store's first pickup location; multiple locations per store come later.
+- Payout setup runs in Stripe test mode only; a store linked to a test account gets a new account when live mode is switched on.
+- Sales tax: the platform charges GST/HST on every order (founder's choice for testing). Whether the platform or each vendor must collect, small-supplier rules and the right tax code for rentals need an accountant's review before live payments.
+- The item's deposit stands in for its replacement value in the ID threshold; listings don't record a replacement value yet. Address is only verified through the ID check.
+- Stripe Identity for Canada-based businesses is in public beta; live mode needs Stripe's approval.
+- Deposit card holds expire after about 7 days; longer rentals need re-authorization (not built). Capturing a deposit for damage needs the staff console (not built); for now problems open a case in `exception_items`.
+- One item per checkout; request-to-book items can't be booked online yet.
+- Refunds after the vendor has been paid need a transfer reversal, which isn't built; staff see a message instead.
+- Staff roles are granted with SQL (`staff_roles` table); there's no screen for it yet.
