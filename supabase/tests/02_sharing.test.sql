@@ -13,10 +13,12 @@ insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c1');
 insert into public.organizations (id, kind, display_name, created_by, status, handle)
 values ('c1000000-0000-0000-0000-000000000001', 'individual', 'Moncton Party Rentals', '00000000-0000-0000-0000-0000000000c1', 'active', 'moncton-party');
 
-insert into public.products (id, organization_id, category_id, title, status)
-select 'c2000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', id, 'Folding tables', 'published'
+insert into public.products (id, organization_id, category_id, title, photo_paths)
+select 'c2000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', id, 'Folding tables',
+       '{c1000000-0000-0000-0000-000000000001/tables.webp}'
 from public.categories where slug = 'party-event';
 insert into public.product_offers (product_id, offer_type, daily_rate_cents) values ('c2000000-0000-0000-0000-000000000001', 'rent', 1200);
+update public.products set status = 'published' where id = 'c2000000-0000-0000-0000-000000000001';
 
 -- Draft listing must stay out of the public view
 insert into public.products (organization_id, category_id, title)
@@ -26,9 +28,12 @@ select 'c1000000-0000-0000-0000-000000000001', id, 'Draft tent' from public.cate
 do $$
 declare v_status text;
 begin
-  insert into public.products (id, organization_id, category_id, title, status)
-  select 'c2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', id, 'Travel crib', 'published'
+  insert into public.products (id, organization_id, category_id, title, photo_paths)
+  select 'c2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', id, 'Travel crib',
+         '{c1000000-0000-0000-0000-000000000001/crib.webp}'
   from public.categories where slug = 'baby-kids';
+  insert into public.product_offers (product_id, offer_type, daily_rate_cents) values ('c2000000-0000-0000-0000-000000000002', 'rent', 900);
+  update public.products set status = 'published' where id = 'c2000000-0000-0000-0000-000000000002';
   select status into v_status from public.products where id = 'c2000000-0000-0000-0000-000000000002';
   -- As the postgres superuser the trigger allows publishing (trusted server path).
   assert v_status = 'published', 'trusted path may publish';
@@ -71,16 +76,29 @@ end $$;
 reset role;
 
 -- A vendor (non-staff, non-superuser) publishing into a review category is held for review
-grant usage on schema public, app, auth to authenticated;
-grant select, insert, update on public.products to authenticated;
+grant usage on schema public, auth to authenticated;
+grant select, insert, update on public.products, public.product_offers to authenticated;
+grant select on public.categories, public.organizations to authenticated;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
-insert into public.products (id, organization_id, category_id, title, status)
-select 'c2000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', id, 'Stroller', 'published'
+insert into public.products (id, organization_id, category_id, title, photo_paths)
+select 'c2000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', id, 'Stroller',
+       '{c1000000-0000-0000-0000-000000000001/stroller.webp}'
 from public.categories where slug = 'baby-kids';
+insert into public.product_offers (product_id, offer_type, daily_rate_cents) values ('c2000000-0000-0000-0000-000000000003', 'rent', 800);
+update public.products set status = 'published' where id = 'c2000000-0000-0000-0000-000000000003';
 reset role;
 do $$ begin
   assert (select status from public.products where id = 'c2000000-0000-0000-0000-000000000003') = 'pending_review', 'held for review';
 end $$;
 
 \echo 'sharing invariants passed'
+
+-- Search over the public view (browse page)
+set role anon;
+do $$ begin
+  assert (select count(*) from public.public_listings where search_tsv @@ websearch_to_tsquery('simple', 'folding')) = 1, 'keyword search';
+  assert (select category_rank from public.public_listings where title = 'Folding tables') = 2, 'category rank exposed';
+end $$;
+reset role;
+\echo 'search invariants passed'

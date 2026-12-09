@@ -24,3 +24,21 @@ const BADGE_LABELS: Record<string, { en: string; fr: string }> = {
 export function badgeLabels(kinds: string[], locale: Locale): string[] {
   return kinds.filter((k) => k in BADGE_LABELS).map((k) => (locale === "fr-CA" ? BADGE_LABELS[k].fr : BADGE_LABELS[k].en));
 }
+
+/** A giveaway is a sale offer at $0: free, pick-up only. */
+export function isGiveaway(l: { sale_price_cents: number | null }): boolean {
+  return l.sale_price_cents === 0;
+}
+
+/** "Rent $10/day · Buy $40", or "Free (giveaway)", for cards and listing headers. */
+export function offerLabels(l: { daily_rate_cents: number | null; sale_price_cents: number | null }, locale: Locale, short = false): string {
+  const fr = locale === "fr-CA";
+  const parts: string[] = [];
+  if (l.daily_rate_cents != null) {
+    parts.push(short ? `${formatCad(l.daily_rate_cents, locale)}${fr ? "/jour" : "/day"}`
+      : fr ? `Location ${formatCad(l.daily_rate_cents, locale)}/jour` : `Rent ${formatCad(l.daily_rate_cents, locale)}/day`);
+  }
+  if (l.sale_price_cents === 0) parts.push(fr ? "Gratuit (à donner)" : "Free (giveaway)");
+  else if (l.sale_price_cents != null) parts.push(fr ? `Achat ${formatCad(l.sale_price_cents, locale)}` : `Buy ${formatCad(l.sale_price_cents, locale)}`);
+  return parts.join(" · ");
+}

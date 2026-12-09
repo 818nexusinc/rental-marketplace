@@ -1,0 +1,106 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { updateTag } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { publicStorageUrl } from "@/lib/supabase/public";
+import { MAX_PHOTO_BYTES, sniffPhotoType } from "@/modules/listings/photos";
+import { listingSchema } from "@/modules/listings/schema";
+import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
+import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
+import { draftListing, type DraftResult } from "@/modules/listings/assistant";
+
+async function managedStore(userId: string, organizationId: string) {
+  const stores = await listMyOrganizations(userId);
+  const store = stores.find((s) => s.id === organizationId);
+  return store && canManageListings(store.role) ? store : null;
+}
+
+/** Public pages for this listing and its store show the change straight away. */
+function refreshPublicPages(shareCode: string, handle: string | null) {
+  updateTag(`listing:${shareCode}`);
+  updateTag("listings");
+  if (handle) updateTag(`storefront:${handle}`);
+}
+
+export type PhotoUploadResult = { ok: true; path: string; url: string } | { ok: false; error: string };
+
+/** One photo per call, already resized in the browser, so each request stays small. */
+export async function uploadPhoto(form: FormData): Promise<PhotoUploadResult> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const file = form.get("photo");
+  if (!(file instanceof Blob) || file.size === 0) return { ok: false, error: "Choose a photo." };
+  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "That photo is too large. Try a smaller one." };
+  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: "Only the store's owner or a manager can add photos." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffPhotoType(bytes);
+  if (!type) return { ok: false, error: "Use a JPEG, PNG or WebP photo." };
+  const result = await uploadListingPhoto(organizationId, bytes, type);
+  if (!result.ok) return { ok: false, error: result.message };
+  return { ok: true, path: result.path, url: publicStorageUrl(result.path) };
+}
+
+export type ListingFormState = {
+  error?: string;
+  fieldErrors?: Record<string, string[] | undefined>;
+  values?: Record<string, string>;
+  photos?: string[];
+};
+
+export async function saveListingAction(_prev: ListingFormState, form: FormData): Promise<ListingFormState> {
+  const user = await requireUser("/sell/listings");
+  const photoPaths = form.getAll("photoPaths").map(String).filter(Boolean);
+  const raw = Object.fromEntries([...form].filter(([k]) => k !== "photoPaths" && !k.startsWith("$"))) as Record<string, string>;
+  const back = { values: raw, photos: photoPaths };
+
+  const parsed = listingSchema.safeParse({
+    ...raw,
+    productId: raw.productId || undefined,
+    photoPaths,
+    rents: raw.rents === "on",
+    sells: raw.sells === "on",
+    gives: raw.gives === "on",
+    minDays: raw.minDays || undefined,
+  });
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, ...back };
+
+  const store = await managedStore(user.id, parsed.data.organizationId);
+  if (!store) return { error: "Only the store's owner or a manager can edit listings.", ...back };
+
+  const before = parsed.data.productId ? await getMyListing(store.id, parsed.data.productId) : null;
+  const result = await saveListing(parsed.data);
+  if (!result.ok) {
+    return result.field ? { fieldErrors: { [result.field]: [result.message] }, ...back } : { error: result.message, ...back };
+  }
+
+  if (before) await removeListingPhotos(before.photo_paths.filter((p) => !parsed.data.photoPaths.includes(p)));
+  refreshPublicPages(result.shareCode, store.handle);
+  redirect(`/sell/listings/${result.productId}?store=${store.id}&saved=${result.status}`);
+}
+
+export async function listingStatusAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const action = String(form.get("action") ?? "") as StatusAction;
+  if (!["pause", "resume", "archive"].includes(action)) return;
+  const store = await managedStore(user.id, organizationId);
+  if (!store) return;
+  const listing = await getMyListing(store.id, productId);
+  if (!listing) return;
+  const result = await setListingStatus(productId, action);
+  const outcome = result.ok ? result.status : "error";
+  refreshPublicPages(listing.share_code, store.handle);
+  redirect(action === "archive" || !result.ok
+    ? `/sell/listings?store=${store.id}&updated=${outcome}`
+    : `/sell/listings/${productId}?store=${store.id}&saved=${outcome}`);
+}
+
+/** AI draft from the photos already uploaded and the vendor's notes. Nothing is saved. */
+export async function draftListingAction(organizationId: string, photoPaths: string[], notes: string): Promise<DraftResult> {
+  const user = await requireUser("/sell/listings");
+  if (!(await managedStore(user.id, organizationId))) return { ok: false, error: "Only the store's owner or a manager can use the assistant." };
+  return draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
+}

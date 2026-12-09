@@ -22,6 +22,10 @@ export interface PublicListing {
   sale_price_cents: number | null;
   vendor_city: string | null;
   vendor_province: string | null;
+  min_rental_days: number | null;
+  max_rental_days: number | null;
+  cleaning_fee_cents: number | null;
+  booking_mode: "instant" | "request" | null;
 }
 
 export interface PublicStorefront {

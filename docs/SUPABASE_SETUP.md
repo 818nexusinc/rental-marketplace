@@ -13,7 +13,7 @@ npx supabase db push
 ```
 
 Option B, Dashboard: open SQL Editor, paste the combined `supabase-setup.sql` (all migrations
-0001-0005 in order, from the project files) and run it once on the empty project.
+in order, from the project files) and run it once on the empty project.
 
 ## Environment variables (Vercel > Project > Settings > Environment Variables)
 
@@ -22,10 +22,21 @@ Option B, Dashboard: open SQL Editor, paste the combined `supabase-setup.sql` (a
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://ikxibyjwdnhbkvpubabe.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | the secret key (Supabase > Project Settings > API Keys). Mark as sensitive. |
-| `NEXT_PUBLIC_SITE_URL` | the site's public URL |
+| `NEXT_PUBLIC_SITE_URL` | only once the site has its own domain (e.g. `https://example.ca`). Leave it unset before that: production uses Vercel's production domain and previews use their own URL automatically. |
 | `SHARE_VISITOR_SALT` | any random string of 16+ characters |
 
 ## Storage buckets
 
-Create two public buckets for images: `listing-photos` and `vendor-logos`. Private buckets for
-inspection photos and insurance certificates come with those features.
+Migration `0007` creates the two public image buckets, `listing-photos` and `vendor-logos`,
+with their upload rules (if you already created them by hand, it updates them). Private buckets
+for inspection photos and insurance certificates come with those features.
+
+## Phone verification (when approved)
+
+Texts cost money, so this stays off (`PHONE_VERIFICATION_MODE=disabled`) until the founder approves an SMS account.
+
+1. Supabase > Authentication > Sign In / Providers > Phone: enable, choose **Twilio Verify**, paste the Twilio Account SID, Auth Token and Verify Service SID.
+2. To try it without sending texts, add a test number and code in the same screen (for example `15065550100` = `123456`) and set `PHONE_VERIFICATION_MODE=sandbox` in Vercel.
+3. To go live, set `PHONE_VERIFICATION_MODE=production` and redeploy.
+
+A confirmed number becomes a `phone` verification record (only its last 4 digits are kept there).
