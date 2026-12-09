@@ -4,8 +4,9 @@ import type { RequestNotice } from "@/modules/booking/handover";
 
 export type CancelNotice = "vendor_cancelled" | "cancel_failed";
 export type RatingNotice = "rated" | "rating_missing" | "rating_failed";
+import type { StoreRefundNotice } from "@/modules/booking/store-refunds";
 
-export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | CancelNotice | RatingNotice, string> = {
+export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | CancelNotice | RatingNotice | StoreRefundNotice, string> = {
   not_allowed: "Only the store's team can do this.",
   not_waiting: "This booking isn't waiting for pick-up.",
   no_card: "No saved card for the deposit. Don't hand the item over; contact support.",
@@ -32,6 +33,13 @@ export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | Cance
   rated: "Thanks. Your rating helps other stores.",
   rating_missing: "Choose 1 to 5 stars.",
   rating_failed: "Your rating didn't save. You can rate each order once, within 60 days.",
+  store_refunded: "Refund sent. The customer usually sees it in 5 to 10 business days. It comes off what this order pays you.",
+  store_refunded_reversed: "Refund sent. Your share was taken back from this order's payout.",
+  store_refund_followup: "Refund sent, but our team has to finish the paperwork on your payout. Nothing to do on your side.",
+  store_refund_not_allowed: "Only the store's owner can refund, and only orders that are entirely from this store.",
+  store_refund_too_much: "That's more than is left to refund on this order.",
+  store_refund_reason: "Say briefly why you're refunding (the customer sees it).",
+  store_refund_failed: "The refund didn't go through. Nothing was charged or sent. Please try again or contact us.",
 };
 
 export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
@@ -61,6 +69,13 @@ export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
   rated: "Merci. Votre note aide les autres boutiques.",
   rating_missing: "Choisissez de 1 à 5 étoiles.",
   rating_failed: "Votre note n'a pas été enregistrée. Vous pouvez noter chaque commande une fois, dans les 60 jours.",
+  store_refunded: "Remboursement envoyé. Le client le voit habituellement dans 5 à 10 jours ouvrables. Il est déduit de ce que cette commande vous rapporte.",
+  store_refunded_reversed: "Remboursement envoyé. Votre part a été reprise sur le versement de cette commande.",
+  store_refund_followup: "Remboursement envoyé, mais notre équipe doit finaliser l'écriture sur votre versement. Vous n'avez rien à faire.",
+  store_refund_not_allowed: "Seul le propriétaire de la boutique peut rembourser, et seulement les commandes entièrement de cette boutique.",
+  store_refund_too_much: "C'est plus que ce qu'il reste à rembourser sur cette commande.",
+  store_refund_reason: "Indiquez brièvement la raison du remboursement (le client la voit).",
+  store_refund_failed: "Le remboursement n'a pas abouti. Rien n'a été débité ni envoyé. Réessayez ou communiquez avec nous.",
 };
 
-export const ERROR_NOTICES = new Set<string>(["not_allowed", "not_waiting", "no_card", "deposit_declined", "update_failed", "not_out", "sale_not_waiting", "request_expired", "cancel_failed", "rating_missing", "rating_failed"]);
+export const ERROR_NOTICES = new Set<string>(["not_allowed", "not_waiting", "no_card", "deposit_declined", "update_failed", "not_out", "sale_not_waiting", "request_expired", "cancel_failed", "rating_missing", "rating_failed", "store_refund_not_allowed", "store_refund_too_much", "store_refund_reason", "store_refund_failed"]);

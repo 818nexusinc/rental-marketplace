@@ -83,3 +83,7 @@ Stores get a monthly statement of payouts and take-backs with a CSV download, us
 ## 2026-12-09: Customers can dispute a store's rating; staff remove only rule-breaking ones (Claude default)
 
 Same rules as store reviews: remove only for abuse, private details, or not being about the order; a low rating alone stays. Removed ratings are kept on record (append-only) but no longer count in the average other stores see. The customer's dispute reason goes to staff only.
+
+## 2026-12-09: Store owners can refund their own customers (Claude default)
+
+Only the store's owner, only on orders where that store is the only seller, up to what is left to refund. Commission comes back in proportion, as with staff refunds, so the store isn't charged the platform's cut on money it returned. Staff keep full refund powers for disputes.

@@ -61,8 +61,9 @@ begin
   perform public.confirm_rental_payment(r.order_id, 'pi_test_6', 10000, true);
   select vo.id into v_vo from vendor_orders vo where vo.order_id = r.order_id;
   begin
-    perform public.record_refund(r.order_id, 3000, 'partial', 're_1', v_vendor, true);
-    assert false, 'vendors cannot refund';
+    -- The customer can't approve their own refund (store owners can since 0045; see test 40).
+    perform public.record_refund(r.order_id, 3000, 'partial', 're_1', '00000000-0000-0000-0000-00000000c0d3', true);
+    assert false, 'customers cannot refund';
   exception when others then assert sqlerrm = 'not_authorized', sqlerrm;
   end;
   perform public.record_refund(r.order_id, 3000, 'vendor late', 're_1', v_staff, true);
