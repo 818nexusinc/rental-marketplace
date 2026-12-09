@@ -7,6 +7,8 @@ import { CAN_CAPTURE, CAN_REFUND, hasAny, requireStaff } from "@/modules/admin/s
 import { formatCad } from "@/modules/sharing/format";
 import { refundAction, resolveDisputeAction } from "../../actions";
 import { STAFF_NOTICES } from "../../notices";
+import { serviceKeyProblem } from "@/lib/supabase/admin";
+import { SetupProblem } from "../../setup-problem";
 
 export const metadata = { title: "Order (staff)", robots: { index: false } };
 
@@ -18,6 +20,8 @@ async function StaffOrder({ params, searchParams }: Props) {
   const { number } = await params;
   const { roles } = await requireStaff(`/admin/orders/${number}`);
   const { notice } = await searchParams;
+  const problem = serviceKeyProblem();
+  if (problem) return <SetupProblem detail={problem} />;
   const order = await getOrderForStaff(number);
   if (!order) notFound();
   const n = notice ? STAFF_NOTICES[notice] : undefined;

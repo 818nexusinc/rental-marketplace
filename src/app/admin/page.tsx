@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
 import { listOpenCases } from "@/modules/admin/cases";
 import { requireStaff } from "@/modules/admin/staff";
+import { serviceKeyProblem } from "@/lib/supabase/admin";
+import { SetupProblem } from "./setup-problem";
 import { closeCaseAction, findOrderAction } from "./actions";
 import { STAFF_NOTICES } from "./notices";
 
@@ -15,7 +17,14 @@ const SEVERITY: Record<string, string> = {
 async function Cases({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const { roles } = await requireStaff("/admin");
   const { notice } = await searchParams;
-  const cases = await listOpenCases();
+  const problem = serviceKeyProblem();
+  if (problem) return <SetupProblem detail={problem} />;
+  let cases;
+  try {
+    cases = await listOpenCases();
+  } catch (e) {
+    return <SetupProblem detail={e instanceof Error ? e.message : String(e)} />;
+  }
   const n = notice ? STAFF_NOTICES[notice] : undefined;
   return (
     <div className="flex flex-col gap-6">
