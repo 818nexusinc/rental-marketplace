@@ -94,3 +94,10 @@ The founder approved a full redesign direction (preview canvas linked in `DESIGN
 type, shape and motion are tokens in `src/app/globals.css`; Tailwind's zinc and emerald scales are
 re-pointed at the brand so pages not yet rebuilt still match. Rolled out one area per PR; business
 rules (HST, commission, refunds, ID rules, payouts) are unchanged by the redesign.
+
+## 2026-12-09: "Marketplace" design replaces "Buoy and Tide"
+
+The founder found Buoy and Tide too childish and approved a calmer, conventional multi-vendor
+marketplace look (prototype https://claude.ai/artifact/HCy9aGFfLZRb1WB2vBQtJi): search-first header,
+Rent / Buy / Give away always visible, real photos, a phone tab bar. See DESIGN.md. Marketing photos
+come from Unsplash under its free licence. No business rules changed.

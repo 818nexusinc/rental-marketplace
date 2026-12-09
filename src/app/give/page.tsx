@@ -20,7 +20,6 @@ async function Give() {
   return (
     <>
       <header className="relative flex flex-col gap-3 overflow-hidden rounded-[28px] border-2 border-ink bg-give p-6 shadow-ink sm:p-8">
-        <span aria-hidden="true" className="hand absolute right-5 top-4 rotate-6 text-lg text-ink">{t("free, always", "toujours gratuit")}</span>
         <h1 className="max-w-[14ch] text-3xl font-extrabold leading-tight text-ink sm:text-4xl">{t("Give something away", "Donnez un article")}</h1>
         <p className="text-lg text-ink">
           {t("Decluttering? Give it a second life. No store, no fees, no payment: people claim it for free and pick it up from you.",

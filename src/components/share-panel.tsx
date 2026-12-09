@@ -93,7 +93,7 @@ export function SharePanel(props: {
         })}
         {COPY_CHANNELS.map((channel) => (
           <button key={channel} type="button" className={`${btn} ${copied === channel ? "bg-kelp-soft" : ""}`} onClick={() => copy(channel)}>
-            {copied === channel ? <span className="animate-rise" role="status">✓ {t("copied", locale)}</span> : t(channel, locale)}
+            {copied === channel ? <span className="enter" role="status">✓ {t("copied", locale)}</span> : t(channel, locale)}
           </button>
         ))}
         <a className={btn} href={imagePath} download>{t("image", locale)}</a>

@@ -1,95 +1,125 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { BuoyMark } from "@/components/buoy-mark";
+import { BrandMark } from "@/components/brand-mark";
 import { LanguageSwitch } from "@/components/language-switch";
 import { HtmlLang } from "@/components/html-lang";
 import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
 
-const navLink =
-  "inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-ink transition-colors hover:bg-fog";
-const ctaLink =
-  "press inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-4 font-bold text-white shadow-ink-sm hover:bg-rent";
+const SearchIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" strokeLinecap="round" />
+  </svg>
+);
 
-function Wordmark({ fr }: { fr: boolean }) {
+/** The three ways to trade, always one tap away. */
+export function modeLinks(fr: boolean) {
+  const q = fr ? "&lang=fr" : "";
+  return [
+    { href: `/browse?mode=rent${q}`, mark: "mark-rent", label: fr ? "Louer" : "Rent" },
+    { href: `/browse?mode=buy${q}`, mark: "mark-buy", label: fr ? "Acheter" : "Buy" },
+    { href: `/browse?mode=free${q}`, mark: "mark-give", label: fr ? "Donner" : "Give away" },
+  ];
+}
+
+function SearchForm({ fr, compact = false }: { fr: boolean; compact?: boolean }) {
   return (
-    <Link href={fr ? "/?lang=fr" : "/"} className="flex shrink-0 items-center gap-2.5 rounded-xl">
-      <BuoyMark />
-      <span className="font-display text-[15px] font-bold tracking-tight text-ink sm:text-lg">
-        {fr ? "Marché de location" : "Rental Marketplace"}
-      </span>
-    </Link>
+    <form action="/browse" role="search"
+      className="flex h-12 min-w-0 flex-1 items-center rounded-xl border border-line-strong bg-white p-1 transition-shadow focus-within:border-rent focus-within:shadow-[0_0_0_4px_var(--color-rent-soft)]">
+      {fr ? <input type="hidden" name="lang" value="fr" /> : null}
+      {compact ? <span className="pl-3 text-zinc-500"><SearchIcon /></span> : null}
+      <label className="sr-only" htmlFor={compact ? "q-phone" : "q-wide"}>{fr ? "Que cherchez-vous?" : "What are you looking for?"}</label>
+      <input id={compact ? "q-phone" : "q-wide"} name="q" type="search" enterKeyHint="search"
+        placeholder={fr ? "Que cherchez-vous?" : "What are you looking for?"}
+        className="h-full min-w-0 flex-[1.5] bg-transparent px-3 text-[15px] outline-none placeholder:text-zinc-500" />
+      {compact ? null : (
+        <>
+          <span className="h-6 w-px bg-line" aria-hidden="true" />
+          <label className="sr-only" htmlFor="city-wide">{fr ? "Ville" : "Town"}</label>
+          <input id="city-wide" name="city" placeholder={fr ? "Ville, p. ex. Moncton" : "Town, e.g. Moncton"}
+            className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-zinc-500" />
+          <button type="submit" className="press inline-flex h-10 items-center gap-2 rounded-lg bg-rent px-4 text-[15px] font-semibold text-white hover:bg-rent-dark">
+            <SearchIcon />{fr ? "Chercher" : "Search"}
+          </button>
+        </>
+      )}
+    </form>
   );
 }
 
-async function HeaderNav() {
+async function HeaderBody() {
   const user = await getCurrentUser().catch(() => null);
   const locale = await requestLocale(null, user?.locale);
   const fr = locale === "fr-CA";
-  const q = fr ? "?lang=fr" : "";
-
-  const primary = (
-    <>
-      <Link href={`/browse${q}`} className={navLink}>{fr ? "Parcourir" : "Browse"}</Link>
-      <Link href="/give" className={navLink}>{fr ? "Donner" : "Give away"}</Link>
-    </>
-  );
-  const account = user ? (
-    <>
-      <Link href="/orders" className={navLink}>{fr ? "Commandes" : "Orders"}</Link>
-      <Link href="/sell" className={navLink}>{fr ? "Votre boutique" : "Your store"}</Link>
-      <Link href="/account" className={navLink}>{fr ? "Compte" : "Account"}</Link>
-      <form action={signOut}>
-        <button type="submit" className={`${navLink} text-zinc-600`}>{fr ? "Déconnexion" : "Sign out"}</button>
-      </form>
-    </>
-  ) : (
-    <>
-      <Link href="/sign-in" className={navLink}>{fr ? "Connexion" : "Sign in"}</Link>
-      <Link href="/sell/onboarding" className={ctaLink}>{fr ? "Ouvrir votre boutique" : "Open your store"}</Link>
-    </>
-  );
+  const home = fr ? "/?lang=fr" : "/";
+  const menuLink = "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-ink hover:bg-fog";
 
   return (
-    <div className="flex flex-1 items-center justify-between gap-4">
+    <>
       <HtmlLang locale={locale} />
-      <Wordmark fr={fr} />
-      {/* Wide screens: everything in one row. */}
-      <nav aria-label={fr ? "Principal" : "Main"} className="hidden items-center gap-1 text-[15px] lg:flex">
-        {primary}
-        <span className="mx-1 h-6 w-0.5 rounded bg-zinc-200" aria-hidden="true" />
-        <LanguageSwitch locale={locale} />
-        {account}
-      </nav>
-      {/* Phones and tablets: a menu that works without JavaScript. */}
-      <div className="flex items-center gap-2 lg:hidden">
-        <details className="group relative">
-          <summary className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold">
-            <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
-              <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="group-open:hidden" />
-              <path d="M5 5l10 10M15 5 5 15" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="hidden group-open:block" />
-            </svg>
-            {fr ? "Menu" : "Menu"}
-          </summary>
-          <nav aria-label={fr ? "Principal" : "Main"}
-            className="reveal absolute right-0 top-[calc(100%+10px)] z-50 flex w-64 flex-col gap-1 rounded-3xl border-2 border-ink bg-white p-3 shadow-ink">
-            {primary}
-            {account}
-            <div className="mt-1 border-t-2 border-fog pt-2"><LanguageSwitch locale={locale} /></div>
-          </nav>
-        </details>
+      {/* Wide screens: logo, search, account. */}
+      <div className="hidden h-[72px] items-center gap-6 lg:flex">
+        <Link href={home} className="flex shrink-0 items-center gap-2.5 rounded-lg text-lg font-bold tracking-tight">
+          <BrandMark />{fr ? "Marché de location" : "Rental Marketplace"}
+        </Link>
+        <div className="flex max-w-2xl flex-1"><SearchForm fr={fr} /></div>
+        <div className="ml-auto flex items-center gap-1">
+          <LanguageSwitch locale={locale} compact />
+          {user ? (
+            <details className="relative">
+              <summary className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[15px] font-medium hover:bg-fog">
+                <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-rent-soft text-sm font-bold text-rent">
+                  {(user.displayName || user.email || "?").charAt(0).toUpperCase()}
+                </span>
+                {fr ? "Mon compte" : "My account"}
+              </summary>
+              <nav aria-label={fr ? "Compte" : "Account"} className="reveal absolute right-0 top-[calc(100%+8px)] z-50 flex w-60 flex-col rounded-xl border border-line bg-white p-2 shadow-ink">
+                <Link href="/account" className={menuLink}>{fr ? "Tableau de bord" : "Dashboard"}</Link>
+                <Link href="/orders" className={menuLink}>{fr ? "Commandes" : "Orders"}</Link>
+                <Link href="/sell" className={menuLink}>{fr ? "Votre boutique" : "Your store"}</Link>
+                <form action={signOut} className="mt-1 border-t border-line pt-1">
+                  <button type="submit" className={`${menuLink} w-full text-zinc-600`}>{fr ? "Déconnexion" : "Sign out"}</button>
+                </form>
+              </nav>
+            </details>
+          ) : (
+            <Link href="/sign-in" className="flex min-h-10 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-fog">{fr ? "Connexion" : "Sign in"}</Link>
+          )}
+          <Link href="/sell/listings/new" className="press ml-1 inline-flex h-10 items-center rounded-lg bg-ink px-4 text-[15px] font-semibold text-white hover:bg-zinc-800">
+            {fr ? "Publier un article" : "List an item"}
+          </Link>
+        </div>
       </div>
-    </div>
+      {/* Phones and tablets: logo and search; account lives in the bottom tab bar. */}
+      <div className="flex items-center gap-3 pt-3 lg:hidden">
+        <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><BrandMark className="h-10 w-10" /></Link>
+        <SearchForm fr={fr} compact />
+      </div>
+      {/* The three ways to trade, under the search on every screen. */}
+      <nav aria-label={fr ? "Façons d'échanger" : "Ways to trade"}
+        className="grid grid-cols-3 gap-2 py-2.5 lg:flex lg:h-[52px] lg:items-center lg:gap-1 lg:py-0">
+        {modeLinks(fr).map((m) => (
+          <Link key={m.href} href={m.href}
+            className="flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-fog px-2 text-sm font-semibold text-ink transition-colors hover:bg-zinc-200 sm:px-4 sm:text-[15px] lg:bg-transparent lg:hover:bg-fog">
+            <span className={`mark ${m.mark}`} aria-hidden="true" />{m.label}
+          </Link>
+        ))}
+        <span className="mx-2 hidden h-5 w-px bg-line lg:block" aria-hidden="true" />
+        <Link href={fr ? "/browse?lang=fr" : "/browse"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Toutes les catégories" : "All categories"}</Link>
+        <Link href="/give" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Donner un article" : "Give something away"}</Link>
+        <Link href="/sell/onboarding" className="ml-auto hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
+      </nav>
+    </>
   );
 }
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-ink bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-      <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2.5 sm:px-6">
-        <Suspense fallback={<div className="h-11" />}>
-          <HeaderNav />
+    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <Suspense fallback={<div className="h-[118px] lg:h-[124px]" />}>
+          <HeaderBody />
         </Suspense>
       </div>
     </header>

@@ -1,54 +1,68 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BuoyBands, BuoyMark } from "@/components/buoy-mark";
+import { BrandMark } from "@/components/brand-mark";
+import { LanguageSwitch } from "@/components/language-switch";
 import { requestLocale } from "@/lib/locale";
+import type { Locale } from "@/modules/sharing/format";
 
-const link = "rounded-md font-semibold text-ink underline-offset-4 hover:underline";
+const link = "block py-1 text-zinc-600 transition-colors hover:text-ink";
+const head = "mb-2 text-sm font-semibold text-ink";
 
-function FooterBody({ fr }: { fr: boolean }) {
+function FooterBody({ locale, languageSwitch = true }: { locale: Locale; languageSwitch?: boolean }) {
+  const fr = locale === "fr-CA";
+  const l = fr ? "&lang=fr" : "";
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[1.4fr_1fr_1fr] sm:px-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2.5">
-          <BuoyMark />
-          <span className="font-display text-lg font-bold">{fr ? "Marché de location" : "Rental Marketplace"}</span>
+    <div className="mx-auto w-full max-w-7xl px-4 py-12 text-[15px] sm:px-6 lg:px-8">
+      <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="flex flex-col gap-3">
+          <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><BrandMark className="h-7 w-7" />{fr ? "Marché de location" : "Rental Marketplace"}</span>
+          <p className="max-w-xs text-zinc-600">
+            {fr
+              ? "Louez, achetez ou donnez auprès de membres vérifiés et de boutiques locales partout au Nouveau-Brunswick."
+              : "Rent, buy or give away with checked members and local stores across New Brunswick."}
+          </p>
         </div>
-        <p className="max-w-sm text-zinc-600">
-          {fr
-            ? "Louez, achetez et donnez auprès de personnes et d'entreprises vérifiées du Nouveau-Brunswick."
-            : "Rent, buy and give away with verified people and businesses across New Brunswick."}
-        </p>
+        <nav aria-label={fr ? "Marché" : "Marketplace"}>
+          <h2 className={head}>{fr ? "Marché" : "Marketplace"}</h2>
+          <Link href={`/browse?mode=rent${l}`} className={link}>{fr ? "Louer" : "Rent"}</Link>
+          <Link href={`/browse?mode=buy${l}`} className={link}>{fr ? "Acheter" : "Buy"}</Link>
+          <Link href={`/browse?mode=free${l}`} className={link}>{fr ? "Articles gratuits" : "Free items"}</Link>
+          <Link href={fr ? "/browse?lang=fr" : "/browse"} className={link}>{fr ? "Toutes les catégories" : "All categories"}</Link>
+        </nav>
+        <nav aria-label={fr ? "Vendre" : "Selling"}>
+          <h2 className={head}>{fr ? "Vendre" : "Selling"}</h2>
+          <Link href="/sell/onboarding" className={link}>{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
+          <Link href="/sell" className={link}>{fr ? "Gérer votre boutique" : "Manage your store"}</Link>
+          <Link href="/give" className={link}>{fr ? "Donner un article" : "Give something away"}</Link>
+        </nav>
+        <nav aria-label={fr ? "Votre compte" : "Your account"}>
+          <h2 className={head}>{fr ? "Votre compte" : "Your account"}</h2>
+          <Link href="/account" className={link}>{fr ? "Tableau de bord" : "Dashboard"}</Link>
+          <Link href="/orders" className={link}>{fr ? "Commandes" : "Orders"}</Link>
+          <Link href="/account/privacy" className={link}>{fr ? "Confidentialité" : "Privacy"}</Link>
+        </nav>
       </div>
-      <nav aria-label={fr ? "Magasiner" : "Shop"} className="flex flex-col gap-2">
-        <Link href={`/browse?mode=rent${fr ? "&lang=fr" : ""}`} className={link}>{fr ? "Louer" : "Rent"}</Link>
-        <Link href={`/browse?mode=buy${fr ? "&lang=fr" : ""}`} className={link}>{fr ? "Acheter" : "Buy"}</Link>
-        <Link href={`/browse?mode=free${fr ? "&lang=fr" : ""}`} className={link}>{fr ? "Articles gratuits" : "Free items"}</Link>
-        <Link href="/give" className={link}>{fr ? "Donner un article" : "Give something away"}</Link>
-      </nav>
-      <nav aria-label={fr ? "Vendre" : "Sell"} className="flex flex-col gap-2">
-        <Link href="/sell/onboarding" className={link}>{fr ? "Ouvrir votre boutique" : "Open your store"}</Link>
-        <Link href="/sell" className={link}>{fr ? "Gérer votre boutique" : "Manage your store"}</Link>
-        <Link href="/account" className={link}>{fr ? "Votre compte" : "Your account"}</Link>
-      </nav>
-      <p className="text-sm text-zinc-600 sm:col-span-3">
-        {fr
-          ? "Fait au Nouveau-Brunswick. Prix en dollars canadiens; la TVH est ajoutée au paiement."
-          : "Made in New Brunswick. Prices in Canadian dollars; HST is added at checkout."}
-      </p>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-zinc-500">
+        <span>
+          {fr
+            ? "Fait au Nouveau-Brunswick. Prix en dollars canadiens; la TVH est ajoutée au paiement."
+            : "Made in New Brunswick. Prices in Canadian dollars; HST is added at checkout."}
+        </span>
+        {languageSwitch ? <LanguageSwitch locale={locale} /> : null}
+      </div>
     </div>
   );
 }
 
 async function LocalizedFooter() {
   const locale = await requestLocale();
-  return <FooterBody fr={locale === "fr-CA"} />;
+  return <FooterBody locale={locale} />;
 }
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t-2 border-ink bg-white">
-      <BuoyBands />
-      <Suspense fallback={<FooterBody fr={false} />}>
+    <footer className="mt-auto border-t border-line bg-fog">
+      <Suspense fallback={<FooterBody locale="en-CA" languageSwitch={false} />}>
         <LocalizedFooter />
       </Suspense>
     </footer>
