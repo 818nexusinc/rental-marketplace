@@ -1,5 +1,14 @@
 import { getStoreRating, getStoreReviews } from "@/modules/reviews/reviews";
 import { ratingLabel, stars } from "@/modules/reviews/schema";
+import { getStoreTrackRecord } from "@/modules/trust/track-record";
+import { storeTrackLabel } from "@/modules/trust/track-record-format";
+
+/** "12 completed orders · On the platform since December 2026", from order records only. */
+export async function TrackRecord({ handle, shareCode, fr }: { handle?: string; shareCode?: string; fr: boolean }) {
+  const r = await getStoreTrackRecord({ handle, shareCode });
+  if (!r) return null;
+  return <p className="text-sm text-zinc-600">{storeTrackLabel(r.completed, r.since, fr)}</p>;
+}
 
 /** "★★★★☆ 4.3 (12)" next to a store name; nothing until the store has a review. */
 export async function RatingBadge({ handle, shareCode, fr }: { handle?: string; shareCode?: string; fr: boolean }) {

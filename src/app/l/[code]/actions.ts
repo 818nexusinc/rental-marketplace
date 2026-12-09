@@ -27,7 +27,7 @@ export async function bookRental(form: FormData): Promise<void> {
     customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, start, end,
     delivery: choice.method === "delivery" ? choice.address : null,
   });
-  if (!result.ok && result.error === "verification_required") redirect(`/account/verify?next=${encodeURIComponent(back({}))}`);
+  if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ booking_error: result.error }));
   redirect(result.url);
 }
@@ -52,7 +52,7 @@ export async function buyNow(form: FormData): Promise<void> {
     customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, quantity,
     delivery: choice.method === "delivery" ? choice.address : null,
   });
-  if (!result.ok && result.error === "verification_required") redirect(`/account/verify?next=${encodeURIComponent(back({}))}`);
+  if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ buy_error: result.error }));
   redirect(result.url);
 }
