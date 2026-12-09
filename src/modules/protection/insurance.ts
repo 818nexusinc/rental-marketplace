@@ -104,3 +104,10 @@ export async function reviewCertificate(staffId: string, certificateId: string, 
   console.error("certificate review failed", error.message);
   return "cert_failed";
 }
+
+/** Marks lapsed certificates expired and drops the store badge when none remain (scheduled job). */
+export async function expireCertificates(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("expire_insurance_certificates");
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}

@@ -205,3 +205,11 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Guardrails: off until key + mode set; store managers only; photos must belong to the store; 20 drafts per person per day; never claims insurance or guarantees; nothing saved without the vendor submitting
 - [x] `0026`: `ai_listing_drafts` usage log (tokens, status), staff-readable
 - [ ] Drafting in French by default for French-speaking vendors (follows the notes' language today)
+
+## Phase 1 slice: scheduled jobs and rental reminders (in review)
+
+- Vercel Schedules (`vercel.json`): hourly housekeeping and daily 10:00 Atlantic reminders, off until `CRON_SECRET` is set. Setup in `docs/SCHEDULED_JOBS.md`.
+- Housekeeping: expires requests, settles abandoned checkouts by asking Stripe (late payments confirmed, expired sessions cancelled), releases giveaway claims after 14 days (emails both sides), expires lapsed insurance certificates, frees lapsed holds.
+- Reminders: pick-up (renter and store) and return (renter), for today and tomorrow, deduplicated per booking.
+- Migration 0027: `stale_unpaid_orders`, `expire_giveaway_claims`, `rental_reminders_due`, `release_expired_holds`, `housekeeping_runs` log; staff view at `/admin/jobs`. Test `22_housekeeping`.
+- Not yet: deposit re-authorisation for rentals longer than 7 days, overdue-return escalation.

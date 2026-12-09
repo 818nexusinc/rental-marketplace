@@ -98,11 +98,19 @@ export function notifyOrderCancelled(orderId: string, by: "customer" | "vendor",
 }
 
 /** A giveaway claim was released: tell the other side. */
-export function notifyGiveawayReleased(orderId: string, by: "giver" | "claimer") {
+export function notifyGiveawayReleased(orderId: string, by: "giver" | "claimer" | "expired") {
   return safely("giveaway_released", async () => {
     const ctx = await loadOrder(orderId);
     if (!ctx) return;
-    if (by === "giver") {
+    if (by === "expired") {
+      const c = await customer(ctx.customerId);
+      if (c) await sendEmail({ dedupeKey: `${orderId}:expired:customer`, to: c, relatedType: "order", relatedId: orderId,
+        email: { template: "giveaway_released", order: ctx.facts, url: orderUrl(ctx.facts.orderNumber), by, toGiver: false } });
+      for (const s of await storeTeam(ctx.orgId)) {
+        await sendEmail({ dedupeKey: `${orderId}:expired:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
+          email: { template: "giveaway_released", order: ctx.facts, url: storeOrdersUrl(ctx.orgId), by, toGiver: true } });
+      }
+    } else if (by === "giver") {
       const c = await customer(ctx.customerId);
       if (c) await sendEmail({ dedupeKey: `${orderId}:released:customer`, to: c, relatedType: "order", relatedId: orderId,
         email: { template: "giveaway_released", order: ctx.facts, url: orderUrl(ctx.facts.orderNumber), by, toGiver: false } });
@@ -126,6 +134,24 @@ export function notifyCertificateReviewed(certificateId: string, decision: "veri
       await sendEmail({ dedupeKey: `${certificateId}:${decision}:${s.profile_id}`, to: s, relatedType: "vendor_insurance_certificate", relatedId: certificateId,
         email: { template: "certificate_reviewed_store", storeName: c.organizations?.display_name ?? "", decision, coverage: coverageLabel(c.coverage_type), note,
           url: `${siteUrl()}/sell/insurance?store=${c.organization_id}` } });
+    }
+  });
+}
+
+/** Day-before / same-day rental reminders. Keyed per booking, kind and date, so reruns send nothing new. */
+export function notifyRentalReminder(orderId: string, bookingId: string, kind: "pickup" | "return", dueOn: string) {
+  return safely(`${kind}_reminder`, async () => {
+    const ctx = await loadOrder(orderId);
+    if (!ctx) return;
+    const key = `${bookingId}:${kind}_reminder:${dueOn}`;
+    const c = await customer(ctx.customerId);
+    if (c) await sendEmail({ dedupeKey: `${key}:customer`, to: c, relatedType: "order", relatedId: orderId,
+      email: { template: kind === "pickup" ? "pickup_reminder_customer" : "return_reminder_customer", order: ctx.facts, url: orderUrl(ctx.facts.orderNumber), dueOn } });
+    if (kind === "pickup") {
+      for (const s of await storeTeam(ctx.orgId)) {
+        await sendEmail({ dedupeKey: `${key}:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
+          email: { template: "pickup_reminder_store", order: ctx.facts, url: storeOrdersUrl(ctx.orgId), dueOn } });
+      }
     }
   });
 }
