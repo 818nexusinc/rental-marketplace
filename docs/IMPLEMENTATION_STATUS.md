@@ -97,6 +97,185 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] "Book and pay" on listing pages (instant-book items, email confirmed, store payouts active) opens a Stripe Checkout Session (CAD, EN/FR, 30 min, `transfer_group` = order number)
 - [x] Return routes confirm from Stripe's record of the session; back button releases the dates; `/orders` and `/orders/[number]` for customers (EN/FR)
 - [x] `/api/webhooks/stripe-payments`: signature verified, deduped, `checkout.session.completed` / `async_payment_succeeded` / `expired`
-- [ ] Deposit card hold before pick-up, vendor transfer after return, refunds and cancellations
-- [ ] Sales tax (Stripe Tax) before live mode
-- [ ] Level 2 / ID checks for renters (needs address and ID verification) before live mode
+- [x] Deposit card hold at pick-up, release at return, vendor transfer after return (see rental handover slice)
+- [x] Staff refunds before the vendor is paid (see staff slice)
+- [x] Self-serve cancellations by customers or vendors (see cancellations slice)
+- [x] Sales tax with Stripe Tax (see sales tax slice)
+- [x] Renter verification enforced at checkout (see ID checks slice)
+
+## Phase 1 slice: rental handover, deposit and vendor payout (in review, test mode)
+
+- [x] Checkout saves the card (`setup_future_usage=off_session`) and records customer, card and charge on the order
+- [x] `0014`: `advance_rental_booking` (confirmed → active → returned → completed, or disputed), `record_deposit_result`, `record_vendor_transfer` (once per vendor order, amount must equal subtotal minus commission, settlement row + ledger posting that clears the vendor payable); deposits readable by the store and the customer. Service-role only
+- [x] `/sell/orders`: "Hold deposit and hand over" places a manual-capture card hold off-session; if declined, the item must not be handed over. "Record return": good condition releases the hold and transfers the vendor's share (`source_transaction` = the order's charge); a problem keeps the hold and opens a high-severity case for staff
+- [x] Staff console to review cases and capture deposits (see staff slice)
+- [ ] Re-authorizing deposits for rentals longer than ~7 days
+
+## Phase 1 slice: staff cases, deposit capture and refunds (in review, test mode)
+
+- [x] `0015`: `record_deposit_capture` (claims_reviewer/finance/admin; written findings become an inspection record; captured amount owed to the vendor), `vendor_amount_due` (vendor's payable for one order, read from the ledger), `record_vendor_transfer` now pays that amount, `record_refund` (finance/admin; only before the vendor is paid; reduces vendor share and commission in proportion; a full refund cancels the booking and frees the dates), `resolve_exception`; disputed bookings can be completed
+- [x] `/admin` (404 for non-staff): open cases by severity, close or dismiss with a note, order lookup
+- [x] `/admin/orders/[number]`: settle a disputed return (capture part or all of the deposit, or release it), pay the vendor and close its cases; refund in Stripe; status history
+- [ ] Transfer reversals for refunds after the vendor is paid
+
+## Phase 1 slice: renter ID checks (in review, Stripe Identity test mode)
+
+- [x] `0016`: `record_identity_check` (idempotent per Stripe session; verified + 18 or older gives identity_document and address (province/country from the ID) records; under 18 or no date of birth goes to review), `customer_verified_kinds` (test-mode checks count in test mode only; public badges still ignore them); category commission default set to 10%
+- [x] Checkout applies `evaluateCustomerEligibility`: renting needs email, terms, phone and address (level 2); ID above the value threshold or in stricter categories (level 3). Address comes from the ID check, so in practice every renter verifies phone + photo ID once
+- [x] `/account/verify`: step list (email, phone, ID) and "Verify my ID with Stripe" (document + live selfie); return route and webhook record the outcome; Book and pay sends unverified renters here and back
+- [x] Only outcomes are stored: no images, ID numbers or dates of birth
+
+## Phase 1 slice: sales tax (in review, Stripe Tax test mode)
+
+- [x] Founder decision 2026-12-09: the platform charges GST/HST on every order (accountant to confirm before live)
+- [x] Stripe Tax calculation at checkout using the pick-up address (`txcd_99999999`, tax exclusive); HST shown as its own Checkout line and on the order page; `STRIPE_TAX_MODE` switch
+- [x] `0017`: orders store tax and the Stripe Tax calculation/transaction; payment posts HST to 2200 GST/HST payable (never revenue); refunds return HST in proportion; vendor share excludes tax
+- [x] Stripe Tax transaction created after payment and reversed (fully or partly) on refunds, for filing reports
+
+## Phase 1 slice: buy now for pick-up (in review, test mode)
+
+- [x] `0018`: `create_sale_order` (quantity 1 to 10, price must match the live offer, holds the units from now on so a sold unit can't be rented, pending order + sale fulfilment + protection record), `confirm_rental_payment` also confirms sales and re-reserves lapsed sale holds, `cancel_unpaid_order` and full refunds cancel the sale and free the units, `complete_sale_pickup` (stock down, `sold` stock movement, reservation fulfilled, order completed), `listing_sale_stock` (units free to buy now). Service-role only except the stock count
+- [x] "Buy now" box on listing pages: quantity, sold-out state, HST note, test-card hint; eligibility for purchases (level 1, ID above $2,000 or stricter categories); Stripe Checkout without saving the card
+- [x] `/sell/orders` shows sales waiting for pick-up; "Customer picked it up" completes the sale and transfers the vendor's share (price minus 10%)
+- [x] Customer order page and staff order page show purchases; staff refunds work before pick-up
+- [ ] Shipping and local delivery for purchases (Freightcom deferred)
+- [ ] Returns policy for purchases (refunds after pick-up need transfer reversals)
+
+## Phase 1 slice: giveaways (in review)
+
+- [x] Founder request 2026-12-09: free giveaways, pick-up only, to encourage decluttering
+- [x] `0019`: a giveaway is a sale offer at $0 and can't also be rented (`save_listing`); `claim_giveaway` (no payment, confirmed at once, one unit, one open claim per item per person, at most 3 open giveaway claims per person, holds the unit until pick-up); `release_giveaway_claim` (giver after a no-show, or claimer) frees the unit; pick-up uses `complete_sale_pickup`. No ledger entries, no commission, no Stripe. Service-role only
+- [x] Listing form: "Give it away free"; listing page "Claim it (free)" box; "Free (giveaway)" label on cards, store pages and link previews; "Free (giveaways)" browse filter; share text "Free to a good home"
+- [x] `/sell/orders`: claimed giveaways with "Customer picked it up" and "Didn't show up: release it"; customer order page with "I can't make it: release it"
+- [ ] Giving away without opening a store (individual givers still use the store set-up)
+- [ ] Automatic release of claims not picked up after N days
+
+## Phase 1 slice: booking requests (in review, test mode)
+
+- [x] `0020`: `create_rental_order(..., p_request)` for on-request listings: booking `requested`, dates held 24 h, no payment; `respond_booking_request` (approve: renter has 24 h to pay, dates stay held; decline: order cancelled, dates freed; lapsed: cancelled); `expire_booking_requests` cancels lapsed requests and approvals; a trigger refuses to confirm payment for a booking that isn't approved; `attach_checkout_session` lets a renter retry payment while the order is unpaid
+- [x] Listing page "Request to book" for on-request items (same date check and verification as instant booking)
+- [x] Renter order page: request status, "Cancel request", and "Pay" after approval (one open Stripe session at a time; leaving Stripe keeps the approval)
+- [x] `/sell/orders`: "Booking requests" with Accept / Decline and an optional note
+- [ ] Email or SMS notifications for new requests and answers (needs an email provider)
+
+## Phase 1 slice: cancellations (in review, test mode)
+
+- [x] Founder decision 2026-12-09: renter cancels 48 h+ before pick-up = full refund; later = 50%; no self-serve cancel once picked up; vendor cancels = full refund; purchases before pick-up = full refund
+- [x] `0021`: `cancellation_quote` (the policy, computed in the database) and `cancel_paid_order` (records the Stripe refund with the same ledger split as staff refunds, cancels the order, frees dates or units, releases pending deposits; refuses a refund below the policy)
+- [x] Renter/buyer order page: "Cancel booking" shows the refund before confirming; vendor `/sell/orders`: "Cancel booking and refund" with a reason
+- [x] Late cancellations pay the vendor their share of the kept half right away; Stripe Tax reversed for the refund
+
+## Phase 1 slice: condition photos (in review)
+
+- [x] `0022`: private `inspection-photos` bucket (server-only access), one inspection per booking and stage (pick-up, return), `add_inspection_photo` (right stage only, path tied to the booking, SHA-256 required, up to 12 per stage), inspection photos append-only
+- [x] `/sell/orders`: take or upload photos before hand-over and when the item comes back (resized in the browser, camera on phones)
+- [x] Renter's order page and the staff order page show the photos with time and hash, for deposit decisions
+- [ ] Renter's own photos at pick-up (needs a renter-side upload flow)
+
+## Phase 1 slice: vendor insurance certificates (in review)
+
+- [x] `0023`: private `insurance-certificates` bucket (server-only access), `submit_insurance_certificate` (owner or manager, path tied to the store, SHA-256 required, unexpired, up to 3 waiting), `review_insurance_certificate` (staff with insurance_ops, compliance, admin or super_admin: verify, reject with a note, revoke with a note), submitted facts can't be edited or deleted, `expire_insurance_certificates`
+- [x] The public badge comes from `verification_records`: verified until the latest end date of the store's approved certificates, revoked when none is left
+- [x] `/sell/insurance`: upload (PDF or photo, up to 2.5 MB) with coverage type, insured name, insurer, policy number, optional limit and dates; status and staff notes per certificate
+- [x] `/admin/insurance`: review queue with the file (signed link), verify or reject, revoke current ones
+- [ ] Reminder emails before a certificate ends (needs the email provider)
+- [ ] AI reading of the certificate to pre-fill the form (needs the AI provider; staff still decide)
+
+## Phase 1 slice: email notifications (in review)
+
+- [x] `0024`: `email_messages` log (one row per dedupe key, so retries never email twice; staff-readable), `email_recipient` / `store_email_recipients` (server-only, addresses from auth.users)
+- [x] Resend sender with modes: off (logged only), test (only `EMAIL_TEST_RECIPIENTS`, `[TEST]` subjects), live (founder approval); never blocks the order action
+- [x] English and French emails: paid booking or purchase (customer + store team), giveaway claimed, booking request (store), request approved or declined (renter), cancellation with refund amount (both sides), giveaway released (other side), insurance certificate decision (store)
+- [x] `/admin/emails`: recent emails with status; setup in `docs/EMAIL_SETUP.md`
+- [ ] Reminders (pick-up tomorrow, return due, request about to expire, certificate ending): need a scheduler
+- [ ] Bounce and complaint handling (Resend webhook)
+
+## Phase 1 slice: addresses on the map and "near me" search (in review)
+
+- [x] `0025`: `set_address_location` (server-only), `listings_near` (public: share codes and distances rounded up to whole km, never coordinates), spatial index
+- [x] Google Geocoding (server key, off until set): store pick-up addresses are placed on the map at onboarding or on the next dashboard visit; street-level matches with the right postal code count as validated, others ask the store to check the address
+- [x] Browse: "Near" a postal code or town (geocoded, cached a week), "Use my location" (browser, rounded to ~1 km), radius 5 to 100 km, nearest first with approximate distance on each card
+- [ ] Address autocomplete while typing (Places Autocomplete; needs a browser key)
+- [ ] Delivery zones (distance check against the store's delivery radius at checkout)
+- [ ] Re-geocoding when a store edits its address (no address editing yet)
+
+## Phase 1 slice: AI listing assistant (in review)
+
+- [x] "Draft it for me" on Add an item: up to 3 uploaded photos + notes -> Claude (`claude-opus-5-5`, structured output validated against the live category and condition lists, server-side refusal fallback) -> fills the form; prices are labelled suggestions and rounded; "worth checking" list
+- [x] Guardrails: off until key + mode set; store managers only; photos must belong to the store; 20 drafts per person per day; never claims insurance or guarantees; nothing saved without the vendor submitting
+- [x] `0026`: `ai_listing_drafts` usage log (tokens, status), staff-readable
+- [ ] Drafting in French by default for French-speaking vendors (follows the notes' language today)
+
+## Phase 1 slice: scheduled jobs and rental reminders (in review)
+
+- Vercel Schedules (`vercel.json`): hourly housekeeping and daily 10:00 Atlantic reminders, off until `CRON_SECRET` is set. Setup in `docs/SCHEDULED_JOBS.md`.
+- Housekeeping: expires requests, settles abandoned checkouts by asking Stripe (late payments confirmed, expired sessions cancelled), releases giveaway claims after 14 days (emails both sides), expires lapsed insurance certificates, frees lapsed holds.
+- Reminders: pick-up (renter and store) and return (renter), for today and tomorrow, deduplicated per booking.
+- Migration 0027: `stale_unpaid_orders`, `expire_giveaway_claims`, `rental_reminders_due`, `release_expired_holds`, `housekeeping_runs` log; staff view at `/admin/jobs`. Test `22_housekeeping`.
+- Not yet: deposit re-authorisation for rentals longer than 7 days, overdue-return escalation.
+
+## Phase 1 slice: late returns and long-rental deposits (in review, test mode)
+
+- Deposit holds are renewed by the hourly job before they lapse (card holds last about 7 days; the real expiry is read from Stripe's `capture_before`). New hold first, then the old one is released, guarded against races with staff capture/release. A declined renewal opens a staff case and is retried once a day; the old hold stays usable until it lapses.
+- Late returns: the daily job emails the renter and the store the day after the end date, and opens a staff case from 3 days late (critical from 7). Cases are opened once per booking and kind (`open_exception_once`).
+- Migration 0028; test `23_overdue_deposits`.
+- Not yet: late fees (needs a policy decision), Stripe extended authorizations (plan-dependent).
+
+## Phase 1 slice: vendor local delivery (in review, test mode)
+
+- Stores set delivery at `/sell/delivery`: flat fee, optional per-km, a radius (used once addresses are on the map) and a list of towns (used until then; the store's own town always counts).
+- Listing page: pick-up or delivery choice with an address, for rentals (drop-off and collection) and purchases. The server prices delivery (`delivery_quote`), adds the fee to the vendor's line (no commission on it) and to the order total, taxes it with the rest, and stores the address as a snapshot (`attach_delivery`).
+- Orders show the delivery address to the customer, the store and staff only (`order_delivery_address`); vendor buttons read "Mark as delivered".
+- Late renter cancellations keep half of the rental but refund the delivery fee and its tax in full.
+- Migration 0029; test `24_local_delivery`.
+- Not yet: Google address autocomplete (needs the Google key), delivery time slots, reminder emails worded for delivery.
+
+## Phase 1 slice: customer reviews of stores (in review)
+
+- After a completed order (returned rental, picked-up purchase or giveaway), the customer can rate the store 1 to 5 stars with an optional comment, once per store order, within 60 days (`review_eligibility`, `submit_store_review`).
+- Store page and listing pages show the average rating and count, and the store page lists recent reviews with first name and initial only (`store_rating`, `store_reviews_public`).
+- Stores see their reviews at `/sell/reviews`, can reply once publicly, and can report a review; a report opens a staff case.
+- Staff hide or restore reviews at `/admin/reviews` (support, compliance, admin); hiding resolves the open report case. Hidden reviews don't count in the average.
+- Migration 0030; test `25_store_reviews`.
+- Not yet: reviews of customers by stores, review reminder email, photos in reviews.
+
+## Phase 1 slice: order messages (in review)
+
+- One conversation per store order between the customer and the store team (spec §88 "secure messaging"): on the customer's order page, and for stores at `/sell/messages` (inbox with unread counts) and `/sell/messages/[order]`. Orders lists show "new message" badges.
+- Only the two sides can read or send (`order_conversation`, `send_order_message`); staff (support, compliance, claims, admin) read conversations on the staff order page. Messages are append-only.
+- Limits: 2,000 characters, 30 messages per person per hour; a conversation closes 30 days after the order is completed or cancelled.
+- Either side can report a conversation; that opens one staff case per conversation (`report_conversation`).
+- New-message email to the other side (at most one per 15 minutes per conversation), through the existing email setup, so nothing is sent until email is switched on.
+- Migration 0031; test `26_order_messages`.
+- Not yet: photos in messages, push/SMS alerts, automatic flagging of contact details or off-platform payment requests.
+
+## Phase 1 slice: Trust Passport track records (in review)
+
+- Store and listing pages show the store's completed orders and since when it has been on the platform (`store_track_record`, counted from returned rentals and picked-up purchases; demo orders excluded).
+- Store order cards show the customer's passport (`customer_passports`): first name and initial, live checks (email, phone, address, ID) with test-mode checks shown separately, completed rentals and purchases, member since, and late returns or returns with a reported problem. Only members of a store that has an order from that customer can see it; never documents, numbers or addresses.
+- Migration 0032; test `27_track_records`.
+- Not yet: store response times, cancellation rate, using the track record in the risk rules.
+
+## Phase 1 slice: renter home address (in review)
+
+- Founder rule: photo ID only for deposits over $500 (or stricter categories); otherwise email + phone + address. Until now the address step only came from an ID check, so every renter needed ID.
+- `/account/address`: the renter gives their home address (Canadian, postal code checked and normalised). It is private (the person and staff only) and saving it records an `address` verification with source `customer_declared` (`save_home_address`, migration 0033).
+- `/account/verify` now lists email, phone, home address, and photo ID only when the item needs it (checkout returns `id_required`, and the page says so).
+- An ID check no longer revokes a declared address; stores see "address on file" for a declared address and "address" when it came from an ID.
+- Test `28_home_address`.
+- Not yet: confirming the address against the card's billing address or a mailed code.
+
+## Phase 1 slice: privacy self-service (in review)
+
+- `/account/privacy`: what we keep in plain words, "Download my data" (JSON of every table tied to the account, logged, 5 a day) and "Ask to close my account" (staff case due in 30 days, can be withdrawn).
+- `docs/PRIVACY_MODEL.md`: data inventory, who sees what, proposed retention, open questions. Draft for privacy/legal review.
+- Migration 0034 (`privacy_requests`, `log_data_export`, `request_account_closure`, `withdraw_account_closure`); test `29_privacy_requests`.
+- Not yet: automated closure/anonymisation, retention clean-up jobs, privacy policy text.
+
+## Phase 1 slice: risk rules at checkout (in review)
+
+- Deterministic, versioned rules in `src/modules/trust/risk.ts` (spec §17): 2+ returns with a reported problem, 3+ late returns, 5+ orders in 24 hours, or an account under a day old with a deposit/price over $500 send the checkout to manual review. Signals come from order history only (`customer_risk_signals`).
+- Every rental and purchase checkout records an assessment with its signals and reasons (`risk_assessments`).
+- A flagged checkout stops before payment ("our team needs to check this order first"), opens one staff case per customer and listing, and staff can approve that customer for that item for 7 days from the cases page (`approve_risk_review`, `risk_approvals`).
+- Migration 0035; tests `30_risk_reviews`, `risk.test.ts`.
+- Not yet: emailing the customer when approved, rule thresholds editable by staff, payment-risk signals from Stripe Radar.
