@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { abandonCheckout, payApprovedRequest } from "@/modules/booking/checkout";
+import { cancelMyOrder } from "@/modules/booking/cancellations";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
 import { getMyOrder } from "@/modules/booking/orders";
 
@@ -37,4 +38,15 @@ export async function cancelRequestAction(form: FormData): Promise<void> {
     await abandonCheckout(o.id, o.stripe_checkout_session_id);
   }
   redirect(`/orders/${order}`);
+}
+
+/** The renter or buyer cancels a paid order; the refund follows the cancellation policy. */
+export async function cancelOrderAction(form: FormData): Promise<void> {
+  const order = String(form.get("order") ?? "");
+  if (!ORDER.test(order)) redirect("/orders");
+  const user = await requireUser(`/orders/${order}`);
+  const o = await getMyOrder(user.id, order);
+  if (!o) redirect("/orders");
+  const r = await cancelMyOrder(user.id, o.id, String(form.get("reason") ?? ""));
+  redirect(r.ok ? `/orders/${order}` : `/orders/${order}?cancel_error=${r.error}`);
 }

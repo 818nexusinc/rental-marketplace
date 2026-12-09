@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
+import { getCancellationQuote } from "@/modules/booking/cancellations";
 import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
 import { formatCad } from "@/modules/sharing/format";
 import { ORDER_STATUS } from "../status";
-import { cancelClaimAction, cancelRequestAction, payRequestAction } from "./actions";
+import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction } from "./actions";
 
 export const metadata = { title: "Order" };
 
@@ -32,6 +33,8 @@ async function OrderView({ params, searchParams }: Props) {
   const request = order.status === "pending_payment" ? order.items.find((it) => it.request) : undefined;
   const sp = await searchParams;
   const payError = typeof sp.pay_error === "string" ? sp.pay_error : null;
+  const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
+  const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,6 +138,30 @@ async function OrderView({ params, searchParams }: Props) {
           <dd className="text-right tabular-nums">{money(order.deposit_hold_cents)}</dd>
         </>) : null}
       </dl>}
+      {quote?.allowed ? (
+        <details className="rounded-xl border border-zinc-200 p-4">
+          <summary className="cursor-pointer font-medium text-zinc-900">{isRental ? (fr ? "Annuler la réservation" : "Cancel booking") : (fr ? "Annuler l'achat" : "Cancel purchase")}</summary>
+          <div className="mt-3 flex flex-col gap-3 text-sm">
+            <p className="text-zinc-700">{quote.rule === "late_half"
+              ? (fr ? `La prise en charge est dans moins de 48 heures : vous serez remboursé de 50 %, soit ${money(quote.refundCents)}.`
+                    : `Pick-up is less than 48 hours away, so you get a 50% refund: ${money(quote.refundCents)}.`)
+              : (fr ? `Remboursement complet : ${money(quote.refundCents)}.` : `Full refund: ${money(quote.refundCents)}.`)}</p>
+            <p className="text-xs text-zinc-500">{fr
+              ? "Règle : remboursement complet jusqu'à 48 heures avant la prise en charge, 50 % ensuite, aucune annulation après la prise en charge."
+              : "Rule: full refund up to 48 hours before pick-up, 50% after that, no cancellation once picked up."}</p>
+            <form action={cancelOrderAction} className="flex flex-col gap-2">
+              <input type="hidden" name="order" value={order.order_number} />
+              <label className="flex flex-col gap-1">{fr ? "Raison (facultatif)" : "Reason (optional)"}
+                <input name="reason" maxLength={500} className="rounded-lg border border-zinc-300 px-3 py-2" />
+              </label>
+              <button type="submit" className="w-fit rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800">
+                {fr ? `Annuler et rembourser ${money(quote.refundCents)}` : `Cancel and refund ${money(quote.refundCents)}`}
+              </button>
+            </form>
+          </div>
+        </details>
+      ) : null}
+      {cancelError ? <p role="alert" className="text-sm text-red-700">{fr ? "L'annulation n'a pas pu se faire. Réessayez ou contactez-nous." : "We couldn't cancel this order. Please try again or contact us."}</p> : null}
       <p className="text-xs text-zinc-500">{isRental
         ? (fr ? "Cette location n'est pas assurée." : "This rental is not insured.")
         : giveaway

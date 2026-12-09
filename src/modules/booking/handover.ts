@@ -186,6 +186,7 @@ export async function transferVendorShare(t: PayoutTarget, stripe: Stripe): Prom
   const { data: due, error: dueError } = await db.rpc("vendor_amount_due", { p_vendor_order_id: t.vendorOrderId });
   if (dueError) throw new Error(dueError.message);
   const amount = due as number;
+  if (amount <= 0) return "paid"; // nothing owed (e.g. fully refunded)
   if (!t.stripeAccountId || !t.chargeId) {
     await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Payout not sent for order ${t.orderNumber}`,
       related_type: "vendor_order", related_id: t.vendorOrderId, recommended_action: "Check the store's Stripe account and the order's charge" });

@@ -99,7 +99,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/api/webhooks/stripe-payments`: signature verified, deduped, `checkout.session.completed` / `async_payment_succeeded` / `expired`
 - [x] Deposit card hold at pick-up, release at return, vendor transfer after return (see rental handover slice)
 - [x] Staff refunds before the vendor is paid (see staff slice)
-- [ ] Self-serve cancellations by customers or vendors
+- [x] Self-serve cancellations by customers or vendors (see cancellations slice)
 - [x] Sales tax with Stripe Tax (see sales tax slice)
 - [x] Renter verification enforced at checkout (see ID checks slice)
 
@@ -157,3 +157,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Renter order page: request status, "Cancel request", and "Pay" after approval (one open Stripe session at a time; leaving Stripe keeps the approval)
 - [x] `/sell/orders`: "Booking requests" with Accept / Decline and an optional note
 - [ ] Email or SMS notifications for new requests and answers (needs an email provider)
+
+## Phase 1 slice: cancellations (in review, test mode)
+
+- [x] Founder decision 2026-12-09: renter cancels 48 h+ before pick-up = full refund; later = 50%; no self-serve cancel once picked up; vendor cancels = full refund; purchases before pick-up = full refund
+- [x] `0021`: `cancellation_quote` (the policy, computed in the database) and `cancel_paid_order` (records the Stripe refund with the same ledger split as staff refunds, cancels the order, frees dates or units, releases pending deposits; refuses a refund below the policy)
+- [x] Renter/buyer order page: "Cancel booking" shows the refund before confirming; vendor `/sell/orders`: "Cancel booking and refund" with a reason
+- [x] Late cancellations pay the vendor their share of the kept half right away; Stripe Tax reversed for the refund

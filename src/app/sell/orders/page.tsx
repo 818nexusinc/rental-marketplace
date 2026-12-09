@@ -8,7 +8,7 @@ import { expireStaleRequests } from "@/modules/booking/orders";
 import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
-import { checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction } from "./actions";
+import { checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
 import { ERROR_NOTICES, NOTICES } from "./notices";
 
 export const metadata = { title: "Orders" };
@@ -48,6 +48,20 @@ function BookingCard({ b, store, canAct }: { b: VendorBooking; store: string; ca
           <input type="hidden" name="bookingId" value={b.booking_id} />
           <button type="submit" className={buttonClass}>{b.deposit ? "Hold deposit and hand over" : "Mark as picked up"}</button>
         </form>
+      ) : null}
+      {canAct && b.booking_status === "confirmed" ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-zinc-600">Can&apos;t do this booking?</summary>
+          <form action={vendorCancelAction} className="mt-2 flex flex-col gap-2">
+            <input type="hidden" name="store" value={store} />
+            <input type="hidden" name="bookingId" value={b.booking_id} />
+            <p className="text-zinc-600">Cancelling gives the renter a full refund. Frequent cancellations hurt your store&apos;s standing.</p>
+            <label className="flex flex-col gap-1">Reason for the renter
+              <input name="reason" required maxLength={500} className={inputClass} />
+            </label>
+            <button type="submit" className="w-fit rounded-lg border border-red-300 bg-white px-4 py-2 font-medium text-red-800 hover:bg-red-50">Cancel booking and refund</button>
+          </form>
+        </details>
       ) : null}
       {canAct && b.booking_status === "active" ? (
         <form action={checkInAction} className="flex flex-col gap-2">
