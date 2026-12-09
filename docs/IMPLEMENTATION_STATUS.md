@@ -100,7 +100,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Deposit card hold at pick-up, release at return, vendor transfer after return (see rental handover slice)
 - [x] Staff refunds before the vendor is paid (see staff slice)
 - [ ] Self-serve cancellations by customers or vendors
-- [ ] Sales tax (Stripe Tax) before live mode
+- [x] Sales tax with Stripe Tax (see sales tax slice)
 - [x] Renter verification enforced at checkout (see ID checks slice)
 
 ## Phase 1 slice: rental handover, deposit and vendor payout (in review, test mode)
@@ -124,3 +124,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Checkout applies `evaluateCustomerEligibility`: renting needs email, terms, phone and address (level 2); ID above the value threshold or in stricter categories (level 3). Address comes from the ID check, so in practice every renter verifies phone + photo ID once
 - [x] `/account/verify`: step list (email, phone, ID) and "Verify my ID with Stripe" (document + live selfie); return route and webhook record the outcome; Book and pay sends unverified renters here and back
 - [x] Only outcomes are stored: no images, ID numbers or dates of birth
+
+## Phase 1 slice: sales tax (in review, Stripe Tax test mode)
+
+- [x] Founder decision 2026-12-09: the platform charges GST/HST on every order (accountant to confirm before live)
+- [x] Stripe Tax calculation at checkout using the pick-up address (`txcd_99999999`, tax exclusive); HST shown as its own Checkout line and on the order page; `STRIPE_TAX_MODE` switch
+- [x] `0017`: orders store tax and the Stripe Tax calculation/transaction; payment posts HST to 2200 GST/HST payable (never revenue); refunds return HST in proportion; vendor share excludes tax
+- [x] Stripe Tax transaction created after payment and reversed (fully or partly) on refunds, for filing reports

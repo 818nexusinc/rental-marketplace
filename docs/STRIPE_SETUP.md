@@ -14,12 +14,19 @@ Test mode only. Live keys, live mode and `STRIPE_CONNECT_MODE=production` need t
 | `STRIPE_SECRET_KEY` | `sk_test_…` (Developers > API keys). Mark as sensitive. The app refuses live keys in sandbox mode. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` |
 | `STRIPE_CONNECT_MODE` | `sandbox` |
+| `STRIPE_TAX_MODE` | `sandbox` (HST on every order via Stripe Tax; also add the registration below) |
 | `STRIPE_IDENTITY_MODE` | `sandbox` (renter ID checks; Stripe Identity test mode is free) |
 | `STRIPE_ACCOUNTS_WEBHOOK_SECRET` | signing secret from step 3 (`whsec_…`). Mark as sensitive. |
 | `STRIPE_PAYMENTS_WEBHOOK_SECRET` | signing secret from step 4. Mark as sensitive. |
 | `SUPABASE_SERVICE_ROLE_KEY` | must be set: the server records payout status with it |
 
 Redeploy after changing variables.
+
+## Stripe Tax registration (test mode)
+
+Dashboard > Tax > Registrations > Add registration: Canada, GST/HST (and New Brunswick if asked). Without a
+registration Stripe Tax returns $0 tax. Origin address: the business address. An accountant should confirm
+the registrations and the "platform collects on every order" approach before live payments.
 
 ## 3. Webhook for connected accounts
 

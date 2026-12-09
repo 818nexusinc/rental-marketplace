@@ -6,6 +6,7 @@ import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { bookRental } from "./actions";
+import { taxEnabled } from "@/modules/payments/tax";
 
 const CALENDAR_DAYS = 56;
 
@@ -80,6 +81,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
   const money = (c: number) => formatCad(c, locale);
   const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
   const sandbox = paymentsMode === "sandbox";
+  const taxOn = taxEnabled();
   const bookable = paymentsMode !== "disabled" && listing.booking_mode !== "request";
 
   return (
@@ -135,9 +137,9 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
               <dd className="text-right tabular-nums">{money(check.quote.depositCents)}</dd>
             </>) : null}
           </dl>
-          <p className="text-xs text-zinc-500">{sandbox
-            ? (fr ? "Mode test : aucune taxe n'est calculée." : "Test mode: no tax is calculated.")
-            : (fr ? "Taxes calculées au paiement." : "Taxes are calculated at checkout.")}</p>
+          <p className="text-xs text-zinc-500">{taxOn
+            ? (fr ? "TVH ajoutée au paiement, selon le lieu de prise en charge." : "HST is added at checkout, based on the pick-up location.")
+            : (fr ? "Aucune taxe n'est calculée pour l'instant." : "No sales tax is calculated yet.")}</p>
         </div>
       ) : null}
 
@@ -152,7 +154,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
           <input type="hidden" name="end" value={check.end} />
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
           <button type="submit" className={buttonClass}>
-            {fr ? `Réserver et payer ${money(check.quote.subtotalCents)}` : `Book and pay ${money(check.quote.subtotalCents)}`}
+            {fr ? `Réserver et payer ${money(check.quote.subtotalCents)}${taxOn ? " + TVH" : ""}` : `Book and pay ${money(check.quote.subtotalCents)}${taxOn ? " + HST" : ""}`}
           </button>
           <p className="text-xs text-zinc-500">
             {fr ? "Paiement sécurisé par Stripe. Les dates sont retenues pendant 30 minutes." : "Secure payment by Stripe. Your dates are held for 30 minutes."}

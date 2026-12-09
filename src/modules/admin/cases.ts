@@ -2,6 +2,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadBooking, payVendor, stripeFor } from "@/modules/booking/handover";
 import { stripeConnect } from "@/modules/payments/stripe-client";
+import { reverseTax } from "@/modules/payments/tax";
 
 export interface CaseRow {
   id: string; source: string; severity: string; title: string; related_type: string | null; related_id: string | null;
@@ -155,7 +156,15 @@ export async function refundOrder(staffId: string, orderNumber: string, amountCe
       related_type: "order", related_id: order.id, recommended_action: "Record the refund in the ledger", evidence: { error: error.message } });
     return { ok: false, notice: "record_failed" };
   }
-  if (order.refunded_cents + amountCents === order.total_charged_cents) {
+  const full = order.refunded_cents + amountCents === order.total_charged_cents;
+  try {
+    await reverseTax(stripe, order.id, refundId, amountCents, full && order.refunded_cents === 0);
+  } catch (e) {
+    console.error("tax reversal failed", e);
+    await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Tax reversal missing for refund ${refundId}`,
+      related_type: "order", related_id: order.id, recommended_action: "Reverse the Stripe Tax transaction for this refund" });
+  }
+  if (full) {
     for (const b of order.bookings) {
       const ctx = await loadBooking(b.id);
       if (ctx?.deposit?.status === "authorized" && ctx.deposit.stripe_payment_intent_id) {

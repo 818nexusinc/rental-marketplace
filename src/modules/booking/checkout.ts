@@ -4,6 +4,7 @@ import { siteUrl } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { orderSplit } from "@/modules/payments/commission";
 import { stripeConnect } from "@/modules/payments/stripe-client";
+import { calculateRentalTax, recordTaxTransaction, type TaxResult } from "@/modules/payments/tax";
 import { getPublicListing } from "@/modules/sharing/queries";
 import { verifiedKindsForCheckout } from "@/modules/trust/identity";
 import { evaluateCustomerEligibility, type VerificationKind, type VerificationLevel } from "@/modules/trust/levels";
@@ -58,19 +59,29 @@ export async function startRentalCheckout(input: {
       categoryMinLevel: (category?.min_customer_verification_level ?? 1) as VerificationLevel, categoryHighRisk: Boolean(category?.is_high_risk) },
   );
   if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
+
+  let tax: TaxResult;
+  try {
+    tax = await calculateRentalTax(stripe, input.shareCode, quote.subtotalCents + split.customerFeeCents);
+  } catch (e) {
+    console.error("tax calculation failed", e);
+    return { ok: false, error: "failed" };
+  }
   const { data, error } = await db.rpc("create_rental_order", {
     p_customer: input.customerId,
     p_share_code: input.shareCode,
     p_start: check.start,
     p_end: check.end,
     p_quantity: 1,
-    p_price_snapshot: { ...quote, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: 0 },
+    p_price_snapshot: { ...quote, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
     p_subtotal_cents: quote.subtotalCents,
     p_deposit_cents: quote.depositCents,
     p_commission_cents: split.commissionCents,
     p_customer_fee_cents: split.customerFeeCents,
     p_is_sandbox: sandbox,
     p_hold_minutes: HOLD_MINUTES,
+    p_tax_cents: tax.taxCents,
+    p_tax_calculation: tax.calculationId,
   }).single<{ order_id: string; order_number: string; total_cents: number }>();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
 
@@ -87,13 +98,16 @@ export async function startRentalCheckout(input: {
         quantity: 1,
         price_data: {
           currency: "cad",
-          unit_amount: data.total_cents,
+          unit_amount: data.total_cents - tax.taxCents,
           product_data: {
             name: listing.title,
             description: fr ? `Location du ${check.start} au ${check.end} chez ${listing.vendor_name}` : `Rental ${check.start} to ${check.end} from ${listing.vendor_name}`,
           },
         },
-      }],
+      }, ...(tax.taxCents > 0 ? [{
+        quantity: 1,
+        price_data: { currency: "cad", unit_amount: tax.taxCents, product_data: { name: tax.label ?? (fr ? "Taxes" : "Sales tax") } },
+      }] : [])],
       // Saves the card so the refundable deposit can be held at pick-up (card holds last ~7 days).
       customer_creation: "always",
       payment_intent_data: {
@@ -143,6 +157,7 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, str
     p_order_id: orderId, p_customer: id(pi.customer), p_payment_method: id(pi.payment_method), p_charge: id(pi.latest_charge),
   });
   if (detailsError) throw new Error(`payment details not saved: ${detailsError.message}`);
+  if (data === "confirmed" || data === "already_confirmed") await recordTaxTransaction(stripe, orderId);
   return data as string;
 }
 

@@ -59,6 +59,7 @@ async function OrderView({ params }: Props) {
       <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
         <dt className="text-zinc-600">{fr ? "Sous-total" : "Subtotal"}</dt><dd className="text-right tabular-nums">{money(order.subtotal_cents)}</dd>
         {order.fees_cents ? (<><dt className="text-zinc-600">{fr ? "Frais de service" : "Service fee"}</dt><dd className="text-right tabular-nums">{money(order.fees_cents)}</dd></>) : null}
+        {order.tax_cents ? (<><dt className="text-zinc-600">{fr ? "TVH" : "HST"}</dt><dd className="text-right tabular-nums">{money(order.tax_cents)}</dd></>) : null}
         <dt className="font-medium text-zinc-900">{fr ? "Payé" : "Paid"}</dt><dd className="text-right font-medium tabular-nums">{money(order.total_charged_cents)}</dd>
         {order.deposit_hold_cents ? (<>
           <dt className="text-zinc-600">{fr ? "Dépôt remboursable (retenue sur carte avant la prise en charge, pas une assurance)" : "Refundable deposit (card hold before pick-up, not insurance)"}</dt>
