@@ -51,3 +51,7 @@ One switch for everyone. Signed-out choice lives in a cookie; signed-in choice a
 ## 2026-12-09: Store pages follow the account's language (Claude default)
 
 The vendor area (`/sell`) uses the signed-in person's saved language, the same one the header switch sets. Store teams that mix languages each see their own. French wording is Claude's and should be reviewed by a native speaker before launch.
+
+## 2026-12-09: Renters keep their own condition photos (Claude default)
+
+Both sides can photograph the item at pick-up and at return, and staff see both sets when a deposit is disputed. Each side has its own 12-photo limit so one side can't use up the other's. Photos are evidence: they can't be edited or deleted, by either side or by staff.

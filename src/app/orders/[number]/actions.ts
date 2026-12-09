@@ -8,6 +8,8 @@ import { cancelMyOrder } from "@/modules/booking/cancellations";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
 import { getMyOrder } from "@/modules/booking/orders";
 import { submitReview } from "@/modules/reviews/reviews";
+import { addInspectionPhoto } from "@/modules/booking/inspections";
+import { frMessage } from "@/lib/i18n";
 import { reviewSchema } from "@/modules/reviews/schema";
 
 /** The claimer can't pick up a giveaway after all: give it back so someone else can claim it. */
@@ -69,4 +71,15 @@ export async function submitReviewAction(_prev: ReviewFormState, form: FormData)
   if (!r.ok) return { error: r.error };
   updateTag("reviews");
   return { done: true };
+}
+
+/** The renter's own condition photo (already resized in the browser). The database checks it's their order. */
+export async function uploadRenterPhoto(form: FormData): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const user = await requireUser("/orders");
+  const bookingId = String(form.get("bookingId") ?? "");
+  const stage = form.get("stage") === "return" ? "return" : "customer_receipt";
+  const file = form.get("photo");
+  if (!/^[0-9a-f-]{36}$/.test(bookingId) || !(file instanceof Blob)) return { ok: false, error: frMessage("Choose a photo.", user.locale) };
+  const r = await addInspectionPhoto(user.id, bookingId, stage, new Uint8Array(await file.arrayBuffer()), "renter");
+  return r.ok ? r : { ok: false, error: frMessage(r.error, user.locale) };
 }

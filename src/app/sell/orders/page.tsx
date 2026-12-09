@@ -6,12 +6,13 @@ import { requireUser } from "@/lib/auth";
 import { canHandleBookings, listBookingRequests, listVendorBookings, type BookingRequest, type VendorBooking } from "@/modules/booking/handover";
 import { expireStaleRequests } from "@/modules/booking/orders";
 import { listInspectionPhotos, type InspectionSet } from "@/modules/booking/inspections";
-import { InspectionUploader } from "./inspection-uploader";
+import { InspectionUploader } from "@/components/inspection-uploader";
+import { InspectionGallery } from "@/components/inspection-gallery";
 import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
 import { orderDeliveryAddress } from "@/modules/booking/delivery";
-import { checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
+import { uploadInspectionPhoto, checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction, vendorCancelAction } from "./actions";
 import { ERROR_NOTICES, NOTICES, NOTICES_FR } from "./notices";
 import { translator } from "@/lib/i18n";
 import type { Locale } from "@/modules/sharing/format";
@@ -80,8 +81,9 @@ function DepositLine({ b, locale }: { b: VendorBooking; locale: Locale }) {
 function BookingCard({ b, store, canAct, photos, unread, passport, locale }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
-  const pickupUrls = (photos?.customer_receipt ?? []).map((p) => p.url);
-  const returnUrls = (photos?.return ?? []).map((p) => p.url);
+  const ours = (k: "customer_receipt" | "return") => (photos?.[k] ?? []).filter((p) => p.takenBy === "store").map((p) => p.url);
+  const pickupUrls = ours("customer_receipt");
+  const returnUrls = ours("return");
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -95,12 +97,13 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale }: { b
         <span>{t(`You receive ${formatCad(b.subtotal_cents - b.commission_cents, locale)} after return`, `Vous recevez ${formatCad(b.subtotal_cents - b.commission_cents, locale)} après le retour`)}</span>
         <DepositLine b={b} locale={locale} />
       </p>
+      <InspectionGallery set={photos} fr={fr} only={canAct ? "renter" : undefined} />
       {canAct && (b.booking_status === "confirmed" || b.booking_status === "active") ? (
-        <InspectionUploader bookingId={b.booking_id} stage="customer_receipt" initial={pickupUrls} fr={fr}
+        <InspectionUploader bookingId={b.booking_id} stage="customer_receipt" initial={pickupUrls} fr={fr} upload={uploadInspectionPhoto}
           label={b.booking_status === "confirmed" ? t("Condition at pick-up: take photos before handing it over", "État à la cueillette : prenez des photos avant de le remettre") : t("Condition at pick-up", "État à la cueillette")} />
       ) : null}
       {canAct && (b.booking_status === "active" || b.booking_status === "returned" || b.booking_status === "disputed") ? (
-        <InspectionUploader bookingId={b.booking_id} stage="return" initial={returnUrls} fr={fr}
+        <InspectionUploader bookingId={b.booking_id} stage="return" initial={returnUrls} fr={fr} upload={uploadInspectionPhoto}
           label={b.booking_status === "active" ? t("Condition at return: take photos when it comes back", "État au retour : prenez des photos à son retour") : t("Condition at return", "État au retour")} />
       ) : null}
       {canAct && b.booking_status === "confirmed" ? (
@@ -224,7 +227,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   await expireStaleRequests();
   const [bookings, sales, requests, unread] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id)]);
   const passports = await customerPassports(store.id, [...bookings, ...sales, ...requests].map((x) => x.order_number));
-  const photos = await listInspectionPhotos(bookings.filter((b) => ["confirmed", "active", "returned", "disputed"].includes(b.booking_status)).map((b) => b.booking_id));
+  const photos = await listInspectionPhotos(bookings.filter((b) => b.booking_status !== "cancelled").map((b) => b.booking_id));
   const openSales = sales.filter((x) => x.sale_status === "confirmed");
   const pastSales = sales.filter((x) => x.sale_status !== "confirmed");
   const canAct = canHandleBookings(store.role);
@@ -274,7 +277,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">{t("Past", "Passées")}</h2>
           <ul className="flex flex-col gap-3">
-            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} />)}
+            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} />)}
             {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} />)}
           </ul>
         </section>

@@ -1,11 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { preparePhoto } from "../listings/photo-picker";
-import { uploadInspectionPhoto } from "./actions";
+import { preparePhoto } from "@/app/sell/listings/photo-picker";
 
-/** Condition photos for one booking and stage: each photo is resized here, then sent on its own. */
-export function InspectionUploader(props: { bookingId: string; stage: "customer_receipt" | "return"; label: string; initial: string[]; fr?: boolean }) {
+export type UploadPhotoAction = (form: FormData) => Promise<{ ok: true; url: string } | { ok: false; error: string }>;
+
+/**
+ * Condition photos for one booking and stage, by the store or the renter (the action decides):
+ * each photo is resized here, then sent on its own.
+ */
+export function InspectionUploader(props: {
+  bookingId: string; stage: "customer_receipt" | "return"; label: string; initial: string[]; fr?: boolean; upload: UploadPhotoAction; hint?: string;
+}) {
   const [urls, setUrls] = useState<string[]>(props.initial);
   const [busy, setBusy] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
@@ -23,7 +29,7 @@ export function InspectionUploader(props: { bookingId: string; stage: "customer_
         form.set("bookingId", props.bookingId);
         form.set("stage", props.stage);
         form.set("photo", await preparePhoto(file));
-        const r = await uploadInspectionPhoto(form);
+        const r = await props.upload(form);
         if (r.ok) setUrls((u) => [...u, r.url]);
         else setMessage(r.error);
       } catch {
@@ -52,7 +58,7 @@ export function InspectionUploader(props: { bookingId: string; stage: "customer_
         {busy ? t(`Uploading ${busy}…`, `Téléversement de ${busy}…`) : urls.length ? t("Add more photos", "Ajouter d'autres photos") : t("Add photos", "Ajouter des photos")}
         <input ref={input} type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={(e) => add(e.target.files)} />
       </label>
-      <p className="text-xs text-zinc-500">{t("Photograph every side and any existing marks. Photos are kept as evidence and can't be deleted.", "Photographiez chaque côté et toute marque existante. Les photos sont conservées comme preuve et ne peuvent pas être supprimées.")}</p>
+      <p className="text-xs text-zinc-500">{props.hint ?? t("Photograph every side and any existing marks. Photos are kept as evidence and can't be deleted.", "Photographiez chaque côté et toute marque existante. Les photos sont conservées comme preuve et ne peuvent pas être supprimées.")}</p>
       {message ? <p role="alert" className="text-xs text-red-700">{message}</p> : null}
     </div>
   );

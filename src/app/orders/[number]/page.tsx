@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { buttonClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { InspectionGallery } from "@/components/inspection-gallery";
+import { InspectionUploader } from "@/components/inspection-uploader";
 import { getCancellationQuote } from "@/modules/booking/cancellations";
 import { orderDeliveryAddress } from "@/modules/booking/delivery";
-import { listInspectionPhotos } from "@/modules/booking/inspections";
+import { listInspectionPhotos, type InspectionSet } from "@/modules/booking/inspections";
 import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
 import { reviewStateForOrder } from "@/modules/reviews/reviews";
 import { getConversation, markRead } from "@/modules/messages/messages";
@@ -15,11 +16,33 @@ import { stars } from "@/modules/reviews/schema";
 import { formatCad } from "@/modules/sharing/format";
 import { ReviewForm } from "./review-form";
 import { ORDER_STATUS } from "../status";
-import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction } from "./actions";
+import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction, uploadRenterPhoto } from "./actions";
 
 export const metadata = { title: "Order" };
 
 type Props = { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/**
+ * The renter's own condition photos: while the item is waiting or out, they can add photos at
+ * pick-up and at return (their record if the store later reports damage). The store's photos show read-only.
+ */
+function RenterPhotos({ bookingId, status, set, fr }: { bookingId: string; status: string | null; set?: InspectionSet; fr: boolean }) {
+  const t = (en: string, frText: string) => (fr ? frText : en);
+  const mine = (k: "customer_receipt" | "return") => (set?.[k] ?? []).filter((p) => p.takenBy === "renter").map((p) => p.url);
+  const pickup = status === "confirmed" || status === "active";
+  const back = status === "active" || status === "returned" || status === "disputed";
+  const hint = t("Photograph every side and any existing marks: they're your record if the store reports damage. Photos are kept as evidence and can't be deleted.",
+    "Photographiez chaque côté et toute marque existante : c'est votre preuve si la boutique signale un dommage. Les photos sont conservées comme preuve et ne peuvent pas être supprimées.");
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      {pickup ? <InspectionUploader bookingId={bookingId} stage="customer_receipt" initial={mine("customer_receipt")} fr={fr} upload={uploadRenterPhoto} hint={hint}
+        label={t("Your photos at pick-up: take them before you leave with it", "Vos photos à la prise en charge : prenez-les avant de partir avec l'article")} /> : null}
+      {back ? <InspectionUploader bookingId={bookingId} stage="return" initial={mine("return")} fr={fr} upload={uploadRenterPhoto} hint={hint}
+        label={t("Your photos at return: take them when you hand it back", "Vos photos au retour : prenez-les quand vous le rapportez")} /> : null}
+      <InspectionGallery set={set} fr={fr} only={pickup || back ? "store" : undefined} />
+    </div>
+  );
+}
 
 function localDay(iso: string | null, locale: string) {
   if (!iso) return "";
@@ -145,7 +168,7 @@ async function OrderView({ params, searchParams }: Props) {
                 : delivery ? (fr ? "Le vendeur vous le livre." : "The vendor delivers it to you.")
                 : (fr ? "À récupérer chez le vendeur." : "Pick up from the vendor.")}</p>
             ) : null}
-            {it.booking_id ? <InspectionGallery set={photos.get(it.booking_id)} fr={fr} /> : null}
+            {it.booking_id ? <RenterPhotos bookingId={it.booking_id} status={it.booking_status} set={photos.get(it.booking_id)} fr={fr} /> : null}
           </li>
         ))}
       </ul>
