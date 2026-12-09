@@ -10,7 +10,9 @@ create table if not exists auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   raw_user_meta_data jsonb default '{}',
-  email_confirmed_at timestamptz
+  email_confirmed_at timestamptz,
+  phone text,
+  phone_confirmed_at timestamptz
 );
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
@@ -42,3 +44,7 @@ create table if not exists storage.objects (
 alter table storage.objects enable row level security;
 -- As on Supabase, API roles can use extension functions.
 grant usage on schema extensions to anon, authenticated, service_role;
+-- As on Supabase, the service role can use every table in public (it also bypasses RLS).
+grant usage on schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;

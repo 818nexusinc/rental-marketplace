@@ -8,7 +8,7 @@
 | Stripe Identity | ID + selfie checks | MVP | Access for a Canada-based business | Public beta for CA businesses as of Dec 2026 (docs.stripe.com/identity/use-cases); cannot verify under-16s. Fallback: Persona, Veriff |
 | Stripe Tax | GST/HST/PST/QST | MVP | Tax registrations; accountant review | |
 | Google Maps Platform | Autocomplete, geocoding, validation, routes | MVP | Billing account, restricted keys | Debounce autocomplete, use session tokens |
-| Twilio Verify | Phone verification | MVP | Account with Canadian sender | |
+| Twilio Verify | Phone verification | MVP | Twilio account (paid per check), connected in Supabase Auth > Sign In / Providers > Phone; then `PHONE_VERIFICATION_MODE=production` | Founder approval needed: chargeable. Test with Supabase test numbers and `sandbox` first |
 | Resend | Email | MVP | Verified domain | CASL consent for marketing |
 | Anthropic (via AI Gateway) | Listing assistant, later agents | MVP | API key, budget cap | No identity documents sent to models |
 | Freightcom | Rates, booking, labels, tracking | Phase 2 | Account, API key, written permission for account model | Docs show rate, shipment, finance, service, manifest endpoints; polling for long requests; no webhooks documented |

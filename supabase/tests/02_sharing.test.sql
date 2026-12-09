@@ -93,3 +93,12 @@ do $$ begin
 end $$;
 
 \echo 'sharing invariants passed'
+
+-- Search over the public view (browse page)
+set role anon;
+do $$ begin
+  assert (select count(*) from public.public_listings where search_tsv @@ websearch_to_tsquery('simple', 'folding')) = 1, 'keyword search';
+  assert (select category_rank from public.public_listings where title = 'Folding tables') = 2, 'category rank exposed';
+end $$;
+reset role;
+\echo 'search invariants passed'

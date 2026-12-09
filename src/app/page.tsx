@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const pillars = [
   { title: "Rent or buy on one page", body: "Every item can be offered for rent, for sale, or both, with live availability so nothing is double-booked." },
   { title: "Verified people and businesses", body: "Checks scale with the transaction: email and phone for small orders, ID for valuable rentals, business checks for vendors." },
@@ -23,6 +25,13 @@ export default function Home() {
           A marketplace for party gear, tools, equipment and more, built around trust you can check and
           prices you can see before you pay.
         </p>
+        <form action="/browse" method="get" role="search" className="flex max-w-xl gap-2">
+          <label htmlFor="home-q" className="sr-only">Search items</label>
+          <input id="home-q" name="q" type="search" placeholder="Tent, drill, projector…"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-600" />
+          <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800">Search</button>
+        </form>
+        <p className="text-sm"><Link href="/browse" className="text-emerald-800 underline">Browse everything in New Brunswick</Link></p>
       </header>
 
       <section aria-labelledby="pillars" className="flex flex-col gap-6">
