@@ -1,5 +1,5 @@
+import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TrackRecord, RatingBadge } from "@/components/store-reviews";
@@ -7,7 +7,7 @@ import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, formatCad, isGiveaway, offerLabels, pickLocale, type Locale } from "@/modules/sharing/format";
+import { badgeLabels, formatCad, isGiveaway, offerLabels, type Locale } from "@/modules/sharing/format";
 import { defaultShareText } from "@/modules/sharing/links";
 import { getPublicListing, type PublicListing } from "@/modules/sharing/queries";
 import { BuyBox } from "./buy-box";
@@ -45,7 +45,7 @@ async function ListingView({ params, searchParams }: Props) {
   if (!listing) notFound();
 
   const sp = await searchParams;
-  const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
+  const locale = await requestLocale(sp.lang);
   const fr = locale === "fr-CA";
   const canRent = listing.daily_rate_cents != null;
   const giveaway = isGiveaway(listing);

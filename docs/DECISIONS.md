@@ -43,3 +43,7 @@
 
 Staff can refund after payout. The store gives back its share of the refund (amount minus HST and commission, same split as before payout) through a Stripe transfer reversal; the platform keeps absorbing its commission share. If the reversal fails (for example the store's Stripe balance can't cover it), the refund still goes to the customer and a critical case asks staff to recover the money: 818 Nexus carries that loss risk (decided earlier for payout accounts). Founder can change who bears the commission part.
 
+## 2026-12-09: Language switch in the header (Claude default)
+
+One switch for everyone. Signed-out choice lives in a cookie; signed-in choice also goes on the profile so emails follow it. A `?lang=` link still wins so shared links open in the sharer's language. French wording is Claude's and should be reviewed by a native speaker before launch.
+

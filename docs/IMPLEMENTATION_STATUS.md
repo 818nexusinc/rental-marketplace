@@ -285,3 +285,11 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0036`: `refund_split` (one place for how a refund divides: HST, each store's share, commission), `record_refund` takes `p_after_payout` (default keeps the old "vendor already paid" guard), `transfer_reversals` table and `record_transfer_reversal` (idempotent per Stripe reversal; never more than the store's share of that refund or what's left of its transfer). Ledger: the refund leaves the paid store owing its share; the reversal clears it
 - [x] `/admin/orders/[number]`: Refund is offered after payout too; the store's share is reversed from its Stripe transfer. Any share that can't be reversed opens a critical "Recover ... from the store" case
 - Not yet: showing reversals to the store on its order page, refunds started by the store, returns policy for purchases (when a customer may ask for a refund after pick-up).
+
+## Phase 1 slice: French for the everyday pages
+
+- [x] Header language switch ("Français" / "English") on every page: remembered in a cookie for a year and, when signed in, saved on the account (`0037`: `set_preferred_locale`). Sign-in and sign-up set the cookie from the account's language
+- [x] Page language order: `?lang=` link, then the switch, then the account's saved language, then the browser
+- [x] French text: header, home page, sign-in, sign-up (incl. form errors), account page, phone check (incl. error messages). Browse, listing, storefront, orders, verify, address and privacy pages were already bilingual
+- Not yet: French for the vendor area (`/sell`), the `<html lang>` attribute (still en-CA), professional review of the French wording. Staff pages (`/admin`) stay English
+

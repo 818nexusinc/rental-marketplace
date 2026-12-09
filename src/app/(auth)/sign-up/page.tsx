@@ -1,22 +1,28 @@
 import { Suspense } from "react";
 import { safeNext } from "@/lib/auth";
+import { requestLocale } from "@/lib/locale";
 import { SignUpForm } from "./sign-up-form";
 
-export const metadata = { title: "Create an account" };
+export const metadata = { title: "Create an account · Créer un compte" };
 
-async function Form({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
-  return <SignUpForm next={safeNext(next)} />;
-}
+type SP = Promise<{ next?: string; lang?: string }>;
 
-export default function SignUpPage(props: { searchParams: Promise<{ next?: string }> }) {
+async function Form({ searchParams }: { searchParams: SP }) {
+  const { next, lang } = await searchParams;
+  const fr = (await requestLocale(lang)) === "fr-CA";
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Create your account</h1>
-      <p className="text-sm text-zinc-600">One account lets you rent, buy and sell.</p>
-      <Suspense fallback={null}>
-        <Form searchParams={props.searchParams} />
-      </Suspense>
+      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{fr ? "Créez votre compte" : "Create your account"}</h1>
+      <p className="text-sm text-zinc-600">{fr ? "Un seul compte pour louer, acheter et vendre." : "One account lets you rent, buy and sell."}</p>
+      <SignUpForm next={safeNext(next)} fr={fr} />
     </>
+  );
+}
+
+export default function SignUpPage(props: { searchParams: SP }) {
+  return (
+    <Suspense fallback={null}>
+      <Form searchParams={props.searchParams} />
+    </Suspense>
   );
 }

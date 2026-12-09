@@ -11,6 +11,12 @@ describe("format helpers", () => {
     expect(pickLocale("en-US", "fr")).toBe("fr-CA");
     expect(pickLocale(null)).toBe("en-CA");
   });
+  it("lets the header switch override the browser, and a ?lang link override both", () => {
+    expect(pickLocale("en-US", null, "fr")).toBe("fr-CA");
+    expect(pickLocale("fr-CA", null, "en")).toBe("en-CA");
+    expect(pickLocale("en-US", "en", "fr")).toBe("en-CA");
+    expect(pickLocale("fr-CA", null, "garbage")).toBe("fr-CA");
+  });
   it("never shows address badges publicly", () => {
     expect(badgeLabels(["address", "identity_document"], "en-CA")).toEqual(["ID verified"]);
   });
