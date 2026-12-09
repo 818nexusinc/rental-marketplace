@@ -18,4 +18,11 @@ export const STAFF_NOTICES: Record<string, { text: string; error: boolean }> = {
   payout_delayed: { text: "Deposit settled, but the vendor transfer failed. A case was opened.", error: false },
   refunded: { text: "Refund sent.", error: false },
   case_closed: { text: "Case closed.", error: false },
+  cert_verified: { text: "Certificate verified. The store now shows the insurance badge.", error: false },
+  cert_rejected: { text: "Certificate rejected. The store sees your note.", error: false },
+  cert_revoked: { text: "Certificate revoked. The badge stays only if another verified certificate is still valid.", error: false },
+  note_required: { text: "Write a note the store will see.", error: true },
+  not_pending: { text: "Someone already decided on this certificate.", error: true },
+  cert_expired: { text: "This certificate has already ended, so it can't be verified.", error: true },
+  cert_failed: { text: "That didn't save. Try again.", error: true },
 };

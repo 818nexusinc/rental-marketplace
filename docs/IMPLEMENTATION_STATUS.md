@@ -171,3 +171,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell/orders`: take or upload photos before hand-over and when the item comes back (resized in the browser, camera on phones)
 - [x] Renter's order page and the staff order page show the photos with time and hash, for deposit decisions
 - [ ] Renter's own photos at pick-up (needs a renter-side upload flow)
+
+## Phase 1 slice: vendor insurance certificates (in review)
+
+- [x] `0023`: private `insurance-certificates` bucket (server-only access), `submit_insurance_certificate` (owner or manager, path tied to the store, SHA-256 required, unexpired, up to 3 waiting), `review_insurance_certificate` (staff with insurance_ops, compliance, admin or super_admin: verify, reject with a note, revoke with a note), submitted facts can't be edited or deleted, `expire_insurance_certificates`
+- [x] The public badge comes from `verification_records`: verified until the latest end date of the store's approved certificates, revoked when none is left
+- [x] `/sell/insurance`: upload (PDF or photo, up to 2.5 MB) with coverage type, insured name, insurer, policy number, optional limit and dates; status and staff notes per certificate
+- [x] `/admin/insurance`: review queue with the file (signed link), verify or reject, revoke current ones
+- [ ] Reminder emails before a certificate ends (needs the email provider)
+- [ ] AI reading of the certificate to pre-fill the form (needs the AI provider; staff still decide)
