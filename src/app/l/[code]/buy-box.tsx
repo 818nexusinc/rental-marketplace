@@ -43,8 +43,8 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   const money = (c: number) => formatCad(c, locale);
 
   return (
-    <section aria-labelledby="buy" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
-      <h2 id="buy" className="font-semibold text-zinc-900">{fr ? "Acheter" : "Buy"}</h2>
+    <section aria-labelledby="buy" className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-white p-5 shadow-ink">
+      <h2 id="buy" className="text-xl font-bold text-ink">{fr ? "Acheter" : "Buy"}</h2>
       <p className="text-sm text-zinc-700">
         {fr ? `${money(price)} chacun.` : `${money(price)} each.`}
       </p>
@@ -63,7 +63,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
           {max > 1 ? (
             <div className="flex items-center gap-3">
-              <label htmlFor="quantity" className="text-sm font-medium text-zinc-900">{fr ? "Quantité" : "Quantity"}</label>
+              <label htmlFor="quantity" className="text-sm font-bold text-ink">{fr ? "Quantité" : "Quantity"}</label>
               <select id="quantity" name="quantity" defaultValue="1" className={`${inputClass} w-24`}>
                 {Array.from({ length: max }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
               </select>
@@ -73,7 +73,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
           <button type="submit" className={buttonClass}>
             {fr ? `Acheter${taxOn ? " (+ TVH)" : ""}` : `Buy now${taxOn ? " (+ HST)" : ""}`}
           </button>
-          <p className="text-xs text-zinc-500">
+          <p className="text-sm text-zinc-600">
             {fr
               ? "Paiement sécurisé par Stripe. L'article est réservé pour vous pendant 30 minutes, puis jusqu'à la prise en charge une fois payé."
               : "Secure payment by Stripe. The item is held for you for 30 minutes, then until pick-up once paid."}

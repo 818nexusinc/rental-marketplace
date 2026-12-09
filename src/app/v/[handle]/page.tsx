@@ -7,7 +7,9 @@ import { TrackRecord, RatingBadge, StoreReviews } from "@/components/store-revie
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, offerLabels } from "@/modules/sharing/format";
+import { badgeLabels } from "@/modules/sharing/format";
+import { ListingCard } from "@/components/listing-card";
+import { StoreBands, StoreBuoy } from "@/components/store-buoy";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
 type Props = {
@@ -42,58 +44,78 @@ async function StorefrontView({ params, searchParams }: Props) {
   const badges = badgeLabels(store.badges, locale);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        {store.logo_path ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
-          <img src={publicStorageUrl(store.logo_path, "vendor-logos")} alt="" className="h-20 w-20 rounded-2xl object-cover" />
-        ) : null}
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{store.display_name}</h1>
-          <RatingBadge handle={store.handle} fr={fr} />
-          <TrackRecord handle={store.handle} fr={fr} />
-          {store.service_area_text ? <p className="text-zinc-600">{store.service_area_text}</p> : null}
-          {badges.length ? (
-            <ul className="flex flex-wrap gap-2">
-              {badges.map((b) => <li key={b} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">{b}</li>)}
-            </ul>
-          ) : null}
+    <main className="flex w-full flex-col">
+      <header className="border-b-2 border-ink bg-white">
+        <StoreBands handle={store.handle} className="h-5" />
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:px-6 sm:py-10">
+          <div className="relative shrink-0">
+            {store.logo_path ? (
+              // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
+              <img src={publicStorageUrl(store.logo_path, "vendor-logos")} alt="" className="h-28 w-28 rounded-[28px] border-2 border-ink object-cover shadow-ink" />
+            ) : (
+              <span className="flex h-28 w-28 items-center justify-center rounded-[28px] border-2 border-ink bg-fog shadow-ink">
+                <StoreBuoy handle={store.handle} className="bob h-20 w-14" />
+              </span>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-3xl font-extrabold leading-tight text-ink sm:text-5xl">{store.display_name}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <RatingBadge handle={store.handle} fr={fr} />
+              {store.service_area_text ? (
+                <span className="inline-flex items-center gap-1.5 text-zinc-700">
+                  <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true"><path d="M10 18s6-5.5 6-10a6 6 0 10-12 0c0 4.5 6 10 6 10z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="10" cy="8" r="2" fill="currentColor" /></svg>
+                  {store.service_area_text}
+                </span>
+              ) : null}
+            </div>
+            <TrackRecord handle={store.handle} fr={fr} />
+            {badges.length ? (
+              <ul className="flex flex-wrap gap-2">
+                {badges.map((b) => (
+                  <li key={b} className="inline-flex items-center gap-1 rounded-full bg-kelp-soft px-2.5 py-0.5 text-sm font-bold text-kelp">
+                    <svg viewBox="0 0 14 14" className="h-3 w-3" aria-hidden="true"><path d="M2 7.5l3 3 7-7" stroke="currentColor" strokeWidth="2.4" fill="none" /></svg>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </div>
       </header>
 
-      {store.bio ? <p className="max-w-3xl whitespace-pre-line text-zinc-700">{store.bio}</p> : null}
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-10 sm:px-6">
+        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+          {store.bio ? <p className="whitespace-pre-line text-lg leading-relaxed text-zinc-700">{store.bio}</p> : <span />}
+          <SharePanel
+            baseUrl={siteUrl()}
+            target={{ kind: "storefront", handle: store.handle }}
+            text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
+            imagePath={`/v/${store.handle}/opengraph-image`}
+            locale={locale}
+          />
+        </div>
 
-      <SharePanel
-        baseUrl={siteUrl()}
-        target={{ kind: "storefront", handle: store.handle }}
-        text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
-        imagePath={`/v/${store.handle}/opengraph-image`}
-        locale={locale}
-      />
+        <section aria-labelledby="items" className="flex flex-col gap-5">
+          <h2 id="items" className="flex items-center gap-3 text-2xl font-bold text-ink sm:text-3xl">
+            {fr ? "Articles" : "Items"}
+            <span className="rounded-full border-2 border-ink bg-give px-3 py-0.5 font-sans text-base font-bold">{listings.length}</span>
+          </h2>
+          {listings.length === 0 ? (
+            <p className="rounded-3xl border-2 border-dashed border-ink bg-white p-8 text-lg text-zinc-700">{fr ? "Aucun article publié pour le moment." : "No items published yet."}</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+              {listings.map((l, i) => (
+                <li key={l.share_code} className="animate-rise" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
+                  <ListingCard listing={l} locale={locale} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section aria-labelledby="items" className="flex flex-col gap-4">
-        <h2 id="items" className="text-xl font-semibold text-zinc-900">
-          {fr ? `Articles (${listings.length})` : `Items (${listings.length})`}
-        </h2>
-        {listings.length === 0 ? (
-          <p className="text-zinc-600">{fr ? "Aucun article publié pour le moment." : "No items published yet."}</p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((l) => (
-              <li key={l.share_code} className="rounded-xl border border-zinc-200 p-4">
-                <a href={`/l/${l.share_code}`} className="flex flex-col gap-1">
-                  <span className="font-medium text-zinc-900">{l.title}</span>
-                  <span className="text-sm text-zinc-600">
-                    {offerLabels(l, locale)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <StoreReviews handle={store.handle} fr={fr} />
+        <StoreReviews handle={store.handle} fr={fr} />
+      </div>
 
       <Suspense fallback={null}>
         <VisitTracker target={{ kind: "storefront", handle: store.handle }} searchParams={searchParams} locale={locale} />
@@ -104,7 +126,7 @@ async function StorefrontView({ params, searchParams }: Props) {
 
 export default function StorefrontPage(props: Props) {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-5xl px-6 py-10 text-zinc-500">Loading…</div>}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-6 py-10"><div className="h-40 animate-pulse rounded-3xl bg-fog" /></div>}>
       <StorefrontView {...props} />
     </Suspense>
   );

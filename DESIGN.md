@@ -74,6 +74,12 @@ Motion answers people or marks arrival; it is never constant decoration except t
 - Header: sticky, white, buoy mark + wordmark; phones get a `<details>` menu that works without JS.
 - Footer: buoy bands, shop and sell links, HST note.
 
+- Store signature: `src/components/store-buoy.tsx` gives every store its own three buoy colours from
+  its handle (banner bands, and the buoy shown when a store has no logo).
+- Listing photo morph: the card photo and the listing page's main photo share a `ViewTransition`
+  name, so opening a listing grows the photo into place (browsers without support just navigate).
+- Not found: `src/app/not-found.tsx`, a tag that fell off the line, in English and French.
+
 ## Icons and imagery
 
 Inline stroke SVGs (2 to 2.5px, round joins) in `currentColor`. No emoji. Listing photos are the
