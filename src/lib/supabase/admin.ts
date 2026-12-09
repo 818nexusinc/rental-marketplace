@@ -14,3 +14,17 @@ export function createSupabaseAdminClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+/**
+ * Why the service-role client can't work, or null if the key looks usable. Supabase service keys
+ * are either legacy JWTs ("eyJ...") or new secret keys ("sb_secret_..."); anything else is a
+ * placeholder. Lets staff pages explain a setup gap instead of crashing.
+ */
+export function serviceKeyProblem(source: Record<string, string | undefined> = process.env): string | null {
+  const key = source.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!key) return "SUPABASE_SERVICE_ROLE_KEY is not set in this deployment's environment.";
+  if (!key.startsWith("eyJ") && !key.startsWith("sb_secret_")) {
+    return "SUPABASE_SERVICE_ROLE_KEY doesn't look like a Supabase service key (it should start with eyJ or sb_secret_). It may still be a placeholder.";
+  }
+  return null;
+}

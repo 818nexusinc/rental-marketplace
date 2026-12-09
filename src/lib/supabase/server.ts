@@ -5,8 +5,10 @@ import { serverEnv } from "@/lib/env";
 
 /** Supabase client acting as the signed-in user; row-level security applies. */
 export async function createSupabaseServerClient() {
-  const env = serverEnv();
+  // Read cookies first: it marks the caller as request-time, so prerendering stops here and
+  // builds don't need Supabase env vars (Vercel previews without env still build).
   const cookieStore = await cookies();
+  const env = serverEnv();
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),

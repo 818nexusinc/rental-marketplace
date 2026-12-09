@@ -44,3 +44,11 @@ status is in `docs/IMPLEMENTATION_STATUS.md`; decisions are logged in `docs/DECI
 - `supabase/migrations`: schema source of truth. `supabase/tests`: database invariant tests.
 - `docs/`: plan, status, decisions, dependencies, limitations.
 
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

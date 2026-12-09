@@ -10,4 +10,6 @@ psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f supabase/tests/local-auth-stub.sql
 for f in supabase/migrations/*.sql; do
   psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f"
 done
-psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f supabase/tests/invariants.sql
+for t in supabase/tests/*.test.sql; do
+  psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$t"
+done

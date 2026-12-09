@@ -1,0 +1,24 @@
+import { ImageResponse } from "next/og";
+import { getPublicStorefront } from "@/modules/sharing/queries";
+
+export const alt = "Store preview";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const result = await getPublicStorefront(handle);
+  const name = result?.store.display_name ?? "Store not available";
+  const verified = result?.store.badges.some((b) => b === "identity_document" || b === "business");
+  return new ImageResponse(
+    (
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: "100%", height: "100%", padding: 80, gap: 24, background: "#ecfdf5", fontFamily: "sans-serif" }}>
+        <div style={{ fontSize: 72, fontWeight: 700, color: "#18181b" }}>{name}</div>
+        {result ? <div style={{ fontSize: 36, color: "#047857" }}>{`${result.store.listing_count} items to rent or buy`}</div> : null}
+        {result?.store.service_area_text ? <div style={{ fontSize: 30, color: "#3f3f46" }}>{result.store.service_area_text}</div> : null}
+        {verified ? <div style={{ fontSize: 28, color: "#065f46" }}>✓ Verified vendor</div> : null}
+      </div>
+    ),
+    size,
+  );
+}
