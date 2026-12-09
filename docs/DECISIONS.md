@@ -55,3 +55,7 @@ The vendor area (`/sell`) uses the signed-in person's saved language, the same o
 ## 2026-12-09: Renters keep their own condition photos (Claude default)
 
 Both sides can photograph the item at pick-up and at return, and staff see both sets when a deposit is disputed. Each side has its own 12-photo limit so one side can't use up the other's. Photos are evidence: they can't be edited or deleted, by either side or by staff.
+
+## 2026-12-09: Giving without a store uses a personal giving page (Claude default)
+
+Givers fill in only a name and a pick-up address; the app creates an individual "store" for them behind the scenes so giveaways reuse the existing claim, pick-up and review flow. They can rent or sell later from the same page. Founder can rename it or simplify the dashboard for givers.

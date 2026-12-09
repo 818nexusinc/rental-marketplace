@@ -68,6 +68,7 @@ const FR_MESSAGES: Record<string, string> = {
   "The assistant couldn't draft this one. Please fill the form yourself.": "L'assistant n'a pas pu rédiger celle-ci. Veuillez remplir le formulaire vous-même.",
   "The assistant is busy. Try again in a minute.": "L'assistant est occupé. Réessayez dans une minute.",
   "The assistant didn't answer. Please try again or fill the form yourself.": "L'assistant n'a pas répondu. Réessayez ou remplissez le formulaire vous-même.",
+  "Enter the name people see": "Entrez le nom affiché",
   // delivery
   "Set a delivery fee (0 for free delivery).": "Indiquez des frais de livraison (0 pour la livraison gratuite).",
   "List the towns you deliver to, or a distance.": "Indiquez les localités où vous livrez, ou une distance.",

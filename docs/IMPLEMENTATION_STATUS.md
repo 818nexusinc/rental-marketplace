@@ -147,7 +147,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0019`: a giveaway is a sale offer at $0 and can't also be rented (`save_listing`); `claim_giveaway` (no payment, confirmed at once, one unit, one open claim per item per person, at most 3 open giveaway claims per person, holds the unit until pick-up); `release_giveaway_claim` (giver after a no-show, or claimer) frees the unit; pick-up uses `complete_sale_pickup`. No ledger entries, no commission, no Stripe. Service-role only
 - [x] Listing form: "Give it away free"; listing page "Claim it (free)" box; "Free (giveaway)" label on cards, store pages and link previews; "Free (giveaways)" browse filter; share text "Free to a good home"
 - [x] `/sell/orders`: claimed giveaways with "Customer picked it up" and "Didn't show up: release it"; customer order page with "I can't make it: release it"
-- [ ] Giving away without opening a store (individual givers still use the store set-up)
+- [x] Giving away without opening a store (`/give`, see below)
 - [ ] Automatic release of claims not picked up after N days
 
 ## Phase 1 slice: booking requests (in review, test mode)
@@ -307,3 +307,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0038`: each photo records who took it (`taken_by` store or renter); the database refuses renter photos from anyone but the order's customer; same private bucket, SHA-256 and append-only rules as store photos
 - [x] Store order cards, the renter's order page and the staff order page show both sides' photos, labelled ("At pick-up: renter's photos"), English and French
 - Not yet: asking the renter to confirm the store's pick-up photos, AI comparison of pick-up and return photos (needs the AI provider; staff would still decide)
+
+## Phase 1 slice: giving without a store
+
+- [x] `/give` ("Give away" in the header, link on the home page): someone without a store gives their name and pick-up address (filled in from their saved home address) and goes straight to "What are you giving away?" with "Give it away free" ticked
+- [x] Behind it is a personal (individual) store that only gives, with no delivery and an automatic store link (name plus 4 random characters). People who already run a store go straight to adding a giveaway
+- [x] No new SQL: uses the same store set-up, New Brunswick rule and 3-store limit
+- Not yet: a lighter dashboard for givers (they see the full store area today), giving without a street address (meeting point instead)

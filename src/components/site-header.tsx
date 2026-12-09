@@ -14,6 +14,7 @@ async function HeaderNav() {
       <div className="flex items-center gap-6">
         <Link href="/" className="font-semibold text-zinc-900">{fr ? "Marché de location" : "Rental Marketplace"}</Link>
         <Link href="/browse" className="text-sm text-zinc-700 hover:text-zinc-900">{fr ? "Parcourir" : "Browse"}</Link>
+        <Link href="/give" className="text-sm text-zinc-700 hover:text-zinc-900">{fr ? "Donner" : "Give away"}</Link>
       </div>
       <div className="flex items-center gap-4 text-sm">
         <LanguageSwitch locale={locale} />
