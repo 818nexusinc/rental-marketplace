@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyOrderConfirmed, notifyRequestReceived } from "@/modules/notifications/events";
 import { formatCad } from "@/modules/sharing/format";
 import type Stripe from "stripe";
 import { siteUrl } from "@/lib/env";
@@ -91,7 +92,10 @@ export async function startRentalCheckout(input: {
   }).single<{ order_id: string; order_number: string; total_cents: number }>();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
   // The vendor answers first; the renter pays from their order page once approved.
-  if (request) return { ok: true, url: `/orders/${data.order_number}` };
+  if (request) {
+    await notifyRequestReceived(data.order_id);
+    return { ok: true, url: `/orders/${data.order_number}` };
+  }
 
   const fr = input.locale === "fr-CA";
   return openCheckoutSession(stripe, {
@@ -246,7 +250,10 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, str
     p_order_id: orderId, p_customer: id(pi.customer), p_payment_method: id(pi.payment_method), p_charge: id(pi.latest_charge),
   });
   if (detailsError) throw new Error(`payment details not saved: ${detailsError.message}`);
-  if (data === "confirmed" || data === "already_confirmed") await recordTaxTransaction(stripe, orderId);
+  if (data === "confirmed" || data === "already_confirmed") {
+    await recordTaxTransaction(stripe, orderId);
+    await notifyOrderConfirmed(orderId);
+  }
   return data as string;
 }
 

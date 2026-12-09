@@ -26,3 +26,4 @@
 | 2026-12-09 | Booking requests: vendor answers within 24 h, renter pays within 24 h of approval; dates held throughout; nothing charged before approval | Keeps "on request" listings bookable without card holds that could lapse before pick-up |
 | 2026-12-09 | Cancellation policy: full refund until 48 h before pick-up, then 50%, none after pick-up; vendor cancellations always refund in full | Founder decision (decision card) |
 | 2026-12-09 | Vendor insurance certificates are checked by staff by hand; an approved one gives the store a public "Insurance certificate verified" badge until the policy end date | A badge says the business holds a policy, never that an order is insured (working agreement); no insurance provider API is needed |
+| 2026-12-09 | Transactional email through Resend (free plan for testing), logged in the database before sending | Simple HTTP API, free tier fits testing; the log makes sends idempotent and visible to staff while email is off |

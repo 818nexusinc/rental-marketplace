@@ -27,7 +27,13 @@ const schema = z.object({
   GOOGLE_MAPS_MODE: mode,
   GOOGLE_MAPS_SERVER_KEY: z.string().optional(),
   ANTHROPIC_MODE: mode,
+  /** Transactional email via Resend. sandbox = only EMAIL_TEST_RECIPIENTS get mail; production needs founder approval. */
   RESEND_MODE: mode,
+  RESEND_API_KEY: z.string().optional(),
+  /** Sender, e.g. "Rental Marketplace <hello@yourdomain.ca>". Default onboarding@resend.dev only reaches the Resend account's own address. */
+  EMAIL_FROM: z.string().optional(),
+  /** Comma-separated addresses allowed to receive email in sandbox mode. */
+  EMAIL_TEST_RECIPIENTS: z.string().optional(),
   /** Phone codes are sent by the SMS provider configured in Supabase Auth (Twilio Verify). */
   PHONE_VERIFICATION_MODE: mode,
   FREIGHTCOM_MODE: mode,

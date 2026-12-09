@@ -180,3 +180,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/admin/insurance`: review queue with the file (signed link), verify or reject, revoke current ones
 - [ ] Reminder emails before a certificate ends (needs the email provider)
 - [ ] AI reading of the certificate to pre-fill the form (needs the AI provider; staff still decide)
+
+## Phase 1 slice: email notifications (in review)
+
+- [x] `0024`: `email_messages` log (one row per dedupe key, so retries never email twice; staff-readable), `email_recipient` / `store_email_recipients` (server-only, addresses from auth.users)
+- [x] Resend sender with modes: off (logged only), test (only `EMAIL_TEST_RECIPIENTS`, `[TEST]` subjects), live (founder approval); never blocks the order action
+- [x] English and French emails: paid booking or purchase (customer + store team), giveaway claimed, booking request (store), request approved or declined (renter), cancellation with refund amount (both sides), giveaway released (other side), insurance certificate decision (store)
+- [x] `/admin/emails`: recent emails with status; setup in `docs/EMAIL_SETUP.md`
+- [ ] Reminders (pick-up tomorrow, return due, request about to expire, certificate ending): need a scheduler
+- [ ] Bounce and complaint handling (Resend webhook)

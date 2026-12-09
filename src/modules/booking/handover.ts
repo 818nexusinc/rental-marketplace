@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyRequestAnswered } from "@/modules/notifications/events";
 import type Stripe from "stripe";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -254,5 +255,6 @@ export async function respondToRequest(userId: string, bookingId: string, approv
     p_booking_id: bookingId, p_actor: userId, p_approve: approve, p_note: note.slice(0, 500) || null,
   });
   if (error) return error.message.includes("invalid_transition") ? "request_expired" : "update_failed";
+  if (data === "approved" || data === "declined") await notifyRequestAnswered(ctx.orderId, data === "approved", note.slice(0, 500) || null);
   return data === "approved" ? "request_approved" : data === "declined" ? "request_declined" : "request_expired";
 }
