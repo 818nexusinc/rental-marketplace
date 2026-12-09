@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { canManagePayouts, getActiveStore, type MyOrganization } from "@/modules/vendors/service";
 import { startPayoutSetup } from "./actions";
+import { canReadPayoutStatement } from "@/modules/vendors/payout-statement";
 import { translator } from "@/lib/i18n";
 import { LoadingText } from "@/components/loading-text";
 import { localTitle } from "@/lib/page-title";
@@ -98,6 +99,9 @@ async function Payouts({ searchParams }: { searchParams: SP }) {
             </form>
           ) : null}
           {text.action && !isOwner ? <p className="text-sm text-zinc-600">{t("Only the store's owner can change payout details.", "Seul le propriétaire de la boutique peut modifier les renseignements de versement.")}</p> : null}
+          {canReadPayoutStatement(store.role) ? (
+            <Link href={`/sell/payouts/statement?store=${store.id}`} className="text-sm underline">{t("See your payout statement", "Voir votre relevé des versements")}</Link>
+          ) : null}
           <p className="text-xs text-zinc-500">{t("Payments are processed by Stripe. Your bank details go straight to Stripe and are never stored by us.", "Les paiements sont traités par Stripe. Vos coordonnées bancaires vont directement à Stripe et ne sont jamais conservées par nous.")}</p>
         </section>
       )}
