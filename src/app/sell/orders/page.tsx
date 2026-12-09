@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
-import { canHandleBookings, listVendorBookings, type VendorBooking } from "@/modules/booking/handover";
+import { canHandleBookings, listBookingRequests, listVendorBookings, type BookingRequest, type VendorBooking } from "@/modules/booking/handover";
+import { expireStaleRequests } from "@/modules/booking/orders";
 import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
-import { checkInAction, handOverAction, releaseGiveawayAction, salePickupAction } from "./actions";
+import { checkInAction, handOverAction, releaseGiveawayAction, respondRequestAction, salePickupAction } from "./actions";
 import { ERROR_NOTICES, NOTICES } from "./notices";
 
 export const metadata = { title: "Orders" };
@@ -67,6 +68,34 @@ function BookingCard({ b, store, canAct }: { b: VendorBooking; store: string; ca
   );
 }
 
+function RequestCard({ r, store, canAct }: { r: BookingRequest; store: string; canAct: boolean }) {
+  const due = new Date(Date.parse(r.requested_at) + 24 * 3_600_000);
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-medium text-zinc-900">{r.title}</span>
+        <span className="text-sm text-sky-900">Answer by {new Intl.DateTimeFormat("en-CA", { timeZone: "America/Moncton", weekday: "short", hour: "numeric", minute: "2-digit" }).format(due)}</span>
+      </div>
+      <p className="text-sm text-zinc-700">{day(r.starts_at)} to {day(r.ends_at)} · Order {r.order_number}</p>
+      <p className="text-sm text-zinc-600">You&apos;d receive {formatCad(r.subtotal_cents - r.commission_cents, "en-CA")} after return</p>
+      {canAct ? (
+        <form action={respondRequestAction} className="flex flex-col gap-2">
+          <input type="hidden" name="store" value={store} />
+          <input type="hidden" name="bookingId" value={r.booking_id} />
+          <label className="flex flex-col gap-1 text-sm">Note to the renter (optional)
+            <input name="note" maxLength={500} className={inputClass} />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" name="answer" value="approve" className={buttonClass}>Accept</button>
+            <button type="submit" name="answer" value="decline"
+              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50">Decline</button>
+          </div>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
 const SALE_STATUS: Record<string, string> = { confirmed: "Paid, waiting for pick-up", completed: "Picked up", cancelled: "Cancelled" };
 
 function SaleCard({ s, store, canAct }: { s: VendorSale; store: string; canAct: boolean }) {
@@ -108,7 +137,8 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
-  const [bookings, sales] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id)]);
+  await expireStaleRequests();
+  const [bookings, sales, requests] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id)]);
   const openSales = sales.filter((x) => x.sale_status === "confirmed");
   const pastSales = sales.filter((x) => x.sale_status !== "confirmed");
   const canAct = canHandleBookings(store.role);
@@ -125,6 +155,13 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
       {noticeText ? (
         <p role={ERROR_NOTICES.has(notice!) ? "alert" : "status"}
           className={`rounded-lg px-4 py-3 ${ERROR_NOTICES.has(notice!) ? "bg-red-50 text-red-900" : "bg-emerald-50 text-emerald-900"}`}>{noticeText}</p>
+      ) : null}
+      {requests.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-zinc-900">Booking requests</h2>
+          <p className="text-sm text-zinc-600">Answer within 24 hours or the request lapses. Once you accept, the renter has 24 hours to pay; the dates stay held meanwhile.</p>
+          <ul className="flex flex-col gap-3">{requests.map((r) => <RequestCard key={r.booking_id} r={r} store={store.id} canAct={canAct} />)}</ul>
+        </section>
       ) : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-zinc-900">Sales and giveaways to hand over</h2>

@@ -23,3 +23,4 @@
 | 2026-12-09 | Purchases are pick-up only for the MVP; the vendor is paid when they mark the item picked up | Matches the rental flow (platform holds funds until handover); shipping waits for the Freightcom agreement |
 | 2026-12-09 | A sale reserves its units from checkout onwards (`[now, infinity)`), and stock on hand drops at pick-up | One reservation model for rentals and sales means a unit can never be both sold and rented |
 | 2026-12-09 | Giveaways are $0 sale offers, claimed without payment; claimers need a confirmed account (level 1); max 3 open claims per person | Founder request (decluttering). Reuses sale stock, pick-up and order pages; the claim limit stops hoarding |
+| 2026-12-09 | Booking requests: vendor answers within 24 h, renter pays within 24 h of approval; dates held throughout; nothing charged before approval | Keeps "on request" listings bookable without card holds that could lapse before pick-up |

@@ -86,7 +86,7 @@ export type HandoverNotice = "not_allowed" | "not_waiting" | "no_card" | "deposi
 export type HandoverResult = { ok: true; message: HandoverNotice } | { ok: false; error: HandoverNotice };
 
 /** The signed-in user must be able to handle bookings for the booking's store. */
-async function authorize(userId: string, bookingId: string): Promise<BookingContext | null> {
+export async function authorize(userId: string, bookingId: string): Promise<BookingContext | null> {
   const ctx = await loadBooking(bookingId);
   if (!ctx) return null;
   const supabase = await createSupabaseServerClient();
@@ -218,4 +218,40 @@ export async function payVendor(ctx: BookingContext, stripe: Stripe, userId: str
   if (result === "delayed") return { ok: true, message: "payout_delayed" };
   await createSupabaseAdminClient().rpc("advance_rental_booking", { p_booking_id: ctx.bookingId, p_to: "completed", p_actor: userId });
   return { ok: true, message: "returned_paid" };
+}
+
+export interface BookingRequest {
+  booking_id: string; starts_at: string; ends_at: string; order_number: string; title: string;
+  subtotal_cents: number; commission_cents: number; requested_at: string;
+}
+
+/** Requests waiting for this store's answer, oldest first (RLS: members only). */
+export async function listBookingRequests(organizationId: string): Promise<BookingRequest[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("vendor_orders")
+    .select("commission_cents, created_at, orders(order_number, status), order_items(line_subtotal_cents, price_snapshot, rental_bookings(id, status, starts_at, ends_at))")
+    .eq("organization_id", organizationId).order("created_at", { ascending: true }).limit(100);
+  if (error) throw new Error(`could not load requests: ${error.message}`);
+  type R = { commission_cents: number; created_at: string; orders: { order_number: string; status: string } | null;
+    order_items: { line_subtotal_cents: number; price_snapshot: { title?: string }; rental_bookings: { id: string; status: string; starts_at: string; ends_at: string } | null }[] };
+  return ((data ?? []) as unknown as R[])
+    .filter((r) => r.orders?.status === "pending_payment")
+    .flatMap((r) => r.order_items.flatMap((oi) => oi.rental_bookings?.status === "requested" ? [{
+      booking_id: oi.rental_bookings.id, starts_at: oi.rental_bookings.starts_at, ends_at: oi.rental_bookings.ends_at,
+      order_number: r.orders!.order_number, title: oi.price_snapshot.title ?? "", subtotal_cents: oi.line_subtotal_cents,
+      commission_cents: r.commission_cents, requested_at: r.created_at,
+    }] : []));
+}
+
+export type RequestNotice = "request_approved" | "request_declined" | "request_expired" | "not_allowed" | "update_failed";
+
+/** Vendor's answer to a booking request. Approval gives the renter 24 hours to pay. */
+export async function respondToRequest(userId: string, bookingId: string, approve: boolean, note: string): Promise<RequestNotice> {
+  const ctx = await authorize(userId, bookingId);
+  if (!ctx) return "not_allowed";
+  const { data, error } = await createSupabaseAdminClient().rpc("respond_booking_request", {
+    p_booking_id: bookingId, p_actor: userId, p_approve: approve, p_note: note.slice(0, 500) || null,
+  });
+  if (error) return error.message.includes("invalid_transition") ? "request_expired" : "update_failed";
+  return data === "approved" ? "request_approved" : data === "declined" ? "request_declined" : "request_expired";
 }

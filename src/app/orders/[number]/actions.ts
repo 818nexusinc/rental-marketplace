@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { abandonCheckout, payApprovedRequest } from "@/modules/booking/checkout";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
+import { getMyOrder } from "@/modules/booking/orders";
 
 /** The claimer can't pick up a giveaway after all: give it back so someone else can claim it. */
 export async function cancelClaimAction(form: FormData): Promise<void> {
@@ -11,5 +13,28 @@ export async function cancelClaimAction(form: FormData): Promise<void> {
   if (!/^RM-[0-9A-F]{10}$/.test(order)) redirect("/orders");
   const user = await requireUser(`/orders/${order}`);
   if (/^[0-9a-f-]{36}$/.test(fulfilmentId)) await releaseGiveaway(user.id, fulfilmentId, "claimer");
+  redirect(`/orders/${order}`);
+}
+
+const ORDER = /^RM-[0-9A-F]{10}$/;
+
+/** Pay for a booking request the vendor approved. */
+export async function payRequestAction(form: FormData): Promise<void> {
+  const order = String(form.get("order") ?? "");
+  if (!ORDER.test(order)) redirect("/orders");
+  const user = await requireUser(`/orders/${order}`);
+  const r = await payApprovedRequest({ customerId: user.id, customerEmail: user.email, locale: user.locale, orderNumber: order });
+  redirect(r.ok ? r.url : `/orders/${order}?pay_error=${r.error}`);
+}
+
+/** Withdraw a booking request (before or after approval, as long as it isn't paid). */
+export async function cancelRequestAction(form: FormData): Promise<void> {
+  const order = String(form.get("order") ?? "");
+  if (!ORDER.test(order)) redirect("/orders");
+  const user = await requireUser(`/orders/${order}`);
+  const o = await getMyOrder(user.id, order);
+  if (o && o.status === "pending_payment" && o.items.some((it) => it.request)) {
+    await abandonCheckout(o.id, o.stripe_checkout_session_id);
+  }
   redirect(`/orders/${order}`);
 }

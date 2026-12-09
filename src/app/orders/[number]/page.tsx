@@ -1,24 +1,26 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { buttonClass } from "@/components/form";
 import { requireUser } from "@/lib/auth";
-import { getMyOrder } from "@/modules/booking/orders";
+import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
 import { formatCad } from "@/modules/sharing/format";
 import { ORDER_STATUS } from "../status";
-import { cancelClaimAction } from "./actions";
+import { cancelClaimAction, cancelRequestAction, payRequestAction } from "./actions";
 
 export const metadata = { title: "Order" };
 
-type Props = { params: Promise<{ number: string }> };
+type Props = { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 function localDay(iso: string | null, locale: string) {
   if (!iso) return "";
   return new Intl.DateTimeFormat(locale, { timeZone: "America/Moncton", weekday: "short", month: "long", day: "numeric", year: "numeric" }).format(new Date(iso));
 }
 
-async function OrderView({ params }: Props) {
+async function OrderView({ params, searchParams }: Props) {
   const { number } = await params;
   const user = await requireUser(`/orders/${number}`);
+  await expireStaleRequests();
   const order = await getMyOrder(user.id, number);
   if (!order) notFound();
   const fr = user.locale === "fr-CA";
@@ -27,6 +29,9 @@ async function OrderView({ params }: Props) {
   const isSale = order.items.some((it) => it.kind === "sale");
   const isRental = order.items.some((it) => it.kind === "rental");
   const giveaway = order.items.find((it) => it.kind === "giveaway");
+  const request = order.status === "pending_payment" ? order.items.find((it) => it.request) : undefined;
+  const sp = await searchParams;
+  const payError = typeof sp.pay_error === "string" ? sp.pay_error : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,7 +44,40 @@ async function OrderView({ params }: Props) {
       {order.is_sandbox ? (
         <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{fr ? "Commande de test : aucun argent réel." : "Test order: no real money was charged."}</p>
       ) : null}
-      {order.status === "pending_payment" ? (
+      {request?.booking_status === "requested" ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-sky-50 p-4">
+          <p className="text-sky-900">{fr
+            ? "Demande envoyée. Le vendeur a 24 heures pour l'accepter; vos dates sont retenues d'ici là. Rien n'est payé pour l'instant."
+            : "Request sent. The vendor has 24 hours to accept it, and your dates are held until then. Nothing has been charged."}</p>
+          <form action={cancelRequestAction}>
+            <input type="hidden" name="order" value={order.order_number} />
+            <button type="submit" className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50">
+              {fr ? "Annuler la demande" : "Cancel request"}
+            </button>
+          </form>
+        </div>
+      ) : null}
+      {request?.booking_status === "pending_payment" ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-emerald-50 p-4">
+          <p className="text-emerald-900">{fr
+            ? "Le vendeur a accepté! Payez dans les 24 heures pour confirmer, sinon les dates seront libérées."
+            : "The vendor accepted! Pay within 24 hours to confirm, or the dates are released."}</p>
+          {payError ? <p role="alert" className="text-sm text-red-700">{fr ? "Le paiement n'a pas pu démarrer. Réessayez." : "Payment couldn't start. Please try again."}</p> : null}
+          <div className="flex flex-wrap gap-3">
+            <form action={payRequestAction}>
+              <input type="hidden" name="order" value={order.order_number} />
+              <button type="submit" className={buttonClass}>{fr ? `Payer ${money(order.total_charged_cents)}` : `Pay ${money(order.total_charged_cents)}`}</button>
+            </form>
+            <form action={cancelRequestAction}>
+              <input type="hidden" name="order" value={order.order_number} />
+              <button type="submit" className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50">
+                {fr ? "Annuler" : "Cancel"}
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : null}
+      {order.status === "pending_payment" && !request ? (
         <p className="text-zinc-700">{fr ? "Nous attendons la confirmation de Stripe. Actualisez dans un instant." : "We're waiting for Stripe to confirm your payment. Refresh in a moment."}</p>
       ) : null}
       {giveaway && order.status === "confirmed" ? (
@@ -109,7 +147,7 @@ async function OrderView({ params }: Props) {
 export default function OrderPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><OrderView params={props.params} /></Suspense>
+      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><OrderView params={props.params} searchParams={props.searchParams} /></Suspense>
     </main>
   );
 }

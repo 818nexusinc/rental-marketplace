@@ -14,7 +14,7 @@ import { checkRentalDates, todayInMoncton } from "./dates";
 export const CHECKOUT_ERRORS = [
   "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
   "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required",
-  "invalid_quantity", "price_changed", "failed",
+  "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved", "failed",
 ] as const;
 export type CheckoutError = (typeof CHECKOUT_ERRORS)[number];
 
@@ -43,6 +43,8 @@ export async function startRentalCheckout(input: {
   }
   const listing = await getPublicListing(input.shareCode);
   if (!listing || listing.daily_rate_cents == null) return { ok: false, error: "listing_unavailable" };
+  // On-request listings: hold the dates and send the vendor a request instead of taking payment.
+  const request = listing.booking_mode === "request";
   const check = checkRentalDates(listing, input.start, input.end, todayInMoncton());
   if (check.kind === "none") return { ok: false, error: "invalid_dates" };
   if (check.kind === "error") return { ok: false, error: check.code };
@@ -76,7 +78,7 @@ export async function startRentalCheckout(input: {
     p_start: check.start,
     p_end: check.end,
     p_quantity: 1,
-    p_price_snapshot: { ...quote, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
+    p_price_snapshot: { ...quote, request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
     p_subtotal_cents: quote.subtotalCents,
     p_deposit_cents: quote.depositCents,
     p_commission_cents: split.commissionCents,
@@ -85,8 +87,11 @@ export async function startRentalCheckout(input: {
     p_hold_minutes: HOLD_MINUTES,
     p_tax_cents: tax.taxCents,
     p_tax_calculation: tax.calculationId,
+    p_request: request,
   }).single<{ order_id: string; order_number: string; total_cents: number }>();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
+  // The vendor answers first; the renter pays from their order page once approved.
+  if (request) return { ok: true, url: `/orders/${data.order_number}` };
 
   const fr = input.locale === "fr-CA";
   return openCheckoutSession(stripe, {
@@ -169,6 +174,8 @@ export async function startSaleCheckout(input: {
 async function openCheckoutSession(stripe: Stripe, o: {
   orderId: string; orderNumber: string; totalCents: number; tax: TaxResult; fr: boolean; customerEmail: string | null;
   name: string; description: string; quantity: number; saveCard: boolean; submitMessage: string | null;
+  /** Paying an approved request: the order outlives an abandoned or failed session. */
+  request?: boolean;
 }): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
   const db = createSupabaseAdminClient();
   const base = siteUrl();
@@ -196,16 +203,16 @@ async function openCheckoutSession(stripe: Stripe, o: {
         description: `Order ${o.orderNumber}`,
         metadata: { order_id: o.orderId, order_number: o.orderNumber },
       },
-      metadata: { order_id: o.orderId, order_number: o.orderNumber },
+      metadata: { order_id: o.orderId, order_number: o.orderNumber, ...(o.request ? { request: "1" } : {}) },
       success_url: `${base}/orders/${o.orderNumber}/paid?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/orders/${o.orderNumber}/cancelled`,
-    }, { idempotencyKey: `checkout-${o.orderId}` });
+    }, { idempotencyKey: o.request ? `checkout-${o.orderId}-${Math.floor(Date.now() / 60_000)}` : `checkout-${o.orderId}` });
     await db.rpc("attach_checkout_session", { p_order_id: o.orderId, p_session_id: session.id });
     if (!session.url) throw new Error("Stripe returned no checkout URL");
     return { ok: true, url: session.url };
   } catch (e) {
     console.error("checkout session failed", e);
-    await db.rpc("cancel_unpaid_order", { p_order_id: o.orderId, p_reason: "checkout could not start" });
+    if (!o.request) await db.rpc("cancel_unpaid_order", { p_order_id: o.orderId, p_reason: "checkout could not start" });
     return { ok: false, error: "failed" };
   }
 }
@@ -219,6 +226,8 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, str
   if (!orderId) return null;
   const db = createSupabaseAdminClient();
   if (session.status === "expired") {
+    // An approved request keeps its dates until its own 24-hour window ends.
+    if (session.metadata?.request === "1") return "pending";
     await db.rpc("cancel_unpaid_order", { p_order_id: orderId, p_reason: "checkout expired" });
     return "cancelled";
   }
@@ -262,4 +271,60 @@ export async function abandonCheckout(orderId: string, sessionId: string | null)
     }
   }
   await createSupabaseAdminClient().rpc("cancel_unpaid_order", { p_order_id: orderId, p_reason: "customer left checkout" });
+}
+
+/** Opens Stripe Checkout for a request the vendor approved (renter's order page). */
+export async function payApprovedRequest(input: {
+  customerId: string; customerEmail: string | null; locale: "en-CA" | "fr-CA"; orderNumber: string;
+}): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
+  let stripe: Stripe, sandbox: boolean;
+  try {
+    ({ stripe, sandbox } = stripeConnect());
+  } catch {
+    return { ok: false, error: "payments_off" };
+  }
+  const db = createSupabaseAdminClient();
+  await db.rpc("expire_booking_requests");
+  const { data } = await db.from("orders")
+    .select(`id, order_number, status, customer_profile_id, total_charged_cents, tax_cents, is_sandbox, stripe_tax_calculation_id,
+      stripe_checkout_session_id, vendor_orders(order_items(price_snapshot, rental_bookings(status)))`)
+    .eq("order_number", input.orderNumber).maybeSingle();
+  type R = { id: string; order_number: string; status: string; customer_profile_id: string; total_charged_cents: number; tax_cents: number;
+    is_sandbox: boolean; stripe_tax_calculation_id: string | null; stripe_checkout_session_id: string | null;
+    vendor_orders: { order_items: { price_snapshot: Record<string, unknown>; rental_bookings: { status: string } | null }[] }[] };
+  const o = data as unknown as R | null;
+  if (!o || o.customer_profile_id !== input.customerId) return { ok: false, error: "listing_unavailable" };
+  if (o.status !== "pending_payment") return { ok: false, error: "request_expired" };
+  if (o.is_sandbox !== sandbox) return { ok: false, error: "payments_off" };
+  const item = o.vendor_orders[0]?.order_items[0];
+  if (!item?.rental_bookings || item.price_snapshot.request !== true) return { ok: false, error: "listing_unavailable" };
+  if (item.rental_bookings.status !== "pending_payment") return { ok: false, error: "not_approved" };
+
+  // Only one payable session at a time: close an earlier one (or stop if it was already paid).
+  if (o.stripe_checkout_session_id) {
+    try {
+      const prev = await stripe.checkout.sessions.retrieve(o.stripe_checkout_session_id);
+      if (prev.status === "complete") {
+        await applyCheckoutSession(prev, stripe, sandbox);
+        return { ok: true, url: `/orders/${o.order_number}` };
+      }
+      if (prev.status === "open") await stripe.checkout.sessions.expire(prev.id);
+    } catch (e) {
+      console.error("could not close the earlier checkout session", e);
+      return { ok: false, error: "failed" };
+    }
+  }
+
+  const snap = item.price_snapshot as { title?: string; vendorName?: string; start?: string; end?: string; depositCents?: number; taxLabel?: string | null };
+  const fr = input.locale === "fr-CA";
+  const deposit = snap.depositCents ?? 0;
+  return openCheckoutSession(stripe, {
+    orderId: o.id, orderNumber: o.order_number, totalCents: o.total_charged_cents, fr, customerEmail: input.customerEmail,
+    tax: { taxCents: o.tax_cents, label: snap.taxLabel ?? null, calculationId: o.stripe_tax_calculation_id } as TaxResult,
+    name: snap.title ?? "Rental", quantity: 1, request: true, saveCard: true,
+    description: fr ? `Location du ${snap.start} au ${snap.end} chez ${snap.vendorName}` : `Rental ${snap.start} to ${snap.end} from ${snap.vendorName}`,
+    submitMessage: deposit > 0 ? (fr
+      ? `Votre carte est enregistrée. Le dépôt remboursable de ${formatCad(deposit, "fr-CA")} sera retenu (pas débité) à la prise en charge, puis libéré au retour.`
+      : `Your card is saved. The refundable ${formatCad(deposit, "en-CA")} deposit is held (not charged) at pick-up and released on return.`) : null,
+  });
 }

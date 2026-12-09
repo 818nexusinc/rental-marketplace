@@ -14,7 +14,8 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
   insufficient_inventory: { en: "Someone just booked those dates. Try other dates.", fr: "Ces dates viennent d'être réservées. Essayez d'autres dates." },
   vendor_not_payable: { en: "This store can't take online bookings yet.", fr: "Cette boutique n'accepte pas encore les réservations en ligne." },
-  request_only: { en: "The vendor approves each booking. Requests open soon.", fr: "Le vendeur approuve chaque réservation. Les demandes arrivent bientôt." },
+  request_only: { en: "The vendor approves each booking. Send a request instead.", fr: "Le vendeur approuve chaque réservation. Envoyez plutôt une demande." },
+  instant_only: { en: "This item can now be booked instantly. Try again.", fr: "Cet article se réserve maintenant directement. Réessayez." },
   own_listing: { en: "This is your own item.", fr: "C'est votre propre article." },
   listing_unavailable: { en: "This item isn't available right now.", fr: "Cet article n'est pas disponible pour le moment." },
   payments_off: { en: "Online booking isn't open yet.", fr: "La réservation en ligne n'est pas encore ouverte." },
@@ -82,7 +83,8 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
   const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
   const sandbox = paymentsMode === "sandbox";
   const taxOn = taxEnabled();
-  const bookable = paymentsMode !== "disabled" && listing.booking_mode !== "request";
+  const bookable = paymentsMode !== "disabled";
+  const onRequest = listing.booking_mode === "request";
 
   return (
     <section aria-labelledby="dates" className="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4">
@@ -154,10 +156,16 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
           <input type="hidden" name="end" value={check.end} />
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
           <button type="submit" className={buttonClass}>
-            {fr ? `Réserver et payer ${money(check.quote.subtotalCents)}${taxOn ? " + TVH" : ""}` : `Book and pay ${money(check.quote.subtotalCents)}${taxOn ? " + HST" : ""}`}
+            {onRequest
+              ? (fr ? "Demander à réserver" : "Request to book")
+              : fr ? `Réserver et payer ${money(check.quote.subtotalCents)}${taxOn ? " + TVH" : ""}` : `Book and pay ${money(check.quote.subtotalCents)}${taxOn ? " + HST" : ""}`}
           </button>
           <p className="text-xs text-zinc-500">
-            {fr ? "Paiement sécurisé par Stripe. Les dates sont retenues pendant 30 minutes." : "Secure payment by Stripe. Your dates are held for 30 minutes."}
+            {onRequest
+              ? (fr
+                ? "Rien à payer maintenant. Le vendeur a 24 heures pour accepter; vous payez ensuite par Stripe. Les dates sont retenues pendant ce temps."
+                : "Nothing to pay now. The vendor has 24 hours to accept; then you pay with Stripe. Your dates are held meanwhile.")
+              : (fr ? "Paiement sécurisé par Stripe. Les dates sont retenues pendant 30 minutes." : "Secure payment by Stripe. Your dates are held for 30 minutes.")}
             {sandbox ? (fr ? " Mode test : utilisez la carte 4242 4242 4242 4242." : " Test mode: use card 4242 4242 4242 4242.") : null}
           </p>
         </form>
@@ -165,9 +173,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
 
       {!bookable ? (
         <p className="text-sm text-zinc-600">
-          {listing.booking_mode === "request"
-            ? (fr ? "Le vendeur approuve chaque réservation. Les demandes arrivent bientôt." : "The vendor approves each booking. Requests open soon.")
-            : (fr ? "La réservation en ligne arrive bientôt." : "Online booking opens soon.")}
+          {fr ? "La réservation en ligne arrive bientôt." : "Online booking opens soon."}
         </p>
       ) : null}
     </section>

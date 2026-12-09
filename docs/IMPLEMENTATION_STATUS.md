@@ -149,3 +149,11 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell/orders`: claimed giveaways with "Customer picked it up" and "Didn't show up: release it"; customer order page with "I can't make it: release it"
 - [ ] Giving away without opening a store (individual givers still use the store set-up)
 - [ ] Automatic release of claims not picked up after N days
+
+## Phase 1 slice: booking requests (in review, test mode)
+
+- [x] `0020`: `create_rental_order(..., p_request)` for on-request listings: booking `requested`, dates held 24 h, no payment; `respond_booking_request` (approve: renter has 24 h to pay, dates stay held; decline: order cancelled, dates freed; lapsed: cancelled); `expire_booking_requests` cancels lapsed requests and approvals; a trigger refuses to confirm payment for a booking that isn't approved; `attach_checkout_session` lets a renter retry payment while the order is unpaid
+- [x] Listing page "Request to book" for on-request items (same date check and verification as instant booking)
+- [x] Renter order page: request status, "Cancel request", and "Pay" after approval (one open Stripe session at a time; leaving Stripe keeps the approval)
+- [x] `/sell/orders`: "Booking requests" with Accept / Decline and an optional note
+- [ ] Email or SMS notifications for new requests and answers (needs an email provider)
