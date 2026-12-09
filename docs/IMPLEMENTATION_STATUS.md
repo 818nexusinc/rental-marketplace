@@ -338,7 +338,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `0042`: `store_order_refunds(org, order numbers)`: for members of the store only, the total refunded to the customer and the amount taken back from the store's payouts (transfer reversals) per order
 - [x] `/sell/orders`: refunded orders show "Customer refunded $46.00 · $36.00 taken back from your payout" (or "nothing taken back from your payouts"), English and French
-- Not yet: refunds started by the store, a payout statement listing every reversal
+- Not yet: refunds started by the store
 
 ## Phase 1 slice: French finishing touches
 
@@ -346,3 +346,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `<html lang>` is set to fr-CA by the header for French readers (the prerendered shell starts as en-CA), so screen readers pronounce French pages as French
 - [x] Loading lines in `/sell` follow the page language (`LoadingText`)
 - Not yet: native-speaker review; `/admin` stays English
+
+## Phase 1 slice: payout statement for stores
+
+- [x] `0043`: `store_payout_statement(org, from, to)`: every payout sent to the store and every amount taken back after a refund, by Moncton date; owners and finance members only (same people who can read `vendor_settlements`)
+- [x] `/sell/payouts/statement` (linked from Payouts): month by month, totals (sales, commission, taken back, net), one line per payout or take-back, test-mode tag; English and French
+- [x] "Download this month as a spreadsheet (CSV)" for bookkeeping; cells that look like spreadsheet formulas are neutralised
+- Not yet: Stripe's own bank payout dates (Stripe pays the store's bank on its own schedule), yearly tax summaries
