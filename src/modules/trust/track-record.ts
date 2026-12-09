@@ -20,3 +20,18 @@ export async function customerPassports(orgId: string, orderNumbers: string[]): 
   const { data } = await (await createSupabaseServerClient()).rpc("customer_passports", { p_org: orgId, p_order_numbers: [...new Set(orderNumbers)] });
   return new Map(((data ?? []) as CustomerPassport[]).map((p) => [p.order_number, p]));
 }
+
+/** The signed-in customer's own summary, exactly as stores see it (null when signed out). */
+export async function myPassport(): Promise<CustomerPassport | null> {
+  const { data } = await (await createSupabaseServerClient()).rpc("my_passport");
+  const r = ((data ?? []) as Omit<CustomerPassport, "order_number">[])[0];
+  return r ? { ...r, order_number: "" } : null;
+}
+
+export interface MyRating { store_name: string; rating: number; note: string; rated_at: string; order_number: string }
+
+/** Stores' ratings of the signed-in customer, newest first, with their notes. */
+export async function myCustomerRatings(): Promise<MyRating[]> {
+  const { data } = await (await createSupabaseServerClient()).rpc("my_customer_ratings");
+  return (data ?? []) as MyRating[];
+}

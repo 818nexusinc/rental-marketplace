@@ -63,3 +63,7 @@ Givers fill in only a name and a pick-up address; the app creates an individual 
 ## 2026-12-09: Stores rate customers; others see only the average (Claude default)
 
 Two-sided trust: after a completed order the store gives the customer 1 to 5 stars. Other stores see only the average and how many ratings, never the notes. The customer can see ratings about them (privacy access). Ratings are informational and never block or flag anyone automatically. Window (60 days) matches customer reviews of stores.
+
+## 2026-12-09: Customers see what stores see about them (Claude default)
+
+The customer summary is shown to the customer too, word for word, with stores' notes. People should know what is said about them before it affects a booking (spec trust principles; privacy access).
