@@ -264,3 +264,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - An ID check no longer revokes a declared address; stores see "address on file" for a declared address and "address" when it came from an ID.
 - Test `28_home_address`.
 - Not yet: confirming the address against the card's billing address or a mailed code.
+
+## Phase 1 slice: privacy self-service (in review)
+
+- `/account/privacy`: what we keep in plain words, "Download my data" (JSON of every table tied to the account, logged, 5 a day) and "Ask to close my account" (staff case due in 30 days, can be withdrawn).
+- `docs/PRIVACY_MODEL.md`: data inventory, who sees what, proposed retention, open questions. Draft for privacy/legal review.
+- Migration 0034 (`privacy_requests`, `log_data_export`, `request_account_closure`, `withdraw_account_closure`); test `29_privacy_requests`.
+- Not yet: automated closure/anonymisation, retention clean-up jobs, privacy policy text.

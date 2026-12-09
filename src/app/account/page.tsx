@@ -55,6 +55,8 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
         )}
       </section>
 
+      <p className="text-sm"><Link href="/account/privacy" className="text-emerald-800 underline">Your data and privacy</Link> <span className="text-zinc-500">(download your data, close your account)</span></p>
+
       <section aria-labelledby="selling" className="rounded-xl border border-zinc-200 p-5">
         <h2 id="selling" className="font-semibold text-zinc-900">Selling and renting out</h2>
         {orgs.length ? (
