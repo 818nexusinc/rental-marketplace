@@ -1,4 +1,5 @@
 import "server-only";
+import { checkoutRisk } from "@/modules/trust/risk-check";
 import { notifyOrderConfirmed, notifyRequestReceived } from "@/modules/notifications/events";
 import { formatCad } from "@/modules/sharing/format";
 import type Stripe from "stripe";
@@ -36,7 +37,7 @@ async function addDelivery(orderId: string, d: Delivery | null): Promise<{ ok: t
 
 export const CHECKOUT_ERRORS = [
   "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
-  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required",
+  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "id_required", "under_review",
   "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved",
   "no_delivery", "outside_delivery_area", "invalid_address", "failed",
 ] as const;
@@ -88,7 +89,10 @@ export async function startRentalCheckout(input: {
     { offerType: "rent", valueCents: quote.depositCents,
       categoryMinLevel: (category?.min_customer_verification_level ?? 1) as VerificationLevel, categoryHighRisk: Boolean(category?.is_high_risk) },
   );
-  if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
+  if (verdict.outcome !== "proceed") return { ok: false, error: verdict.requiredLevel >= 3 && verdict.currentLevel === 2 ? "id_required" : "verification_required" };
+  if (await checkoutRisk({ customerId: input.customerId, shareCode: input.shareCode, offerType: "rent", valueCents: quote.depositCents }) === "under_review") {
+    return { ok: false, error: "under_review" };
+  }
 
   const priced = await priceDelivery(input.shareCode, input.delivery);
   if (!priced.ok) return priced;
@@ -173,7 +177,10 @@ export async function startSaleCheckout(input: {
     { offerType: "sale", valueCents: subtotal,
       categoryMinLevel: (category?.min_customer_verification_level ?? 1) as VerificationLevel, categoryHighRisk: Boolean(category?.is_high_risk) },
   );
-  if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
+  if (verdict.outcome !== "proceed") return { ok: false, error: verdict.requiredLevel >= 3 && verdict.currentLevel === 2 ? "id_required" : "verification_required" };
+  if (await checkoutRisk({ customerId: input.customerId, shareCode: input.shareCode, offerType: "sale", valueCents: subtotal }) === "under_review") {
+    return { ok: false, error: "under_review" };
+  }
 
   const priced = await priceDelivery(input.shareCode, input.delivery);
   if (!priced.ok) return priced;

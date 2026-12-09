@@ -3,6 +3,8 @@
 export interface CustomerPassport {
   order_number: string; customer_name: string | null; member_since: string; verified_kinds: string[]; test_kinds: string[];
   completed_rentals: number; completed_purchases: number; late_returns: number; problem_returns: number;
+  /** How the address step was met: "document" (from an ID check) or "declared" (given by the customer). */
+  address_source?: string | null;
 }
 
 const month = (isoDate: string, fr: boolean) =>
@@ -20,8 +22,9 @@ const KIND: Record<string, string> = { email: "email", phone: "phone", address: 
 
 /** One line for a store about a customer: checks, history, and anything to watch. English (store pages are English). */
 export function passportSummary(p: CustomerPassport): { checks: string; history: string; flags: string[] } {
-  const live = p.verified_kinds.filter((k) => k in KIND).map((k) => KIND[k]);
-  const test = p.test_kinds.filter((k) => k in KIND && !p.verified_kinds.includes(k)).map((k) => KIND[k]);
+  const kindLabel = (k: string) => (k === "address" && p.address_source === "declared" ? "address on file" : KIND[k]);
+  const live = p.verified_kinds.filter((k) => k in KIND).map(kindLabel);
+  const test = p.test_kinds.filter((k) => k in KIND && !p.verified_kinds.includes(k)).map(kindLabel);
   const checks = [live.length ? `Verified: ${live.join(", ")}` : "No live checks yet", test.length ? `test mode: ${test.join(", ")}` : null]
     .filter(Boolean).join(" · ");
   const parts: string[] = [];
