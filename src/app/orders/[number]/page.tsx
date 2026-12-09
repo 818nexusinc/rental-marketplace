@@ -17,8 +17,9 @@ import { formatCad } from "@/modules/sharing/format";
 import { ReviewForm } from "./review-form";
 import { ORDER_STATUS } from "../status";
 import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction, uploadRenterPhoto } from "./actions";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Order" };
+export const generateMetadata = localTitle("Order", "Commande");
 
 type Props = { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

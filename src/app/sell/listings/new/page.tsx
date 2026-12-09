@@ -7,8 +7,9 @@ import { assistantEnabled } from "@/modules/listings/assistant";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { ListingForm } from "../listing-form";
 import { translator } from "@/lib/i18n";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Add an item · Ajouter un article" };
+export const generateMetadata = localTitle("Add an item", "Ajouter un article");
 
 type SP = Promise<{ store?: string; give?: string }>;
 

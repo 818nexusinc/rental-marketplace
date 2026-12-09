@@ -7,8 +7,9 @@ import { verificationLevel, type VerificationKind } from "@/modules/trust/levels
 import { listMyOrganizations } from "@/modules/vendors/service";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { verifiedKindsForCheckout } from "@/modules/trust/identity";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Your account" };
+export const generateMetadata = localTitle("Your account", "Votre compte");
 
 const LEVEL_NAMES = ["Guest", "Registered", "Contact verified", "Identity verified", "Business verified", "Category approved"];
 const LEVEL_NAMES_FR = ["Invité", "Inscrit", "Coordonnées vérifiées", "Identité vérifiée", "Entreprise vérifiée", "Catégorie approuvée"];

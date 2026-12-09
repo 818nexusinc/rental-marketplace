@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { serverEnv } from "@/lib/env";
 import { PhoneForm } from "./phone-form";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Verify your phone · Vérifier votre téléphone" };
+export const generateMetadata = localTitle("Verify your phone", "Vérifier votre téléphone");
 
 async function PhoneVerification() {
   const user = await requireUser("/account/phone");

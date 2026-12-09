@@ -8,8 +8,9 @@ import { siteUrl } from "@/lib/env";
 import { getShareStats, listMyOrganizations } from "@/modules/vendors/service";
 import { locateStore } from "@/modules/geo/stores";
 import { translator } from "@/lib/i18n";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Your store · Votre boutique" };
+export const generateMetadata = localTitle("Your store", "Votre boutique");
 
 const CHANNEL_NAMES: Record<string, string> = {
   facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", x: "X", linkedin: "LinkedIn", pinterest: "Pinterest",

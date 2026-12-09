@@ -9,8 +9,9 @@ import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { buttonClass } from "@/components/form";
 import { translator } from "@/lib/i18n";
 import { savedMessage, statusLabel } from "./status";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Your listings · Vos annonces" };
+export const generateMetadata = localTitle("Your listings", "Vos annonces");
 
 type SP = Promise<{ store?: string; updated?: string }>;
 

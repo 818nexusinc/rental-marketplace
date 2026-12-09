@@ -5,8 +5,9 @@ import { requireUser, safeNext } from "@/lib/auth";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { verifiedKindsForCheckout } from "@/modules/trust/identity";
 import { startIdCheckAction } from "./actions";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Verify to rent" };
+export const generateMetadata = localTitle("Verify to rent", "Vérification pour louer");
 
 type SP = Promise<{ next?: string; result?: string; error?: string; need?: string; saved?: string }>;
 

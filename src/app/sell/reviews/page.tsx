@@ -8,8 +8,10 @@ import { stars } from "@/modules/reviews/schema";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { replyAction, reportAction } from "./actions";
 import { translator } from "@/lib/i18n";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Reviews" };
+export const generateMetadata = localTitle("Reviews", "Avis");
 
 type SP = Promise<{ store?: string; notice?: string }>;
 
@@ -89,7 +91,7 @@ async function Reviews({ searchParams }: { searchParams: SP }) {
 export default function ReviewsPage({ searchParams }: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><Reviews searchParams={searchParams} /></Suspense>
+      <Suspense fallback={<LoadingText en="Loading…" fr="Chargement…" />}><Reviews searchParams={searchParams} /></Suspense>
     </main>
   );
 }

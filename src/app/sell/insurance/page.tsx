@@ -8,8 +8,10 @@ import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { CertificateForm } from "./certificate-form";
 import { translator } from "@/lib/i18n";
 import type { Locale } from "@/modules/sharing/format";
+import { LoadingText } from "@/components/loading-text";
+import { localTitle } from "@/lib/page-title";
 
-export const metadata = { title: "Insurance certificate" };
+export const generateMetadata = localTitle("Insurance certificate", "Certificat d'assurance");
 
 type SP = Promise<{ store?: string }>;
 
@@ -81,7 +83,7 @@ async function Insurance({ searchParams }: { searchParams: SP }) {
 export default function InsurancePage(props: { searchParams: SP }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><Insurance searchParams={props.searchParams} /></Suspense>
+      <Suspense fallback={<LoadingText en="Loading…" fr="Chargement…" />}><Insurance searchParams={props.searchParams} /></Suspense>
     </main>
   );
 }
