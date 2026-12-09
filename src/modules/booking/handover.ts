@@ -52,14 +52,14 @@ export async function listVendorBookings(organizationId: string): Promise<Vendor
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-interface BookingContext {
+export interface BookingContext {
   bookingId: string; status: string; vendorOrderId: string; organizationId: string; orderId: string; orderNumber: string;
   customerRef: string | null; paymentMethod: string | null; chargeId: string | null; isSandbox: boolean;
   stripeAccountId: string | null; netCents: number;
   deposit: { id: string; amount_cents: number; status: string; stripe_payment_intent_id: string | null } | null;
 }
 
-async function loadBooking(bookingId: string): Promise<BookingContext | null> {
+export async function loadBooking(bookingId: string): Promise<BookingContext | null> {
   const db = createSupabaseAdminClient();
   const { data } = await db.from("rental_bookings")
     .select(`id, status, order_items!inner(line_subtotal_cents, vendor_orders!inner(id, organization_id, commission_cents,
@@ -95,7 +95,7 @@ async function authorize(userId: string, bookingId: string): Promise<BookingCont
   return data && canHandleBookings(data.role as string) ? ctx : null;
 }
 
-function stripeFor(ctx: BookingContext): Stripe {
+export function stripeFor(ctx: BookingContext): Stripe {
   const { stripe, sandbox } = stripeConnect();
   if (sandbox !== ctx.isSandbox) throw new Error("order and Stripe mode differ");
   return stripe;
@@ -173,8 +173,12 @@ export async function checkIn(userId: string, bookingId: string, condition: "ok"
   return payVendor(ctx, stripe, userId);
 }
 
-async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): Promise<HandoverResult> {
+/** Transfers what the vendor is owed for this booking's order (from the ledger), then closes the booking. */
+export async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): Promise<HandoverResult> {
   const db = createSupabaseAdminClient();
+  const { data: due, error: dueError } = await db.rpc("vendor_amount_due", { p_vendor_order_id: ctx.vendorOrderId });
+  if (dueError) throw new Error(dueError.message);
+  const amount = due as number;
   if (!ctx.stripeAccountId || !ctx.chargeId) {
     await db.from("exception_items").insert({ source: "payments", severity: "medium", title: `Payout not sent for order ${ctx.orderNumber}`,
       related_type: "vendor_order", related_id: ctx.vendorOrderId, recommended_action: "Check the store's Stripe account and the order's charge" });
@@ -182,12 +186,12 @@ async function payVendor(ctx: BookingContext, stripe: Stripe, userId: string): P
   }
   try {
     const transfer = await stripe.transfers.create({
-      amount: ctx.netCents, currency: "cad", destination: ctx.stripeAccountId,
+      amount, currency: "cad", destination: ctx.stripeAccountId,
       transfer_group: ctx.orderNumber, source_transaction: ctx.chargeId,
       description: `Order ${ctx.orderNumber}`, metadata: { vendor_order_id: ctx.vendorOrderId },
     }, { idempotencyKey: `transfer-${ctx.vendorOrderId}` });
     const { error } = await db.rpc("record_vendor_transfer", {
-      p_vendor_order_id: ctx.vendorOrderId, p_transfer_id: transfer.id, p_amount_cents: ctx.netCents, p_is_sandbox: ctx.isSandbox,
+      p_vendor_order_id: ctx.vendorOrderId, p_transfer_id: transfer.id, p_amount_cents: amount, p_is_sandbox: ctx.isSandbox,
     });
     if (error) throw new Error(error.message);
     await db.rpc("advance_rental_booking", { p_booking_id: ctx.bookingId, p_to: "completed", p_actor: userId });

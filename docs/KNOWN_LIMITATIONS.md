@@ -19,3 +19,5 @@
 - Renters need a confirmed email only. The level 2 and ID rules in `src/modules/trust/levels.ts` aren't enforced at checkout yet because address and ID checks don't exist; they must be before live mode.
 - Deposit card holds expire after about 7 days; longer rentals need re-authorization (not built). Capturing a deposit for damage needs the staff console (not built); for now problems open a case in `exception_items`.
 - One item per checkout; request-to-book items can't be booked online yet.
+- Refunds after the vendor has been paid need a transfer reversal, which isn't built; staff see a message instead.
+- Staff roles are granted with SQL (`staff_roles` table); there's no screen for it yet.
