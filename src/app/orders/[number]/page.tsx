@@ -8,7 +8,12 @@ import { getCancellationQuote } from "@/modules/booking/cancellations";
 import { orderDeliveryAddress } from "@/modules/booking/delivery";
 import { listInspectionPhotos } from "@/modules/booking/inspections";
 import { expireStaleRequests, getMyOrder } from "@/modules/booking/orders";
+import { reviewStateForOrder } from "@/modules/reviews/reviews";
+import { getConversation, markRead } from "@/modules/messages/messages";
+import { OrderConversation } from "@/components/order-conversation";
+import { stars } from "@/modules/reviews/schema";
 import { formatCad } from "@/modules/sharing/format";
+import { ReviewForm } from "./review-form";
 import { ORDER_STATUS } from "../status";
 import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction } from "./actions";
 
@@ -40,6 +45,8 @@ async function OrderView({ params, searchParams }: Props) {
   const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
   const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
   const delivery = giveaway ? null : await orderDeliveryAddress(order.id);
+  const [reviewState, convo] = await Promise.all([reviewStateForOrder(order.id), getConversation(order.order_number)]);
+  if (convo) await markRead(convo.conversation.vendor_order_id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -176,6 +183,19 @@ async function OrderView({ params, searchParams }: Props) {
             </form>
           </div>
         </details>
+      ) : null}
+      {convo ? <OrderConversation conversation={convo.conversation} messages={convo.messages} fr={fr} /> : null}
+      {reviewState.canReview || reviewState.review ? (
+        <section aria-labelledby="review" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+          <h2 id="review" className="font-semibold text-zinc-900">{fr ? "Votre avis" : "Your review"}</h2>
+          {reviewState.review ? (<>
+            <p><span aria-hidden className="text-amber-500">{stars(reviewState.review.rating)}</span>
+              <span className="sr-only">{fr ? `${reviewState.review.rating} sur 5` : `${reviewState.review.rating} out of 5`}</span></p>
+            {reviewState.review.body ? <p className="whitespace-pre-line text-sm text-zinc-700">{reviewState.review.body}</p> : null}
+            {reviewState.review.status === "hidden" ? <p className="text-xs text-zinc-500">{fr ? "Masqué par notre équipe (règles des avis)." : "Hidden by our team (review rules)."}</p> : null}
+            {reviewState.review.vendor_reply ? <p className="rounded bg-zinc-50 p-2 text-sm text-zinc-700">{fr ? "Réponse de la boutique : " : "Store's reply: "}{reviewState.review.vendor_reply}</p> : null}
+          </>) : <ReviewForm orderNumber={order.order_number} storeName={order.items[0]?.vendor_name ?? ""} fr={fr} />}
+        </section>
       ) : null}
       {cancelError ? <p role="alert" className="text-sm text-red-700">{fr ? "L'annulation n'a pas pu se faire. Réessayez ou contactez-nous." : "We couldn't cancel this order. Please try again or contact us."}</p> : null}
       <p className="text-xs text-zinc-500">{isRental

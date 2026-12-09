@@ -1,11 +1,14 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { abandonCheckout, payApprovedRequest } from "@/modules/booking/checkout";
 import { cancelMyOrder } from "@/modules/booking/cancellations";
 import { releaseGiveaway } from "@/modules/booking/giveaways";
 import { getMyOrder } from "@/modules/booking/orders";
+import { submitReview } from "@/modules/reviews/reviews";
+import { reviewSchema } from "@/modules/reviews/schema";
 
 /** The claimer can't pick up a giveaway after all: give it back so someone else can claim it. */
 export async function cancelClaimAction(form: FormData): Promise<void> {
@@ -49,4 +52,21 @@ export async function cancelOrderAction(form: FormData): Promise<void> {
   if (!o) redirect("/orders");
   const r = await cancelMyOrder(user.id, o.id, String(form.get("reason") ?? ""));
   redirect(r.ok ? `/orders/${order}` : `/orders/${order}?cancel_error=${r.error}`);
+}
+
+export type ReviewFormState = { error?: string; done?: boolean };
+
+/** Customer's review of the store after a completed order. */
+export async function submitReviewAction(_prev: ReviewFormState, form: FormData): Promise<ReviewFormState> {
+  const orderNumber = String(form.get("order") ?? "");
+  if (!ORDER.test(orderNumber)) return { error: "failed" };
+  const user = await requireUser(`/orders/${orderNumber}`);
+  const order = await getMyOrder(user.id, orderNumber);
+  if (!order) return { error: "not_your_order" };
+  const parsed = reviewSchema.safeParse({ rating: form.get("rating"), body: form.get("body") ?? "" });
+  if (!parsed.success) return { error: "invalid_rating" };
+  const r = await submitReview(order.id, parsed.data.rating, parsed.data.body);
+  if (!r.ok) return { error: r.error };
+  updateTag("reviews");
+  return { done: true };
 }
