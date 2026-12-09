@@ -140,3 +140,12 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Customer order page and staff order page show purchases; staff refunds work before pick-up
 - [ ] Shipping and local delivery for purchases (Freightcom deferred)
 - [ ] Returns policy for purchases (refunds after pick-up need transfer reversals)
+
+## Phase 1 slice: giveaways (in review)
+
+- [x] Founder request 2026-12-09: free giveaways, pick-up only, to encourage decluttering
+- [x] `0019`: a giveaway is a sale offer at $0 and can't also be rented (`save_listing`); `claim_giveaway` (no payment, confirmed at once, one unit, one open claim per item per person, at most 3 open giveaway claims per person, holds the unit until pick-up); `release_giveaway_claim` (giver after a no-show, or claimer) frees the unit; pick-up uses `complete_sale_pickup`. No ledger entries, no commission, no Stripe. Service-role only
+- [x] Listing form: "Give it away free"; listing page "Claim it (free)" box; "Free (giveaway)" label on cards, store pages and link previews; "Free (giveaways)" browse filter; share text "Free to a good home"
+- [x] `/sell/orders`: claimed giveaways with "Customer picked it up" and "Didn't show up: release it"; customer order page with "I can't make it: release it"
+- [ ] Giving away without opening a store (individual givers still use the store set-up)
+- [ ] Automatic release of claims not picked up after N days

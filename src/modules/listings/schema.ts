@@ -56,12 +56,16 @@ export const listingSchema = z
     minDays: z.coerce.number().int().min(1).max(90).default(1),
     bookingMode: z.enum(["instant", "request"]).default("instant"),
     sells: z.boolean(),
+    gives: z.boolean().default(false),
     salePrice: money("a price"),
     quantity: z.coerce.number({ error: "How many do you have?" }).int().min(1, "At least 1").max(999),
     intent: z.enum(["draft", "publish"]),
   })
   .superRefine((v, ctx) => {
-    if (!v.rents && !v.sells) ctx.addIssue({ code: "custom", path: ["rents"], message: "Choose rent, sell or both" });
+    if (v.gives && (v.rents || v.sells)) {
+      ctx.addIssue({ code: "custom", path: ["rents"], message: "A giveaway is free: untick rent and sell, or untick give away" });
+    }
+    if (!v.rents && !v.sells && !v.gives) ctx.addIssue({ code: "custom", path: ["rents"], message: "Choose rent, sell or both, or give it away" });
     if (v.rents && !v.dailyRate) ctx.addIssue({ code: "custom", path: ["dailyRate"], message: "Enter a price per day" });
     if (v.rents && v.weeklyRate && v.dailyRate && v.weeklyRate > v.dailyRate * 7) {
       ctx.addIssue({ code: "custom", path: ["weeklyRate"], message: "A week should cost no more than 7 days" });
@@ -89,7 +93,7 @@ export function toSaveListingArgs(v: ListingInput) {
     p_brand: v.brand,
     p_model: v.model,
     p_photo_paths: v.photoPaths,
-    p_rent: v.rents
+    p_rent: v.rents && !v.gives
       ? {
           daily_rate_cents: v.dailyRate,
           weekly_rate_cents: v.weeklyRate ?? null,
@@ -98,7 +102,8 @@ export function toSaveListingArgs(v: ListingInput) {
           booking_mode: v.bookingMode,
         }
       : null,
-    p_sale: v.sells ? { sale_price_cents: v.salePrice } : null,
+    // A giveaway is a sale offer at $0 (pick-up only, never for rent).
+    p_sale: v.gives ? { sale_price_cents: 0 } : v.sells ? { sale_price_cents: v.salePrice } : null,
     p_quantity: v.quantity,
     p_publish: v.intent === "publish",
   };
@@ -112,6 +117,7 @@ export const LISTING_ERRORS: Record<string, { field?: keyof ListingInput; messag
   offer_required: { field: "rents", message: "Choose rent, sell or both" },
   daily_rate_required: { field: "dailyRate", message: "Enter a price per day" },
   sale_price_required: { field: "salePrice", message: "Enter a price" },
+  giveaway_not_rentable: { field: "rents", message: "A giveaway can't also be rented" },
   offer_type_not_allowed: { field: "category", message: "This category doesn't allow that yet" },
   category_not_found: { field: "category", message: "Choose a category" },
   title_required: { field: "title", message: "Give your item a short name" },

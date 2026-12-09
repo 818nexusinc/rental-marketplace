@@ -29,6 +29,7 @@ const T = {
   all: { en: "Rent or buy", fr: "Louer ou acheter" },
   rent: { en: "Rent", fr: "Louer" },
   buy: { en: "Buy", fr: "Acheter" },
+  free: { en: "Free (giveaways)", fr: "Gratuit (à donner)" },
   none: { en: "Nothing matches yet. Try fewer words or another category.", fr: "Aucun résultat pour l'instant. Essayez moins de mots ou une autre catégorie." },
   empty: { en: "The first vendors are adding their items. Check back soon, or open your own store.", fr: "Les premiers vendeurs ajoutent leurs articles. Revenez bientôt ou ouvrez votre boutique." },
   sell: { en: "Open your store", fr: "Ouvrir ma boutique" },
@@ -68,6 +69,7 @@ function Filters({ f, categories, cities, locale }: { f: BrowseFilters; categori
           <option value="">{tr("all", locale)}</option>
           <option value="rent">{tr("rent", locale)}</option>
           <option value="buy">{tr("buy", locale)}</option>
+          <option value="free">{tr("free", locale)}</option>
         </select>
       </fieldset>
       <button type="submit" className={buttonClass}>{tr("search", locale)}</button>

@@ -6,10 +6,11 @@ import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, formatCad, pickLocale, type Locale } from "@/modules/sharing/format";
+import { badgeLabels, formatCad, isGiveaway, offerLabels, pickLocale, type Locale } from "@/modules/sharing/format";
 import { defaultShareText } from "@/modules/sharing/links";
 import { getPublicListing, type PublicListing } from "@/modules/sharing/queries";
 import { BuyBox } from "./buy-box";
+import { GiveawayBox } from "./giveaway-box";
 import { RentalDates } from "./rental-dates";
 
 type Props = {
@@ -34,11 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function priceLine(l: PublicListing, locale: Locale): string {
-  const fr = locale === "fr-CA";
-  const parts: string[] = [];
-  if (l.daily_rate_cents != null) parts.push(fr ? `Location ${formatCad(l.daily_rate_cents, locale)}/jour` : `Rent ${formatCad(l.daily_rate_cents, locale)}/day`);
-  if (l.sale_price_cents != null) parts.push(fr ? `Achat ${formatCad(l.sale_price_cents, locale)}` : `Buy ${formatCad(l.sale_price_cents, locale)}`);
-  return parts.join(" · ");
+  return offerLabels(l, locale);
 }
 
 async function ListingView({ params, searchParams }: Props) {
@@ -50,7 +47,8 @@ async function ListingView({ params, searchParams }: Props) {
   const locale = pickLocale((await headers()).get("accept-language"), typeof sp.lang === "string" ? sp.lang : null);
   const fr = locale === "fr-CA";
   const canRent = listing.daily_rate_cents != null;
-  const canBuy = listing.sale_price_cents != null;
+  const giveaway = isGiveaway(listing);
+  const canBuy = listing.sale_price_cents != null && !giveaway;
   const badges = badgeLabels(listing.vendor_badges, locale);
 
   return (
@@ -102,6 +100,12 @@ async function ListingView({ params, searchParams }: Props) {
               lang={fr ? "fr" : null} />
           </Suspense>
         ) : null}
+        {giveaway ? (
+          <Suspense fallback={<div className="h-40 rounded-xl border border-zinc-200" />}>
+            <GiveawayBox listing={listing} locale={locale} lang={fr ? "fr" : null}
+              claimError={typeof sp.claim_error === "string" ? sp.claim_error : undefined} />
+          </Suspense>
+        ) : null}
         {canBuy ? (
           <Suspense fallback={<div className="h-40 rounded-xl border border-zinc-200" />}>
             <BuyBox listing={listing} locale={locale} lang={fr ? "fr" : null}
@@ -112,7 +116,7 @@ async function ListingView({ params, searchParams }: Props) {
         <SharePanel
           baseUrl={siteUrl()}
           target={{ kind: "listing", shareCode: listing.share_code }}
-          text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy })}
+          text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy, giveaway })}
           imagePath={`/l/${listing.share_code}/opengraph-image`}
           locale={locale}
         />

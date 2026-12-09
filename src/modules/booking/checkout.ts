@@ -117,7 +117,7 @@ export async function startSaleCheckout(input: {
   const quantity = Math.trunc(input.quantity);
   if (!Number.isFinite(quantity) || quantity < 1 || quantity > MAX_SALE_QUANTITY) return { ok: false, error: "invalid_quantity" };
   const listing = await getPublicListing(input.shareCode);
-  if (!listing || listing.sale_price_cents == null) return { ok: false, error: "listing_unavailable" };
+  if (!listing || !listing.sale_price_cents) return { ok: false, error: "listing_unavailable" }; // none, or a $0 giveaway
   const subtotal = listing.sale_price_cents * quantity;
   const split = orderSplit(subtotal);
   const db = createSupabaseAdminClient();

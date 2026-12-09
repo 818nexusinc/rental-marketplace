@@ -17,6 +17,8 @@ export const NOTICES: Record<HandoverNotice | SaleNotice, string> = {
   sale_not_waiting: "This sale isn't waiting for pick-up.",
   sold_paid: "Sale picked up. Stock updated and your payout is on its way.",
   sold_payout_manual: "Sale picked up and stock updated. Your payout needs a manual check; we'll take care of it.",
+  given_away: "Marked as picked up. Thanks for giving it a second life!",
+  claim_released: "Claim released. The item is available to claim again.",
   sold_payout_delayed: "Sale picked up and stock updated. Your payout is delayed; we'll take care of it.",
 };
 

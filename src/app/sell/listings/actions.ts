@@ -60,6 +60,7 @@ export async function saveListingAction(_prev: ListingFormState, form: FormData)
     photoPaths,
     rents: raw.rents === "on",
     sells: raw.sells === "on",
+    gives: raw.gives === "on",
     minDays: raw.minDays || undefined,
   });
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, ...back };

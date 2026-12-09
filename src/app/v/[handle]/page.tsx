@@ -6,7 +6,7 @@ import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { badgeLabels, formatCad, pickLocale } from "@/modules/sharing/format";
+import { badgeLabels, offerLabels, pickLocale } from "@/modules/sharing/format";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
 type Props = {
@@ -81,10 +81,7 @@ async function StorefrontView({ params, searchParams }: Props) {
                 <a href={`/l/${l.share_code}`} className="flex flex-col gap-1">
                   <span className="font-medium text-zinc-900">{l.title}</span>
                   <span className="text-sm text-zinc-600">
-                    {[
-                      l.daily_rate_cents != null ? (fr ? `Location ${formatCad(l.daily_rate_cents, locale)}/jour` : `Rent ${formatCad(l.daily_rate_cents, locale)}/day`) : null,
-                      l.sale_price_cents != null ? (fr ? `Achat ${formatCad(l.sale_price_cents, locale)}` : `Buy ${formatCad(l.sale_price_cents, locale)}`) : null,
-                    ].filter(Boolean).join(" · ")}
+                    {offerLabels(l, locale)}
                   </span>
                 </a>
               </li>

@@ -7,7 +7,7 @@ import { canHandleBookings, listVendorBookings, type VendorBooking } from "@/mod
 import { listVendorSales, type VendorSale } from "@/modules/booking/sales";
 import { formatCad } from "@/modules/sharing/format";
 import { getActiveStore } from "@/modules/vendors/service";
-import { checkInAction, handOverAction, salePickupAction } from "./actions";
+import { checkInAction, handOverAction, releaseGiveawayAction, salePickupAction } from "./actions";
 import { ERROR_NOTICES, NOTICES } from "./notices";
 
 export const metadata = { title: "Orders" };
@@ -76,14 +76,27 @@ function SaleCard({ s, store, canAct }: { s: VendorSale; store: string; canAct: 
         <span className="font-medium text-zinc-900">{s.title}{s.quantity > 1 ? ` × ${s.quantity}` : ""}</span>
         <span className="text-sm text-zinc-600">{SALE_STATUS[s.sale_status] ?? s.sale_status}</span>
       </div>
-      <p className="text-sm text-zinc-700">Sold {day(s.ordered_at)} · Order {s.order_number}</p>
-      <p className="text-sm text-zinc-600">You receive {formatCad(s.subtotal_cents - s.commission_cents, "en-CA")} after pick-up</p>
+      <p className="text-sm text-zinc-700">{s.giveaway ? "Claimed" : "Sold"} {day(s.ordered_at)} · Order {s.order_number}</p>
+      <p className="text-sm text-zinc-600">{s.giveaway
+        ? "Free giveaway: no payment, no commission."
+        : `You receive ${formatCad(s.subtotal_cents - s.commission_cents, "en-CA")} after pick-up`}</p>
       {canAct && s.sale_status === "confirmed" ? (
-        <form action={salePickupAction}>
-          <input type="hidden" name="store" value={store} />
-          <input type="hidden" name="fulfilmentId" value={s.fulfilment_id} />
-          <button type="submit" className={buttonClass}>Customer picked it up</button>
-        </form>
+        <div className="flex flex-wrap gap-3">
+          <form action={salePickupAction}>
+            <input type="hidden" name="store" value={store} />
+            <input type="hidden" name="fulfilmentId" value={s.fulfilment_id} />
+            <button type="submit" className={buttonClass}>Customer picked it up</button>
+          </form>
+          {s.giveaway ? (
+            <form action={releaseGiveawayAction}>
+              <input type="hidden" name="store" value={store} />
+              <input type="hidden" name="fulfilmentId" value={s.fulfilment_id} />
+              <button type="submit" className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50">
+                Didn&apos;t show up: release it
+              </button>
+            </form>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );
@@ -114,11 +127,11 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
           className={`rounded-lg px-4 py-3 ${ERROR_NOTICES.has(notice!) ? "bg-red-50 text-red-900" : "bg-emerald-50 text-emerald-900"}`}>{noticeText}</p>
       ) : null}
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-zinc-900">Sales to hand over</h2>
+        <h2 className="text-lg font-semibold text-zinc-900">Sales and giveaways to hand over</h2>
         <p className="text-sm text-zinc-600">
-          When the customer collects their purchase, press &quot;Customer picked it up&quot;. We take it off your stock and send your share (after the 10% commission) to your payout account.
+          When the customer collects their item, press &quot;Customer picked it up&quot;. We take it off your stock and, for sales, send your share (after the 10% commission) to your payout account. If someone who claimed a giveaway doesn&apos;t come, release it so someone else can claim it.
         </p>
-        {openSales.length === 0 ? <p className="text-zinc-600">No sales waiting for pick-up.</p> : (
+        {openSales.length === 0 ? <p className="text-zinc-600">Nothing waiting for pick-up.</p> : (
           <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} />)}</ul>
         )}
       </section>

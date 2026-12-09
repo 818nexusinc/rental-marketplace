@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getMyOrder } from "@/modules/booking/orders";
 import { formatCad } from "@/modules/sharing/format";
 import { ORDER_STATUS } from "../status";
+import { cancelClaimAction } from "./actions";
 
 export const metadata = { title: "Order" };
 
@@ -25,6 +26,7 @@ async function OrderView({ params }: Props) {
   const s = ORDER_STATUS[order.status];
   const isSale = order.items.some((it) => it.kind === "sale");
   const isRental = order.items.some((it) => it.kind === "rental");
+  const giveaway = order.items.find((it) => it.kind === "giveaway");
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,7 +42,23 @@ async function OrderView({ params }: Props) {
       {order.status === "pending_payment" ? (
         <p className="text-zinc-700">{fr ? "Nous attendons la confirmation de Stripe. Actualisez dans un instant." : "We're waiting for Stripe to confirm your payment. Refresh in a moment."}</p>
       ) : null}
-      {order.status === "confirmed" ? (
+      {giveaway && order.status === "confirmed" ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-emerald-50 p-4">
+          <p className="text-emerald-900">{fr
+            ? "C'est à vous, gratuitement. Le propriétaire vous contactera pour la prise en charge. Si vous ne pouvez plus venir, libérez-le pour quelqu'un d'autre."
+            : "It's yours, free. The owner will be in touch about pick-up. If you can't make it, release it for someone else."}</p>
+          {giveaway.fulfilment_id ? (
+            <form action={cancelClaimAction}>
+              <input type="hidden" name="order" value={order.order_number} />
+              <input type="hidden" name="fulfilmentId" value={giveaway.fulfilment_id} />
+              <button type="submit" className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50">
+                {fr ? "Je ne viendrai pas : libérer" : "I can't make it: release it"}
+              </button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+      {order.status === "confirmed" && !giveaway ? (
         <p className="text-zinc-700">{isSale
           ? (fr ? "C'est payé. Le vendeur vous contactera pour la prise en charge." : "It's paid. The vendor will be in touch about pick-up.")
           : (fr ? "C'est réservé. Le vendeur vous contactera pour la prise en charge." : "You're booked. The vendor will be in touch about pick-up.")}</p>
@@ -50,6 +68,7 @@ async function OrderView({ params }: Props) {
         {order.items.map((it, i) => (
           <li key={i} className="rounded-xl border border-zinc-200 p-4">
             <Link href={`/l/${it.share_code}`} className="font-medium text-zinc-900 underline">{it.title}</Link>
+            {it.kind === "giveaway" ? <span className="ml-2 text-sm text-emerald-800">{fr ? "Gratuit (à donner)" : "Free giveaway"}</span> : null}
             {it.kind === "sale" ? (
               <span className="ml-2 text-sm text-zinc-600">{fr ? `Achat${it.quantity > 1 ? ` × ${it.quantity}` : ""}` : `Purchase${it.quantity > 1 ? ` × ${it.quantity}` : ""}`}</span>
             ) : null}
@@ -59,7 +78,7 @@ async function OrderView({ params }: Props) {
                 {fr ? "Prise en charge" : "Pick up"}: {localDay(it.starts_at, user.locale)} · {fr ? "Retour" : "Return"}: {localDay(it.ends_at, user.locale)}
               </p>
             ) : null}
-            {it.kind === "sale" ? (
+            {it.kind !== "rental" ? (
               <p className="mt-1 text-sm text-zinc-700">{it.sale_status === "completed"
                 ? (fr ? "Récupéré." : "Picked up.")
                 : (fr ? "À récupérer chez le vendeur." : "Pick up from the vendor.")}</p>
@@ -68,7 +87,7 @@ async function OrderView({ params }: Props) {
         ))}
       </ul>
 
-      <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+      {giveaway ? null : <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
         <dt className="text-zinc-600">{fr ? "Sous-total" : "Subtotal"}</dt><dd className="text-right tabular-nums">{money(order.subtotal_cents)}</dd>
         {order.fees_cents ? (<><dt className="text-zinc-600">{fr ? "Frais de service" : "Service fee"}</dt><dd className="text-right tabular-nums">{money(order.fees_cents)}</dd></>) : null}
         {order.tax_cents ? (<><dt className="text-zinc-600">{fr ? "TVH" : "HST"}</dt><dd className="text-right tabular-nums">{money(order.tax_cents)}</dd></>) : null}
@@ -77,10 +96,12 @@ async function OrderView({ params }: Props) {
           <dt className="text-zinc-600">{fr ? "Dépôt remboursable (retenue sur carte avant la prise en charge, pas une assurance)" : "Refundable deposit (card hold before pick-up, not insurance)"}</dt>
           <dd className="text-right tabular-nums">{money(order.deposit_hold_cents)}</dd>
         </>) : null}
-      </dl>
+      </dl>}
       <p className="text-xs text-zinc-500">{isRental
         ? (fr ? "Cette location n'est pas assurée." : "This rental is not insured.")
-        : (fr ? "Cet achat n'est pas assuré par la plateforme." : "This purchase is not insured by the platform.")}</p>
+        : giveaway
+          ? (fr ? "Les articles donnés sont remis tels quels, sans garantie ni assurance." : "Giveaways are handed over as-is, with no warranty or insurance.")
+          : (fr ? "Cet achat n'est pas assuré par la plateforme." : "This purchase is not insured by the platform.")}</p>
     </div>
   );
 }

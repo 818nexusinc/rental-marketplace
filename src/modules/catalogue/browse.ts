@@ -31,7 +31,8 @@ export async function searchListings(f: BrowseFilters): Promise<{ items: Listing
   // Exact match, case-insensitive (no wildcards: city names are checked to letters, spaces and dashes).
   if (f.city) query = query.ilike("vendor_city", f.city.replace(/[%_\\]/g, ""));
   if (f.mode === "rent") query = query.not("daily_rate_cents", "is", null);
-  if (f.mode === "buy") query = query.not("sale_price_cents", "is", null);
+  if (f.mode === "buy") query = query.gt("sale_price_cents", 0);
+  if (f.mode === "free") query = query.eq("sale_price_cents", 0);
   const from = (f.page - 1) * PAGE_SIZE;
   const { data, count, error } = await query.order("created_at", { ascending: false }).range(from, from + PAGE_SIZE - 1);
   if (error) throw new Error(`listing search failed: ${error.message}`);

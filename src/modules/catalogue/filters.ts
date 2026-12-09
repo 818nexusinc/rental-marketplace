@@ -3,7 +3,7 @@ export interface BrowseFilters {
   q: string;
   category: string | null;
   city: string | null;
-  mode: "rent" | "buy" | null;
+  mode: "rent" | "buy" | "free" | null;
   page: number;
 }
 
@@ -21,7 +21,7 @@ export function parseBrowseFilters(sp: Record<string, string | string[] | undefi
     q,
     category: /^[a-z0-9-]{2,40}$/.test(category) ? category : null,
     city: city.length >= 2 && /^[\p{L}\p{M}' .-]+$/u.test(city) ? city : null,
-    mode: mode === "rent" || mode === "buy" ? mode : null,
+    mode: mode === "rent" || mode === "buy" || mode === "free" ? mode : null,
     page: Number.isFinite(page) && page >= 1 && page <= 100 ? page : 1,
   };
 }

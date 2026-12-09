@@ -22,3 +22,4 @@
 | 2026-12-09 | Vendor payout accounts: platform is losses and fees collector; platform profile declares platform loss liability | Stripe allows only "application" collectors for recipient-only accounts (req_v2HqbNq64LGNguQn5); founder decision 2026-12-09: "818 Nexus covers them" |
 | 2026-12-09 | Purchases are pick-up only for the MVP; the vendor is paid when they mark the item picked up | Matches the rental flow (platform holds funds until handover); shipping waits for the Freightcom agreement |
 | 2026-12-09 | A sale reserves its units from checkout onwards (`[now, infinity)`), and stock on hand drops at pick-up | One reservation model for rentals and sales means a unit can never be both sold and rented |
+| 2026-12-09 | Giveaways are $0 sale offers, claimed without payment; claimers need a confirmed account (level 1); max 3 open claims per person | Founder request (decluttering). Reuses sale stock, pick-up and order pages; the claim limit stops hoarding |
