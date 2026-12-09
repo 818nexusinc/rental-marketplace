@@ -23,6 +23,7 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   cancelled: { en: "Booking cancelled. Your dates were released.", fr: "Réservation annulée. Les dates ont été libérées." },
   verification_required: { en: "Verify your phone and add your home address to rent.", fr: "Vérifiez votre téléphone et ajoutez votre adresse domiciliaire pour louer." },
   id_required: { en: "This item needs a photo ID check.", fr: "Cet article demande une vérification de pièce d'identité." },
+  under_review: { en: "Our team needs to check this order first, usually within a day. Nothing has been charged; please try again later.", fr: "Notre équipe doit d'abord vérifier cette commande, généralement en moins d'un jour. Rien n'a été facturé; réessayez plus tard." },
   no_delivery: { en: "This store doesn't deliver. Choose pick-up.", fr: "Cette boutique ne livre pas. Choisissez la prise en charge." },
   outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
   invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },
