@@ -116,7 +116,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0015`: `record_deposit_capture` (claims_reviewer/finance/admin; written findings become an inspection record; captured amount owed to the vendor), `vendor_amount_due` (vendor's payable for one order, read from the ledger), `record_vendor_transfer` now pays that amount, `record_refund` (finance/admin; only before the vendor is paid; reduces vendor share and commission in proportion; a full refund cancels the booking and frees the dates), `resolve_exception`; disputed bookings can be completed
 - [x] `/admin` (404 for non-staff): open cases by severity, close or dismiss with a note, order lookup
 - [x] `/admin/orders/[number]`: settle a disputed return (capture part or all of the deposit, or release it), pay the vendor and close its cases; refund in Stripe; status history
-- [ ] Transfer reversals for refunds after the vendor is paid
+- [x] Transfer reversals for refunds after the vendor is paid (see refunds after payout slice)
 
 ## Phase 1 slice: renter ID checks (in review, Stripe Identity test mode)
 
@@ -279,3 +279,9 @@ audit, integration status, tests and docs are all in place (spec §111).
 - A flagged checkout stops before payment ("our team needs to check this order first"), opens one staff case per customer and listing, and staff can approve that customer for that item for 7 days from the cases page (`approve_risk_review`, `risk_approvals`).
 - Migration 0035; tests `30_risk_reviews`, `risk.test.ts`.
 - Not yet: emailing the customer when approved, rule thresholds editable by staff, payment-risk signals from Stripe Radar.
+
+## Phase 1 slice: refunds after the store is paid (test mode)
+
+- [x] `0036`: `refund_split` (one place for how a refund divides: HST, each store's share, commission), `record_refund` takes `p_after_payout` (default keeps the old "vendor already paid" guard), `transfer_reversals` table and `record_transfer_reversal` (idempotent per Stripe reversal; never more than the store's share of that refund or what's left of its transfer). Ledger: the refund leaves the paid store owing its share; the reversal clears it
+- [x] `/admin/orders/[number]`: Refund is offered after payout too; the store's share is reversed from its Stripe transfer. Any share that can't be reversed opens a critical "Recover ... from the store" case
+- Not yet: showing reversals to the store on its order page, refunds started by the store, returns policy for purchases (when a customer may ask for a refund after pick-up).

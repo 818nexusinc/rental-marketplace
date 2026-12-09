@@ -38,3 +38,8 @@
 | 2026-12-09 | The renter "address" step is met by a home address the renter gives (private, recorded as declared); ID checks stay for deposits over $500 and stricter categories | Applies the founder's rule (ID only above $500) without a paid address-check service; stores see that the address is declared, not verified by a document |
 | 2026-12-09 | People download their own data and ask to close their account themselves; staff carry out closures by hand for now | Access and deletion requests are expected under Canadian privacy law; closure touches money and tax records, so a person checks first. Retention periods await a privacy review |
 | 2026-12-09 | Risk rules only route a checkout to a person (manual review); they never suspend or refuse anyone on their own. Thresholds: 2 problem returns, 3 late returns, 5 orders a day, new account over $500 | Spec §17 (explainable rules, human review for adverse decisions). Thresholds are defaults the founder can change |
+
+## 2026-12-09: Refunds after the store is paid reverse its share (Claude default)
+
+Staff can refund after payout. The store gives back its share of the refund (amount minus HST and commission, same split as before payout) through a Stripe transfer reversal; the platform keeps absorbing its commission share. If the reversal fails (for example the store's Stripe balance can't cover it), the refund still goes to the customer and a critical case asks staff to recover the money: 818 Nexus carries that loss risk (decided earlier for payout accounts). Founder can change who bears the commission part.
+
