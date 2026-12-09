@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import type { ListingCard as Card } from "@/modules/catalogue/browse";
-import { badgeLabels, formatCad, type Locale } from "@/modules/sharing/format";
+import { badgeLabels, offerLabels, type Locale } from "@/modules/sharing/format";
 
 export function ListingCard({ listing, locale }: { listing: Card; locale: Locale }) {
   const fr = locale === "fr-CA";
@@ -19,13 +19,11 @@ export function ListingCard({ listing, locale }: { listing: Card; locale: Locale
       <div className="flex flex-col gap-0.5">
         <span className="line-clamp-2 font-medium text-zinc-900 group-hover:underline">{listing.title}</span>
         <span className="text-sm text-zinc-700">
-          {[
-            listing.daily_rate_cents != null ? `${formatCad(listing.daily_rate_cents, locale)}${fr ? "/jour" : "/day"}` : null,
-            listing.sale_price_cents != null ? `${fr ? "Achat" : "Buy"} ${formatCad(listing.sale_price_cents, locale)}` : null,
-          ].filter(Boolean).join(" · ")}
+          {offerLabels(listing, locale, true)}
         </span>
         <span className="text-xs text-zinc-500">
           {listing.vendor_name}{listing.vendor_city ? ` · ${listing.vendor_city}` : ""}
+          {listing.distance_km != null ? ` · ${fr ? "≈" : "~"}${listing.distance_km} km` : ""}
           {verified ? <span className="ml-1 text-emerald-800">· {fr ? "Vérifié" : "Verified"}</span> : null}
         </span>
       </div>

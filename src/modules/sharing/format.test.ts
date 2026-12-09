@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badgeLabels, formatCad, pickLocale } from "./format";
+import { badgeLabels, formatCad, isGiveaway, offerLabels, pickLocale } from "./format";
 
 describe("format helpers", () => {
   it("formats CAD in both languages", () => {
@@ -13,5 +13,13 @@ describe("format helpers", () => {
   });
   it("never shows address badges publicly", () => {
     expect(badgeLabels(["address", "identity_document"], "en-CA")).toEqual(["ID verified"]);
+  });
+
+  it("labels giveaways as free, never $0", () => {
+    expect(isGiveaway({ sale_price_cents: 0 })).toBe(true);
+    expect(isGiveaway({ sale_price_cents: null })).toBe(false);
+    expect(offerLabels({ daily_rate_cents: null, sale_price_cents: 0 }, "en-CA")).toBe("Free (giveaway)");
+    expect(offerLabels({ daily_rate_cents: null, sale_price_cents: 0 }, "fr-CA")).toBe("Gratuit (à donner)");
+    expect(offerLabels({ daily_rate_cents: 1000, sale_price_cents: 4000 }, "en-CA", true)).toMatch(/\/day · Buy/);
   });
 });

@@ -58,6 +58,15 @@ describe("listingSchema", () => {
     expect(noSale.error?.issues.map((i) => i.path[0])).toContain("salePrice");
   });
 
+  it("lists a giveaway as a $0 sale with no rental", () => {
+    const r = listingSchema.parse({ ...base, rents: false, gives: true });
+    const args = toSaveListingArgs(r);
+    expect(args.p_sale).toEqual({ sale_price_cents: 0 });
+    expect(args.p_rent).toBeNull();
+    expect(listingSchema.safeParse({ ...base, gives: true }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...base, rents: false, sells: true, salePrice: "0" }).success).toBe(false);
+  });
+
   it("needs a photo to publish but not to save a draft", () => {
     expect(listingSchema.safeParse({ ...base, photoPaths: [] }).success).toBe(false);
     expect(listingSchema.safeParse({ ...base, photoPaths: [], intent: "draft" }).success).toBe(true);
