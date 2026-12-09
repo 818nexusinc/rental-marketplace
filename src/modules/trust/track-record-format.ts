@@ -51,3 +51,34 @@ export function passportSummary(p: CustomerPassport, fr = false): { checks: stri
   if (p.problem_returns) flags.push(fr ? `${p.problem_returns} retour${s(p.problem_returns)} avec un problème signalé` : `${p.problem_returns} return${s(p.problem_returns)} with a reported problem`);
   return { checks, history, flags };
 }
+
+export interface StoreReliability {
+  requests_received: number; requests_answered: number; median_answer_minutes: number | null;
+  confirmed_orders: number; store_cancellations: number;
+}
+
+/** Shown only once there's enough to be fair: 3 answered requests, 5 confirmed orders. */
+export const MIN_ANSWERED = 3;
+export const MIN_CONFIRMED = 5;
+
+/** Public lines about how a store keeps its word, e.g. "Usually answers booking requests within 2 hours". */
+export function reliabilityLines(r: StoreReliability, fr: boolean): string[] {
+  const lines: string[] = [];
+  if (r.requests_answered >= MIN_ANSWERED && r.median_answer_minutes != null) {
+    const m = r.median_answer_minutes;
+    const hours = Math.max(1, Math.ceil(m / 60));
+    const en = m <= 60 ? "within an hour" : m < 24 * 60 ? `within ${hours} hours` : "in a day or more";
+    const frText = m <= 60 ? "en moins d'une heure" : m < 24 * 60 ? `en moins de ${hours} heures` : "en un jour ou plus";
+    lines.push(fr ? `Répond habituellement aux demandes de réservation ${frText}` : `Usually answers booking requests ${en}`);
+    if (r.requests_answered < r.requests_received) {
+      lines.push(fr ? `A répondu à ${r.requests_answered} demandes sur ${r.requests_received}` : `Answered ${r.requests_answered} of ${r.requests_received} requests`);
+    }
+  }
+  if (r.confirmed_orders >= MIN_CONFIRMED) {
+    lines.push(r.store_cancellations === 0
+      ? (fr ? `Aucune annulation par la boutique sur ${r.confirmed_orders} commandes` : `No cancellations by the store in ${r.confirmed_orders} orders`)
+      : (fr ? `${r.store_cancellations} annulation${r.store_cancellations > 1 ? "s" : ""} par la boutique sur ${r.confirmed_orders} commandes`
+            : `Cancelled ${r.store_cancellations} of ${r.confirmed_orders} orders`));
+  }
+  return lines;
+}

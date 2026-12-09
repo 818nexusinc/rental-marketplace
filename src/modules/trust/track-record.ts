@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { CustomerPassport } from "./track-record-format";
+import type { CustomerPassport, StoreReliability } from "./track-record-format";
 
 /** Public: a store's completed orders and since when it's on the platform. Cached for an hour. */
 export async function getStoreTrackRecord(by: { handle?: string; shareCode?: string }): Promise<{ completed: number; since: string } | null> {
@@ -34,4 +34,13 @@ export interface MyRating { store_name: string; rating: number; note: string; ra
 export async function myCustomerRatings(): Promise<MyRating[]> {
   const { data } = await (await createSupabaseServerClient()).rpc("my_customer_ratings");
   return (data ?? []) as MyRating[];
+}
+
+/** Public: how fast a store answers requests and how often it cancels (last 12 months). Cached for an hour. */
+export async function getStoreReliability(by: { handle?: string; shareCode?: string }): Promise<StoreReliability | null> {
+  "use cache";
+  cacheTag(by.handle ? `track:${by.handle}` : `track:code:${by.shareCode}`);
+  cacheLife("hours");
+  const { data } = await createSupabasePublicClient().rpc("store_reliability", { p_handle: by.handle ?? null, p_share_code: by.shareCode ?? null });
+  return ((data ?? []) as StoreReliability[])[0] ?? null;
 }

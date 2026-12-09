@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { passportSummary, storeTrackLabel, type CustomerPassport } from "./track-record-format";
+import { passportSummary, reliabilityLines, storeTrackLabel, type CustomerPassport } from "./track-record-format";
 
 const base: CustomerPassport = { order_number: "RM-ABCDEF1234", customer_name: "Robin R.", member_since: "2026-12-01", verified_kinds: [], test_kinds: [],
   completed_rentals: 0, completed_purchases: 0, late_returns: 0, problem_returns: 0 };
@@ -38,5 +38,13 @@ describe("track records", () => {
       .toBe("1 rental returned, rated 4.5/5 by stores (2) · member since December 2026");
     expect(passportSummary({ ...base, rating_avg: 5, rating_count: 1 }, true).history)
       .toBe("noté 5,0/5 par les boutiques (1) · membre depuis décembre 2026");
+  });
+  it("says how a store keeps its word once there's enough history", () => {
+    const base = { requests_received: 4, requests_answered: 4, median_answer_minutes: 95, confirmed_orders: 6, store_cancellations: 0 };
+    expect(reliabilityLines(base, false)).toEqual(["Usually answers booking requests within 2 hours", "No cancellations by the store in 6 orders"]);
+    expect(reliabilityLines({ ...base, requests_received: 5, median_answer_minutes: 30, store_cancellations: 1 }, true))
+      .toEqual(["Répond habituellement aux demandes de réservation en moins d'une heure", "A répondu à 4 demandes sur 5", "1 annulation par la boutique sur 6 commandes"]);
+    expect(reliabilityLines({ ...base, median_answer_minutes: 2000 }, false)[0]).toBe("Usually answers booking requests in a day or more");
+    expect(reliabilityLines({ requests_received: 2, requests_answered: 2, median_answer_minutes: 10, confirmed_orders: 4, store_cancellations: 0 }, false)).toEqual([]);
   });
 });
