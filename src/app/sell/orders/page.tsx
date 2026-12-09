@@ -16,6 +16,7 @@ import { rateCustomerAction, uploadInspectionPhoto, checkInAction, handOverActio
 import { ERROR_NOTICES, NOTICES, NOTICES_FR } from "./notices";
 import { translator } from "@/lib/i18n";
 import { storeRatingsByOrder } from "@/modules/trust/customer-ratings";
+import { storeOrderRefunds, type StoreOrderRefund } from "@/modules/booking/store-refunds";
 import { stars } from "@/modules/reviews/schema";
 import type { Locale } from "@/modules/sharing/format";
 import { unreadByOrder } from "@/modules/messages/messages";
@@ -59,6 +60,21 @@ function RateCustomer({ store, order, rated, fr }: { store: string; order: strin
         <button type="submit" className={`${buttonClass} w-fit`}>{t("Save rating", "Enregistrer la note")}</button>
       </form>
     </details>
+  );
+}
+
+/** Money back to the customer on this order, and what came off the store's payout. */
+function RefundLine({ r, locale }: { r?: StoreOrderRefund; locale: Locale }) {
+  if (!r) return null;
+  const t = translator(locale);
+  const money = (c: number) => formatCad(c, locale);
+  return (
+    <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-950">
+      {t(`Customer refunded ${money(r.refunded_cents)}`, `Client remboursé de ${money(r.refunded_cents)}`)}
+      {r.reversed_cents > 0
+        ? t(` · ${money(r.reversed_cents)} taken back from your payout`, ` · ${money(r.reversed_cents)} repris sur votre versement`)
+        : t(" · nothing taken back from your payouts", " · rien n'a été repris sur vos versements")}
+    </p>
   );
 }
 
@@ -107,7 +123,7 @@ function DepositLine({ b, locale }: { b: VendorBooking; locale: Locale }) {
   return <span>{fr ? "Dépôt" : "Deposit"} {formatCad(b.deposit.amount_cents, locale)} {label[b.deposit.status] ?? b.deposit.status}</span>;
 }
 
-function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean }) {
+function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate, refund }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   const ours = (k: "customer_receipt" | "return") => (photos?.[k] ?? []).filter((p) => p.takenBy === "store").map((p) => p.url);
@@ -126,6 +142,7 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated
         <span>{t(`You receive ${formatCad(b.subtotal_cents - b.commission_cents, locale)} after return`, `Vous recevez ${formatCad(b.subtotal_cents - b.commission_cents, locale)} après le retour`)}</span>
         <DepositLine b={b} locale={locale} />
       </p>
+      <RefundLine r={refund} locale={locale} />
       <InspectionGallery set={photos} fr={fr} only={canAct ? "renter" : undefined} />
       {canRate && ["returned", "completed", "disputed"].includes(b.booking_status) ? <RateCustomer store={store} order={b.order_number} rated={rated} fr={fr} /> : null}
       {canAct && (b.booking_status === "confirmed" || b.booking_status === "active") ? (
@@ -211,7 +228,7 @@ const SALE_STATUS: Record<string, [string, string]> = {
   confirmed: ["Paid, waiting for pick-up", "Payé, en attente de cueillette"], completed: ["Picked up", "Récupéré"], cancelled: ["Cancelled", "Annulé"],
 };
 
-function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate }: { s: VendorSale; store: string; canAct: boolean; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean }) {
+function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate, refund }: { s: VendorSale; store: string; canAct: boolean; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   return (
@@ -223,6 +240,7 @@ function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate }
       <p className="text-sm text-zinc-700">{s.giveaway ? t("Claimed", "Réclamé le") : t("Sold", "Vendu le")} {day(s.ordered_at, locale)} · {t("Order", "Commande")} {s.order_number} · <MessagesLink order={s.order_number} unread={unread} fr={fr} /></p>
       <CustomerLine p={passport} fr={fr} />
       <DeliveryLine delivery={s.delivery} rental={false} locale={locale} />
+      <RefundLine r={refund} locale={locale} />
       {canRate && s.sale_status === "completed" ? <RateCustomer store={store} order={s.order_number} rated={rated} fr={fr} /> : null}
       <p className="text-sm text-zinc-600">{s.giveaway
         ? t("Free giveaway: no payment, no commission.", "Don gratuit : aucun paiement, aucune commission.")
@@ -257,7 +275,10 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   const { store } = active;
   await expireStaleRequests();
   const [bookings, sales, requests, unread, ratings] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id), storeRatingsByOrder(store.id)]);
-  const passports = await customerPassports(store.id, [...bookings, ...sales, ...requests].map((x) => x.order_number));
+  const [passports, refunds] = await Promise.all([
+    customerPassports(store.id, [...bookings, ...sales, ...requests].map((x) => x.order_number)),
+    storeOrderRefunds(store.id, [...bookings, ...sales].map((x) => x.order_number)),
+  ]);
   const photos = await listInspectionPhotos(bookings.filter((b) => b.booking_status !== "cancelled").map((b) => b.booking_id));
   const openSales = sales.filter((x) => x.sale_status === "confirmed");
   const pastSales = sales.filter((x) => x.sale_status !== "confirmed");
@@ -293,7 +314,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
             "Quand le client vient chercher son article, appuyez sur « Le client l'a récupéré ». Nous le retirons de votre stock et, pour les ventes, versons votre part (après la commission de 10 %) dans votre compte de versement. Si la personne qui a réclamé un don ne vient pas, libérez-le pour que quelqu'un d'autre puisse le réclamer.")}
         </p>
         {openSales.length === 0 ? <p className="text-zinc-600">{t("Nothing waiting for pick-up.", "Rien en attente de cueillette.")}</p> : (
-          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} />)}</ul>
+          <ul className="flex flex-col gap-3">{openSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={canAct} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(x.order_number)} />)}</ul>
         )}
       </section>
       <h2 className="text-lg font-semibold text-zinc-900">{t("Rentals", "Locations")}</h2>
@@ -302,14 +323,14 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
           "À la cueillette, nous retenons le dépôt remboursable sur la carte du client avant que vous remettiez l'article. S'il revient en bon état, le dépôt est libéré et votre part (après la commission de 10 %) est versée dans votre compte de versement.")}
       </p>
       {upcoming.length === 0 ? <p className="text-zinc-600">{t("No current bookings.", "Aucune réservation en cours.")}</p> : (
-        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} />)}</ul>
+        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} />)}</ul>
       )}
       {past.length || pastSales.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">{t("Past", "Passées")}</h2>
           <ul className="flex flex-col gap-3">
-            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} />)}
-            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} />)}
+            {past.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={false} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} />)}
+            {pastSales.map((x) => <SaleCard key={x.fulfilment_id} s={x} store={store.id} canAct={false} unread={unread.get(x.order_number)} passport={passports.get(x.order_number)} locale={locale} rated={ratings.get(x.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(x.order_number)} />)}
           </ul>
         </section>
       ) : null}
