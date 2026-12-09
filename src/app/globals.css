@@ -1,186 +1,117 @@
 @import "tailwindcss";
 
 /*
- * "Buoy and Tide" design system. Values and roles are documented in DESIGN.md.
- * Pages use these names (bg-rent, text-ink, font-display…), never raw hex values.
+ * "Marketplace" design system (approved by Dolly 2026-12-09). Values and roles are in DESIGN.md.
+ * Pages use these names (bg-rent, text-ink, border-line…), never raw hex values.
  */
 @theme {
-  /* Brand colours */
-  --color-ink: #0b1f33; /* text, 2px outlines, dark sections */
-  --color-fog: #eef3f6; /* page ground, input fills */
-  --color-rent: #1d4ed8; /* Fundy blue: rent, links, primary actions */
-  --color-rent-soft: #dce6ff;
-  --color-buy: #f25c2a; /* buoy orange: buy. Always with ink text */
-  --color-buy-soft: #ffe1d6;
-  --color-give: #ffc93c; /* Acadian yellow: give away, highlights */
-  --color-give-soft: #fff1c7;
-  --color-kelp: #0b7a55; /* verified, success, money in */
-  --color-kelp-soft: #d5f2e6;
-  --color-focus: #e5468f; /* keyboard focus ring only */
+  /* Text, dark buttons and dark panels. */
+  --color-ink: #18202b;
+  /* Page shell, quiet panels, input fills. */
+  --color-fog: #f3f4f6;
+  /* Hairlines and borders. */
+  --color-line: #e2e5ea;
+  --color-line-strong: #cfd4dc;
 
-  /*
-   * Neutrals: Tailwind's zinc and emerald are re-pointed at the brand so every existing page
-   * picks up the new look. New code uses the brand names above.
-   */
-  --color-zinc-50: #f5f8fa;
-  --color-zinc-100: #eef3f6;
-  --color-zinc-200: #d9e2e9;
-  --color-zinc-300: #b9c7d2;
-  --color-zinc-400: #8a9baa;
-  --color-zinc-500: #536476;
-  --color-zinc-600: #43546a;
-  --color-zinc-700: #2f4157;
-  --color-zinc-800: #1c2f44;
-  --color-zinc-900: #0b1f33;
-  --color-zinc-950: #06121f;
-  --color-emerald-50: #eef3ff;
-  --color-emerald-100: #dce6ff;
-  --color-emerald-200: #bfd0ff;
-  --color-emerald-300: #93adf7;
-  --color-emerald-400: #5d84ef;
+  /* The three ways to trade. Each mark appears as a small coloured square or a soft pill. */
+  --color-rent: #1d4ed8; /* also links and primary actions */
+  --color-rent-dark: #1840b0;
+  --color-rent-soft: #eaf0fd;
+  --color-buy: #c2410c;
+  --color-buy-soft: #fdeee6;
+  --color-give: #0f766e;
+  --color-give-soft: #e2f4f1;
+  /* Verified, success, money in. */
+  --color-kelp: #0b7a55;
+  --color-kelp-soft: #e3f4ec;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fdecec;
+  --color-focus: #1d4ed8;
+
+  /* Neutral greys. Tailwind's zinc is re-pointed so older pages pick up the new greys. */
+  --color-zinc-50: #f7f8f9;
+  --color-zinc-100: #f3f4f6;
+  --color-zinc-200: #e2e5ea;
+  --color-zinc-300: #cfd4dc;
+  --color-zinc-400: #9aa1ac;
+  --color-zinc-500: #6b7380;
+  --color-zinc-600: #566070;
+  --color-zinc-700: #3d4654;
+  --color-zinc-800: #2a3240;
+  --color-zinc-900: #18202b;
+  --color-zinc-950: #0f141b;
+  /* Older pages used emerald for actions; it maps to the action blue. */
+  --color-emerald-50: #f2f6fe;
+  --color-emerald-100: #eaf0fd;
+  --color-emerald-200: #c9d8fa;
+  --color-emerald-300: #9bb6f4;
+  --color-emerald-400: #6690ea;
   --color-emerald-500: #3a68e4;
-  --color-emerald-600: #2b5fe6;
+  --color-emerald-600: #2559de;
   --color-emerald-700: #1d4ed8;
-  --color-emerald-800: #1a41b0;
+  --color-emerald-800: #1840b0;
   --color-emerald-900: #15348a;
   --color-emerald-950: #0e2360;
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
-  --font-hand: var(--font-hand-face), "Comic Sans MS", cursive;
+  --shadow-ink: 0 10px 30px rgb(24 32 43 / 0.1);
+  --shadow-ink-sm: 0 1px 3px rgb(24 32 43 / 0.12);
+  --shadow-card: 0 1px 2px rgb(24 32 43 / 0.06), 0 8px 24px rgb(24 32 43 / 0.06);
 
-  --shadow-ink: 0 6px 0 var(--color-ink);
-  --shadow-ink-sm: 0 4px 0 var(--color-ink);
+  --animate-enter: enter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
-  --animate-sway: sway 4.6s ease-in-out infinite alternate;
-  --animate-rise: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-tide: tide 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-
-  @keyframes sway {
-    from { transform: rotate(-3.5deg); }
-    to { transform: rotate(3.5deg); }
-  }
-  @keyframes rise {
-    from { transform: translateY(32px); opacity: 0; }
-    to { transform: none; opacity: 1; }
-  }
-  @keyframes bob {
-    0%, 100% { transform: translateY(0) rotate(-4deg); }
-    50% { transform: translateY(-7px) rotate(4deg); }
-  }
-  @keyframes drift {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-  @keyframes wiggle {
-    0%, 100% { transform: rotate(-8deg) scale(1); }
-    30% { transform: rotate(4deg) scale(1.06); }
-    60% { transform: rotate(-12deg) scale(1.02); }
-  }
-  @keyframes tide {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
   }
 }
 
 @layer base {
   html {
-    background: var(--color-zinc-50);
+    background: #fff;
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
   }
   body {
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
   }
   h1,
-  h2 {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
   ::selection {
-    background: var(--color-give);
+    background: var(--color-rent-soft);
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 3px;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Colour bands, like a painted lobster buoy. */
-  .buoy-bands {
-    display: flex;
-    height: 12px;
-  }
-  .buoy-bands > span {
-    flex: 1;
-    transform-origin: left;
-    animation: var(--animate-tide);
-  }
-  .buoy-bands > span:nth-child(1) { background: var(--color-rent); }
-  .buoy-bands > span:nth-child(2) { background: var(--color-buy); animation-delay: 0.12s; }
-  .buoy-bands > span:nth-child(3) { background: var(--color-give); animation-delay: 0.24s; }
-  .buoy-bands > span:nth-child(4) { background: var(--color-kelp); animation-delay: 0.36s; }
-
-  /* A listing hanging on the line. The string is drawn by ::before. */
-  .hanging-tag {
-    position: relative;
-    transform-origin: 50% calc(-1 * var(--string, 40px));
-    animation: var(--animate-sway), var(--animate-rise);
-    transition: filter 0.2s;
-  }
-  .hanging-tag::before {
-    content: "";
-    position: absolute;
-    left: calc(50% - 1px);
-    top: calc(-1 * var(--string, 40px));
-    width: 2px;
-    height: calc(var(--string, 40px) + 6px);
-    background: var(--color-ink);
-  }
-  .hanging-tag:hover,
-  .hanging-tag:focus-within {
-    animation-duration: 0.9s, 0.8s;
-    filter: drop-shadow(0 18px 22px rgb(11 31 51 / 0.25));
-  }
-
-  /* Hand-lettered notes: Shantell Sans with its bounce and informal axes turned up. */
-  .hand {
-    font-family: var(--font-hand);
-    font-variation-settings: "INFM" 100, "BNCE" 60;
-  }
-  .bob {
-    animation: bob 3.2s ease-in-out infinite;
-  }
-  /* Two copies of a wave side by side, sliding left forever. */
-  .wave-drift {
-    animation: drift 14s linear infinite;
-  }
-  .wave-drift-slow {
-    animation: drift 22s linear infinite reverse;
-  }
-  .sticker:hover {
-    animation: wiggle 0.6s ease-in-out;
-  }
-
+  /* Cards and photos ease up a little on hover; nothing bounces. */
   .lift {
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
   }
   .lift:hover {
-    transform: translateY(-4px) rotate(-0.6deg);
-    box-shadow: var(--shadow-ink);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
   }
   .press {
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .press:hover {
-    transform: translateY(-2px);
+    transition: transform 0.12s, background-color 0.15s, border-color 0.15s;
   }
   .press:active {
-    transform: translateY(2px);
-    box-shadow: none;
+    transform: scale(0.98);
+  }
+  .enter {
+    animation: var(--animate-enter);
   }
 
   details > summary {
@@ -191,10 +122,31 @@
     display: none;
   }
   details[open] > .reveal {
-    animation: var(--animate-rise);
-    animation-duration: 0.35s;
+    animation: var(--animate-enter);
+    animation-duration: 0.25s;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
+
+/*
+ * Bridge for pages not yet rebuilt in the new design (removed as each one is redone):
+ * the old thick ink outlines become hairlines, and the old bright fills become soft ones
+ * so dark text on them stays readable.
+ */
+.border-2 { border-width: 1px; }
+.border-ink { border-color: var(--color-line-strong); }
+.bg-ink.border-ink,
+.border-ink.bg-ink { border-color: var(--color-ink); }
+.bg-give { background-color: var(--color-give-soft); }
+.bg-buy { background-color: var(--color-buy-soft); }
+.hover\:bg-give:hover { background-color: var(--color-give-soft); }
+.hover\:bg-buy:hover { background-color: var(--color-buy-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -205,7 +157,12 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .hanging-tag {
-    animation: none;
-  }
+}
+
+@layer components {
+  /* The small square that says how an item is traded. */
+  .mark { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 2px; flex: none; }
+  .mark-rent { background: var(--color-rent); }
+  .mark-buy { background: var(--color-buy); }
+  .mark-give { background: var(--color-give); }
 }

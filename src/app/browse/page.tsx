@@ -177,7 +177,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
           <p className="font-bold text-zinc-700" aria-live="polite">{(fr ? T.results.fr : T.results.en)(total)}</p>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {items.map((l, i) => (
-              <li key={l.share_code} className="animate-rise" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
+              <li key={l.share_code} className="enter" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
                 <ListingCard listing={l} locale={locale} />
               </li>
             ))}

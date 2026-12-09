@@ -9,7 +9,6 @@ import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels } from "@/modules/sharing/format";
 import { ListingCard } from "@/components/listing-card";
-import { StoreBands, StoreBuoy } from "@/components/store-buoy";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
 type Props = {
@@ -46,15 +45,14 @@ async function StorefrontView({ params, searchParams }: Props) {
   return (
     <main className="flex w-full flex-col">
       <header className="border-b-2 border-ink bg-white">
-        <StoreBands handle={store.handle} className="h-5" />
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:px-6 sm:py-10">
           <div className="relative shrink-0">
             {store.logo_path ? (
               // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
               <img src={publicStorageUrl(store.logo_path, "vendor-logos")} alt="" className="h-28 w-28 rounded-[28px] border-2 border-ink object-cover shadow-ink" />
             ) : (
-              <span className="flex h-28 w-28 items-center justify-center rounded-[28px] border-2 border-ink bg-fog shadow-ink">
-                <StoreBuoy handle={store.handle} className="bob h-20 w-14" />
+              <span aria-hidden="true" className="flex h-28 w-28 items-center justify-center rounded-[28px] bg-ink text-5xl font-bold text-white">
+                {store.display_name.charAt(0).toUpperCase()}
               </span>
             )}
           </div>
@@ -106,7 +104,7 @@ async function StorefrontView({ params, searchParams }: Props) {
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {listings.map((l, i) => (
-                <li key={l.share_code} className="animate-rise" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
+                <li key={l.share_code} className="enter" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
                   <ListingCard listing={l} locale={locale} />
                 </li>
               ))}

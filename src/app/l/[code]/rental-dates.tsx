@@ -121,7 +121,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
       ) : null}
 
       {check.kind === "quote" ? (
-        <div className="flex animate-rise flex-col gap-2 rounded-2xl bg-fog p-4" aria-live="polite">
+        <div className="flex enter flex-col gap-2 rounded-2xl bg-fog p-4" aria-live="polite">
           <p className={`text-sm font-bold ${free == null ? "text-ink" : free ? "text-kelp" : "text-red-700"}`}>
             {free == null
               ? (fr ? "Disponibilité confirmée à la réservation." : "Availability is confirmed when you book.")
