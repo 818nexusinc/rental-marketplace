@@ -30,7 +30,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   await io(); // stock is per request, never part of the cached shell
   const price = listing.sale_price_cents ?? 0;
   const stock = await getSaleStock(listing.share_code);
-  const max = Math.min(stock, MAX_SALE_QUANTITY);
+  const max = Math.min(stock ?? 0, MAX_SALE_QUANTITY);
   const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
   const sandbox = paymentsMode === "sandbox";
   const taxOn = taxEnabled();
@@ -47,7 +47,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
         <p role="alert" className="text-sm text-red-700">{(BUY_ERRORS[buyError] ?? BUY_ERRORS.failed)[fr ? "fr" : "en"]}</p>
       ) : null}
 
-      {paymentsMode === "disabled" ? (
+      {paymentsMode === "disabled" || stock == null ? (
         <p className="text-sm text-zinc-600">{fr ? "L'achat en ligne arrive bientôt." : "Online checkout opens soon."}</p>
       ) : max < 1 ? (
         <p className="text-sm font-medium text-red-700">{fr ? "Épuisé pour le moment." : "Sold out for now."}</p>
