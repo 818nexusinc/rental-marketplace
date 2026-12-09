@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyOrderCancelled } from "@/modules/notifications/events";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { stripeConnect } from "@/modules/payments/stripe-client";
 import { reverseTax } from "@/modules/payments/tax";
@@ -73,6 +74,7 @@ async function cancelOrder(orderId: string, by: "customer" | "vendor", actor: st
     await transferVendorShare({ vendorOrderId: vo.id, orderNumber: order.order_number, stripeAccountId: vo.organizations?.stripe_account_id ?? null,
       chargeId: order.stripe_charge_id, isSandbox: order.is_sandbox }, stripe);
   }
+  await notifyOrderCancelled(orderId, by, quote.refundCents, reason.slice(0, 500) || null);
   return { ok: true, rule: quote.rule, refundCents: quote.refundCents };
 }
 
