@@ -14,11 +14,13 @@ export interface VendorSale {
   subtotal_cents: number;
   commission_cents: number;
   giveaway: boolean;
+  /** Set when the customer chose delivery. */
+  delivery: { orderId: string; feeCents: number } | null;
 }
 
 type Row = {
-  commission_cents: number; created_at: string;
-  orders: { order_number: string; status: string } | null;
+  commission_cents: number; created_at: string; fulfilment_method: string; delivery_fee_cents: number;
+  orders: { id: string; order_number: string; status: string } | null;
   order_items: { quantity: number; line_subtotal_cents: number; price_snapshot: { title?: string }; sale_fulfilments: { id: string; status: string } | null }[];
 };
 
@@ -26,7 +28,7 @@ type Row = {
 export async function listVendorSales(organizationId: string): Promise<VendorSale[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("vendor_orders")
-    .select("commission_cents, created_at, orders(order_number, status), order_items(quantity, line_subtotal_cents, price_snapshot, sale_fulfilments(id, status))")
+    .select("commission_cents, created_at, fulfilment_method, delivery_fee_cents, orders(id, order_number, status), order_items(quantity, line_subtotal_cents, price_snapshot, sale_fulfilments(id, status))")
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error(`could not load sales: ${error.message}`);
   return ((data ?? []) as unknown as Row[])
@@ -41,6 +43,7 @@ export async function listVendorSales(organizationId: string): Promise<VendorSal
       subtotal_cents: oi.line_subtotal_cents,
       commission_cents: r.commission_cents,
       giveaway: oi.line_subtotal_cents === 0,
+      delivery: r.fulfilment_method === "local_delivery" ? { orderId: r.orders!.id, feeCents: r.delivery_fee_cents } : null,
     }] : []));
 }
 
