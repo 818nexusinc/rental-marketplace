@@ -18,6 +18,7 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   listing_unavailable: { en: "This item isn't available right now.", fr: "Cet article n'est pas disponible pour le moment." },
   payments_off: { en: "Online booking isn't open yet.", fr: "La réservation en ligne n'est pas encore ouverte." },
   cancelled: { en: "Booking cancelled. Your dates were released.", fr: "Réservation annulée. Les dates ont été libérées." },
+  verification_required: { en: "Verify your phone and ID to rent.", fr: "Vérifiez votre téléphone et votre pièce d'identité pour louer." },
   failed: { en: "Something went wrong starting checkout. Please try again.", fr: "Un problème est survenu. Veuillez réessayer." },
 };
 

@@ -101,7 +101,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Staff refunds before the vendor is paid (see staff slice)
 - [ ] Self-serve cancellations by customers or vendors
 - [ ] Sales tax (Stripe Tax) before live mode
-- [ ] Level 2 / ID checks for renters (needs address and ID verification) before live mode
+- [x] Renter verification enforced at checkout (see ID checks slice)
 
 ## Phase 1 slice: rental handover, deposit and vendor payout (in review, test mode)
 
@@ -117,3 +117,10 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/admin` (404 for non-staff): open cases by severity, close or dismiss with a note, order lookup
 - [x] `/admin/orders/[number]`: settle a disputed return (capture part or all of the deposit, or release it), pay the vendor and close its cases; refund in Stripe; status history
 - [ ] Transfer reversals for refunds after the vendor is paid
+
+## Phase 1 slice: renter ID checks (in review, Stripe Identity test mode)
+
+- [x] `0016`: `record_identity_check` (idempotent per Stripe session; verified + 18 or older gives identity_document and address (province/country from the ID) records; under 18 or no date of birth goes to review), `customer_verified_kinds` (test-mode checks count in test mode only; public badges still ignore them); category commission default set to 10%
+- [x] Checkout applies `evaluateCustomerEligibility`: renting needs email, terms, phone and address (level 2); ID above the value threshold or in stricter categories (level 3). Address comes from the ID check, so in practice every renter verifies phone + photo ID once
+- [x] `/account/verify`: step list (email, phone, ID) and "Verify my ID with Stripe" (document + live selfie); return route and webhook record the outcome; Book and pay sends unverified renters here and back
+- [x] Only outcomes are stored: no images, ID numbers or dates of birth

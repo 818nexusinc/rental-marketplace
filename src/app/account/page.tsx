@@ -40,7 +40,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
         {!kinds.has("phone") ? (
           <Link href="/account/phone" className="mt-3 inline-block text-sm font-medium text-emerald-800 underline">Verify your phone</Link>
         ) : null}
-        <p className="mt-3 text-xs text-zinc-500">Address and ID checks arrive before checkout opens. Renting needs level 2; valuable rentals need ID.</p>
+        <p className="mt-3 text-sm"><Link href="/account/verify" className="font-medium text-emerald-800 underline">Verify to rent</Link> <span className="text-zinc-500">(phone and photo ID, once)</span></p>
       </section>
 
       <section aria-labelledby="selling" className="rounded-xl border border-zinc-200 p-5">

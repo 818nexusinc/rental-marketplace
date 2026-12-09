@@ -20,8 +20,9 @@ export async function bookRental(form: FormData): Promise<void> {
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(back({}))}`);
   if (!user.emailConfirmed) redirect(back({ booking_error: "email_unconfirmed" }));
   const result = await startRentalCheckout({
-    customerId: user.id, customerEmail: user.email, locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, start, end,
+    customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, start, end,
   });
+  if (!result.ok && result.error === "verification_required") redirect(`/account/verify?next=${encodeURIComponent(back({}))}`);
   if (!result.ok) redirect(back({ booking_error: result.error }));
   redirect(result.url);
 }

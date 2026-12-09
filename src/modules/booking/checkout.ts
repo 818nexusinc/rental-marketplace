@@ -5,11 +5,13 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { orderSplit } from "@/modules/payments/commission";
 import { stripeConnect } from "@/modules/payments/stripe-client";
 import { getPublicListing } from "@/modules/sharing/queries";
+import { verifiedKindsForCheckout } from "@/modules/trust/identity";
+import { evaluateCustomerEligibility, type VerificationKind, type VerificationLevel } from "@/modules/trust/levels";
 import { checkRentalDates, todayInMoncton } from "./dates";
 
 export const CHECKOUT_ERRORS = [
   "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
-  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "failed",
+  "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "failed",
 ] as const;
 export type CheckoutError = (typeof CHECKOUT_ERRORS)[number];
 
@@ -27,7 +29,7 @@ function dbError(message: string): CheckoutError {
  * vendor's share after the rental (transfer_group = order number).
  */
 export async function startRentalCheckout(input: {
-  customerId: string; customerEmail: string | null; locale: "en-CA" | "fr-CA"; shareCode: string; start: string; end: string;
+  customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; start: string; end: string;
 }): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
   let stripe: Stripe, sandbox: boolean;
   try {
@@ -44,6 +46,18 @@ export async function startRentalCheckout(input: {
   const { quote } = check;
   const split = orderSplit(quote.subtotalCents);
   const db = createSupabaseAdminClient();
+
+  // Trust rules (src/modules/trust/levels.ts): renting needs phone + address, and ID above the
+  // value threshold or in stricter categories. The deposit stands in for the item's value.
+  const { data: category } = await db.from("categories").select("min_customer_verification_level, is_high_risk")
+    .eq("slug", listing.category_slug).single();
+  const kinds = await verifiedKindsForCheckout(input.customerId, sandbox);
+  const verdict = evaluateCustomerEligibility(
+    { registered: true, termsAccepted: input.termsAccepted, verified: new Set(kinds as VerificationKind[]) },
+    { offerType: "rent", valueCents: quote.depositCents,
+      categoryMinLevel: (category?.min_customer_verification_level ?? 1) as VerificationLevel, categoryHighRisk: Boolean(category?.is_high_risk) },
+  );
+  if (verdict.outcome !== "proceed") return { ok: false, error: "verification_required" };
   const { data, error } = await db.rpc("create_rental_order", {
     p_customer: input.customerId,
     p_share_code: input.shareCode,

@@ -14,6 +14,7 @@ Test mode only. Live keys, live mode and `STRIPE_CONNECT_MODE=production` need t
 | `STRIPE_SECRET_KEY` | `sk_test_…` (Developers > API keys). Mark as sensitive. The app refuses live keys in sandbox mode. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` |
 | `STRIPE_CONNECT_MODE` | `sandbox` |
+| `STRIPE_IDENTITY_MODE` | `sandbox` (renter ID checks; Stripe Identity test mode is free) |
 | `STRIPE_ACCOUNTS_WEBHOOK_SECRET` | signing secret from step 3 (`whsec_…`). Mark as sensitive. |
 | `STRIPE_PAYMENTS_WEBHOOK_SECRET` | signing secret from step 4. Mark as sensitive. |
 | `SUPABASE_SERVICE_ROLE_KEY` | must be set: the server records payout status with it |
@@ -41,7 +42,8 @@ Workbench > Webhooks > Create an event destination:
 
 - Events from: **Your account**
 - Payload style: **Snapshot**
-- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`
+- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`,
+  `identity.verification_session.verified`, `identity.verification_session.requires_input`, `identity.verification_session.canceled`
 - Destination: `https://<production domain>/api/webhooks/stripe-payments`
 
 Copy its signing secret into `STRIPE_PAYMENTS_WEBHOOK_SECRET` (sensitive). On previews, the page Stripe
