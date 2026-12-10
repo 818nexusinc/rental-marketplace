@@ -17,7 +17,7 @@ export interface HeroWay {
 
 const THEME = { rent: "theme-rent", buy: "theme-buy", free: "theme-give" } as const;
 /** Where each photo's subject sits, so narrow screens crop toward it rather than the middle. */
-const FOCUS = { rent: "object-[66%_60%]", buy: "object-[66%_45%]", free: "object-[80%_45%] sm:object-[62%_45%]" } as const;
+const FOCUS = { rent: "object-[66%_60%]", buy: "object-[66%_45%]", free: "object-[88%_50%] sm:object-[60%_50%]" } as const;
 const WASH = {
   rent: { grade: "bg-rent", glow: "from-rent-dark/80 via-rent/20" },
   buy: { grade: "bg-buy", glow: "from-buy-dark/80 via-buy/20" },

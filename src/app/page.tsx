@@ -42,7 +42,7 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Give away", fr: "Donner" },
     title: { en: "Give it a new home", fr: "Donnez-lui une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
-    alt: { en: "A hand taking a book from a little free library", fr: "Une main prend un livre dans une boîte de partage de livres" },
+    alt: { en: "One neighbour handing a box of things to another", fr: "Une voisine remet une boîte d'objets à une autre personne" },
   },
 ];
 
