@@ -95,7 +95,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
   const onRequest = listing.booking_mode === "request";
 
   return (
-    <section aria-labelledby="dates" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-card">
+    <section aria-labelledby="dates" className="theme-rent flex flex-col gap-4 rounded-2xl border border-line border-t-4 border-t-accent bg-white p-5 shadow-card">
       <h2 id="dates" className="text-xl font-semibold text-ink">{fr ? "Vérifier les dates" : "Check dates"}</h2>
       {calendar.length ? <Calendar days={calendar} locale={locale} start={check.kind === "quote" ? check.start : undefined} end={check.kind === "quote" ? check.end : undefined} /> : null}
 

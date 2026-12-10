@@ -9,6 +9,7 @@ import { parseBrowseFilters } from "@/modules/catalogue/filters";
 import { listCategories, type CategoryOption } from "@/modules/listings/service";
 import type { Locale } from "@/modules/sharing/format";
 import { HowItWorks } from "./how-it-works";
+import { HeroCycle } from "./hero-cycle";
 
 type Text = { en: string; fr: string };
 
@@ -18,9 +19,11 @@ const CATEGORY_PHOTOS = new Set([
   "home-garden", "electronics", "fashion-accessories", "cleaning", "kitchen-catering", "moving-handling", "arts-crafts", "education-training",
 ]);
 
-const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
+const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; word: Text; line: Text; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
   {
     mode: "rent", mark: "mark-rent", text: "text-rent", img: "/images/hero-rent.webp",
+    word: { en: "Rent it", fr: "Louez" },
+    line: { en: "Borrow a tent, a drill or a projector for the weekend, from a store or a neighbour nearby.", fr: "Empruntez une tente, une perceuse ou un projecteur pour la fin de semaine, d'une boutique ou d'un voisin." },
     label: { en: "Rent", fr: "Louer" },
     title: { en: "Borrow it for a day or a week", fr: "Empruntez pour un jour ou une semaine" },
     cta: { en: "Browse rentals", fr: "Voir les locations" },
@@ -28,6 +31,8 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; label: 
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
+    word: { en: "buy it", fr: "achetez" },
+    line: { en: "Buy new and used things from local stores. Pay online, then pick it up or have it delivered.", fr: "Achetez du neuf et de l'usagé aux boutiques d'ici. Payez en ligne, puis passez le prendre ou faites-le livrer." },
     label: { en: "Buy", fr: "Acheter" },
     title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
     cta: { en: "Shop now", fr: "Magasiner" },
@@ -35,6 +40,8 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; label: 
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
+    word: { en: "give it away", fr: "donnez" },
+    line: { en: "Declutter and help a neighbour. Free things, picked up in person, no payment involved.", fr: "Désencombrez et aidez un voisin. Des articles gratuits, à récupérer en personne, sans paiement." },
     label: { en: "Give away", fr: "Donner" },
     title: { en: "Free to a good home", fr: "Gratuit, pour une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
@@ -67,9 +74,6 @@ const PROTECTION: { term: Text; meaning: Text }[] = [
 
 const Tick = () => (
   <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-kelp" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>
-);
-const Arrow = () => (
-  <svg viewBox="0 0 20 20" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
 );
 
 /** Newest first, taking turns between rent, buy and free so the shelf shows all three. */
@@ -105,37 +109,15 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
 
   return (
     <>
-      <section aria-labelledby="hero" className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-        <h1 id="hero" className="max-w-3xl text-[34px] font-bold leading-[1.05] tracking-tight sm:text-5xl">
-          {fr ? "Louez, achetez ou donnez." : "Rent it, buy it or give it away."}
-        </h1>
-        <p className="mt-3 max-w-2xl text-lg text-zinc-600">
-          {fr
-            ? "Des boutiques locales et des voisins partout au Nouveau-Brunswick. Chaque membre est vérifié."
-            : "Local stores and neighbours across New Brunswick. Every member is checked."}
-        </p>
-        <ul className="mt-8 grid gap-3 md:grid-cols-3 md:gap-5">
-          {WAYS.map((w, i) => (
-            <li key={w.mode}>
-              <Link href={`/browse?mode=${w.mode}${l}`}
-                className="group relative isolate flex h-52 flex-col justify-end overflow-hidden rounded-2xl bg-ink p-5 text-white sm:h-80 sm:p-6">
-                <Image src={w.img} alt={t(w.alt)} fill priority={i === 0} sizes="(min-width: 768px) 33vw, 100vw"
-                  className="-z-10 object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.04]" />
-                <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent from-35% to-black/75" />
-                <span className={`inline-flex items-center gap-2 self-start rounded-md bg-white px-2.5 py-1 text-sm font-bold ${w.text}`}>
-                  <span className={`mark ${w.mark}`} aria-hidden="true" />{t(w.label)}
-                </span>
-                <span className="mt-3 text-xl font-bold leading-tight sm:text-2xl">{t(w.title)}</span>
-                <span className="mt-4 hidden items-center gap-2 self-start rounded-lg bg-white px-4 py-2.5 text-[15px] font-semibold text-ink sm:inline-flex">
-                  {t(w.cta)}<Arrow />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <section aria-labelledby="hero">
+        <HeroCycle fr={fr} lead="" after="."
+          sub={fr ? "Des boutiques locales et des voisins partout au Nouveau-Brunswick. Chaque membre est vérifié." : "Local stores and neighbours across New Brunswick. Every member is checked."}
+          ways={WAYS.map((w) => ({ mode: w.mode, word: t(w.word), label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:gap-x-8 sm:text-[15px]">
           {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
         </ul>
+        </div>
       </section>
 
       {shown.length ? (

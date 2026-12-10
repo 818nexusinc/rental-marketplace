@@ -39,7 +39,7 @@ async function Give() {
 
 export default function GivePage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <main className="theme-give mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-zinc-500">…</p>}><Give /></Suspense>
     </main>
   );
