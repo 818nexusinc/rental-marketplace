@@ -14,6 +14,7 @@ const NAV: DashNavProps = {
     { key: "privacy", href: "/admin/privacy", label: "Privacy requests", icon: "privacy", section: "Review queues" },
     { key: "emails", href: "/admin/emails", label: "Emails sent", icon: "emails", section: "System" },
     { key: "jobs", href: "/admin/jobs", label: "Scheduled jobs", icon: "jobs", section: "System" },
+    { key: "corporate-insurance", href: "/admin/corporate-insurance", label: "Corporate insurance", icon: "insurance", section: "System" },
     { key: "ai", href: "/admin/ai", label: "AI agents", icon: "sparkle", section: "System" },
     { key: "staff", href: "/admin/staff", label: "Staff roles", icon: "team", section: "System" },
   ],
