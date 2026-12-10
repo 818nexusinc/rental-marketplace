@@ -30,11 +30,11 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
-    line: { en: "New and used. Pick it up or get it delivered.", fr: "Neuf ou usagé. Passez le prendre ou faites-le livrer." },
+    line: { en: "New and used, from neighbours. Pick it up or get it delivered.", fr: "Neuf ou usagé, entre voisins. Passez le prendre ou faites-le livrer." },
     label: { en: "Buy", fr: "Acheter" },
-    title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
+    title: { en: "Buy from locals near you", fr: "Achetez à des gens d'ici" },
     cta: { en: "Shop now", fr: "Magasiner" },
-    alt: { en: "A shop owner handing a paper bag to a customer", fr: "Un commerçant tend un sac en papier à une cliente" },
+    alt: { en: "Neighbours looking over used things at an outdoor sale", fr: "Des voisins regardent des objets usagés à une vente en plein air" },
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
@@ -42,7 +42,7 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Give away", fr: "Donner" },
     title: { en: "Give it a new home", fr: "Donnez-lui une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
-    alt: { en: "Boxes of things on the curb, taped \"free\"", fr: "Des boîtes d'objets sur le trottoir, marquées « gratuit »" },
+    alt: { en: "A hand taking a book from a little free library", fr: "Une main prend un livre dans une boîte de partage de livres" },
   },
 ];
 
