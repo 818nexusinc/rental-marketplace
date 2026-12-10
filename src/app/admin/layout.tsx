@@ -13,6 +13,7 @@ const NAV: DashNavProps = {
     { key: "ratings", href: "/admin/ratings", label: "Customer ratings", icon: "ratings", section: "Review queues" },
     { key: "emails", href: "/admin/emails", label: "Emails sent", icon: "emails", section: "System" },
     { key: "jobs", href: "/admin/jobs", label: "Scheduled jobs", icon: "jobs", section: "System" },
+    { key: "staff", href: "/admin/staff", label: "Staff roles", icon: "team", section: "System" },
   ],
 };
 
