@@ -13,6 +13,7 @@ function items(fr: boolean): DashItem[] {
   return [
     { key: "overview", href: "/sell", label: t("Overview", "Aperçu"), icon: "overview", exact: true },
     { key: "orders", href: "/sell/orders", label: t("Orders", "Commandes"), icon: "orders" },
+    { key: "calendar", href: "/sell/calendar", label: t("Calendar", "Calendrier"), icon: "block" },
     { key: "listings", href: "/sell/listings", label: t("Listings", "Annonces"), icon: "listings" },
     { key: "returns", href: "/sell/returns", label: t("Returns", "Retours"), icon: "arrowDown" },
     { key: "messages", href: "/sell/messages", label: t("Messages", "Messages"), icon: "messages" },
