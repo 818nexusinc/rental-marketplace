@@ -9,7 +9,7 @@ export interface Photo { path: string; url: string }
 const MAX_EDGE = 1600;
 
 /** Shrinks a photo in the browser (and fixes its rotation) so uploads stay fast and small. */
-export async function preparePhoto(file: File): Promise<Blob> {
+export async function preparePhoto(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");

@@ -34,7 +34,12 @@ async function Listings({ searchParams }: { searchParams: SP }) {
           <p className="text-sm text-zinc-500"><Link href={`/sell?store=${store.id}`} className="underline">{store.display_name}</Link></p>
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{t("Your listings", "Vos annonces")}</h1>
         </div>
-        {canEdit ? <Link href={`/sell/listings/new?store=${store.id}`} className={buttonClass}>{t("Add an item", "Ajouter un article")}</Link> : null}
+        {canEdit ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/sell/import?store=${store.id}`} className="text-sm font-semibold text-rent underline">{t("Import from Facebook", "Importer de Facebook")}</Link>
+            <Link href={`/sell/listings/new?store=${store.id}`} className={buttonClass}>{t("Add an item", "Ajouter un article")}</Link>
+          </div>
+        ) : null}
       </header>
 
       {saved ? (
