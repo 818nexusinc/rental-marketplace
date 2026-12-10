@@ -108,10 +108,10 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
       <section aria-labelledby="hero">
         <HeroCycle fr={fr}
           ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ul className="mt-5 grid gap-y-2 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:gap-x-8 sm:text-[15px]">
-          {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
-        </ul>
+        <div className="border-b border-line">
+          <ul className="mx-auto grid w-full max-w-7xl gap-y-2 px-4 py-4 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:text-[15px] lg:px-8">
+            {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
+          </ul>
         </div>
       </section>
 
