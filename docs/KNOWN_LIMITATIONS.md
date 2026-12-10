@@ -19,6 +19,12 @@
 - The item's deposit stands in for its replacement value in the ID threshold; listings don't record a replacement value yet. Address is only verified through the ID check.
 - Stripe Identity for Canada-based businesses is in public beta; live mode needs Stripe's approval.
 - Deposit card holds expire after about 7 days; longer rentals need re-authorization (not built). Capturing a deposit for damage needs the staff console (not built); for now problems open a case in `exception_items`.
-- One item per checkout; request-to-book items can't be booked online yet.
+- The cart takes pick-up, instant-book items only; delivery and request-to-book items are booked one at a time from their page. Purchases keep list prices (quotes are for rentals only).
 - Refunds after the vendor has been paid need a transfer reversal, which isn't built; staff see a message instead.
-- Staff roles are granted with SQL (`staff_roles` table); there's no screen for it yet.
+- Staff roles are managed at `/admin/staff` (super admins). The first super admin still has to be added with SQL.
+- Orders paid together from a cart store `<payment intent>/<order number>` as their payment reference; code that calls Stripe with a stored reference must use `stripePaymentIntentId()`.
+- Retention clean-up is built but every policy is off until a super admin approves it after a privacy review; photos in storage are not covered yet.
+- AI agents are off by default and can only suggest or prepare (autonomy 2). Of the spec's 23 agents, 4 are built (concierge, catalogue, pricing, vendor success); the rest are registered as "not built".
+- Shipping and customer insurance have no provider adapters: stores can prepare boxes and measurements, and staff can record corporate policies, but nothing ships and no order is insured.
+- Offline bookings recorded on the calendar aren't paid, held or protected through the platform; their amounts are for the store's own records.
+- The production build can't run in Claude's sandbox (Google Fonts is blocked there); Vercel builds every push.

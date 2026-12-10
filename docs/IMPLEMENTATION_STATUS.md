@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-08. A feature is done only when UI, backend, data, permissions, errors,
+Last updated: 2026-12-10. A feature is done only when UI, backend, data, permissions, errors,
 audit, integration status, tests and docs are all in place (spec §111).
 
 ## Phase 0: Foundation (in review)
@@ -139,7 +139,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell/orders` shows sales waiting for pick-up; "Customer picked it up" completes the sale and transfers the vendor's share (price minus 10%)
 - [x] Customer order page and staff order page show purchases; staff refunds work before pick-up
 - [ ] Shipping and local delivery for purchases (Freightcom deferred)
-- [ ] Returns policy for purchases (refunds after pick-up need transfer reversals)
+- [x] Returns policy for purchases (see the returns slice below)
 
 ## Phase 1 slice: giveaways (in review)
 
@@ -196,7 +196,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Google Geocoding (server key, off until set): store pick-up addresses are placed on the map at onboarding or on the next dashboard visit; street-level matches with the right postal code count as validated, others ask the store to check the address
 - [x] Browse: "Near" a postal code or town (geocoded, cached a week), "Use my location" (browser, rounded to ~1 km), radius 5 to 100 km, nearest first with approximate distance on each card
 - [ ] Address autocomplete while typing (Places Autocomplete; needs a browser key)
-- [ ] Delivery zones (distance check against the store's delivery radius at checkout)
+- [x] Delivery zones: `delivery_quote` checks the store's radius once both addresses are on the map (towns list until then)
 - [ ] Re-geocoding when a store edits its address (no address editing yet)
 
 ## Phase 1 slice: AI listing assistant (in review)
@@ -270,7 +270,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - `/account/privacy`: what we keep in plain words, "Download my data" (JSON of every table tied to the account, logged, 5 a day) and "Ask to close my account" (staff case due in 30 days, can be withdrawn).
 - `docs/PRIVACY_MODEL.md`: data inventory, who sees what, proposed retention, open questions. Draft for privacy/legal review.
 - Migration 0034 (`privacy_requests`, `log_data_export`, `request_account_closure`, `withdraw_account_closure`); test `29_privacy_requests`.
-- Not yet: automated closure/anonymisation, retention clean-up jobs, privacy policy text.
+- Closure and retention: see the privacy follow-up slice below. Not yet: privacy policy text (needs a lawyer).
 
 ## Phase 1 slice: risk rules at checkout (in review)
 
@@ -284,7 +284,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `0036`: `refund_split` (one place for how a refund divides: HST, each store's share, commission), `record_refund` takes `p_after_payout` (default keeps the old "vendor already paid" guard), `transfer_reversals` table and `record_transfer_reversal` (idempotent per Stripe reversal; never more than the store's share of that refund or what's left of its transfer). Ledger: the refund leaves the paid store owing its share; the reversal clears it
 - [x] `/admin/orders/[number]`: Refund is offered after payout too; the store's share is reversed from its Stripe transfer. Any share that can't be reversed opens a critical "Recover ... from the store" case
-- Not yet: returns policy for purchases (when a customer may ask for a refund after pick-up).
+- Returns policy for purchases: done (returns slice below).
 
 ## Phase 1 slice: French for the everyday pages
 
@@ -367,3 +367,46 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0045`: `record_refund` now accepts the owner of the order's only store as approver (`app.can_approve_refund`), not only finance/admin staff; `refunds.approved_by_store` records which store refunded; `store_refundable` tells the owner what is left to refund per order
 - [x] `/sell/orders`: "Refund the customer" on paid orders (owner only): amount up to what's left, reason shown to the customer; same money path as staff refunds (before payout the store's share comes off what it's owed, after payout it's reversed from the transfer; failures open a critical staff case)
 - Not yet: emailing the customer about the refund, managers refunding, refunds on orders with several stores (staff only)
+
+
+## Build-out of 2026-12-09/10 (all phases, buildable parts)
+
+Founder asked to "complete the entire build" of everything buildable. Each item below has a
+migration with database invariant tests (`supabase/tests/41`-`53`), English and French screens,
+audit events, and passes lint, typecheck, unit tests and DB tests; every push built on Vercel.
+**Migrations `0046`-`0058` must be applied to the Supabase project (`supabase db push`) before
+these screens work on the preview.**
+
+### Phase 1 completion
+- [x] Store teams (`0046`, `/sell/team`, `/join/[token]`): owners invite by email with a role, single-use 14-day links (hash stored), matching confirmed account only; change roles, remove, leave; ownership never moves this way
+- [x] Staff roles screen (`0047`, `/admin/staff`): super admins grant/revoke; last super admin protected
+- [x] Returns for purchases (`0048`, `/sell/returns`, order page): per-store window (none/7/14/30 days) copied onto each order; buyer asks, store accepts/declines (decline opens a case), refund closes the return; policy shown in the Buy box
+- [x] Message safety (`0049`): off-platform payment requests and shared contact details get a note; payment requests open one staff case per conversation
+- [x] Account closure and retention (`0050`, `/admin/privacy`): closure blocked while anything is open; removes personal details, hides stores, blocks sign-in. Retention policies start **off** until a super admin approves each
+- [x] Store details (`0051`, `/sell/settings`): name, bio, pick-up address with re-geocoding; logo upload (`0055`)
+- [x] AI listing drafts in the vendor's language (Canadian French for French-speaking vendors)
+- [ ] Demo seed data, address autocomplete (needs a browser Maps key), lighter giver dashboard
+
+### Phase 4: Vendor Business OS
+- [x] Calendar and blocks (`0052`, `/sell/calendar`): block dates for offline bookings, maintenance, own use; blocks are pool reservations so they can't overlap bookings
+- [x] Insights (`0053`, `/sell/insights`): 12-month totals, monthly chart with table view, per-item earnings, booked share of unit-days, visits
+- [x] Cart (`0054`, `/cart`): rentals and purchases from any stores in one Stripe Checkout; one order per item through the same functions; payment reference `<pi>/<order>` per grouped order; pick-up and instant-book only
+- [x] Storefront extras (`0055`): store policies on the store page, logo, embeddable item card (`/embed/l/[code]`)
+- [ ] Procurement, QuickBooks sync, custom domains (need outside accounts)
+
+### Phase 5: AI workforce
+- [x] Agent registry (`0056`, `/admin/ai`): 23 agents, all off, autonomy capped at 2 (prepare), daily limits, runs logged
+- [x] Concierge on `/browse`: description to filters; search stays deterministic
+- [x] Pricing proposals and store summary on `/sell/insights`: owner/manager applies each; refused if out of range or the price moved
+- [x] Automatic messages (`/sell/automations`): trigger to message, once per rule and order, versioned
+- [ ] The other 19 agents (registered, marked "not built"); visual workflow builder with branches/delays
+
+### Phase 6: advanced commerce
+- [x] Rental quotes (`0057`, `/quotes`, `/sell/quotes`): customer asks, store quotes a total and deposit, customer pays through the normal rental path within 7 days
+- [x] Ex-rental sales: flag plus "rented N times here" from completed rentals
+- [ ] Bundles, subscriptions (deferred); rent-to-own and international (blocked on legal approval)
+
+### Phases 2 and 3 (providers still off)
+- [x] Shipping prep (`0058`, `/sell/shipping`): packaging profiles, per-item box and weight, readiness list; shipment and tracking-event tables; provider interface for rates, labels, tracking
+- [x] Corporate insurance register (`/admin/corporate-insurance`); insurance provider interface for quote, bind, claims
+- [ ] Freightcom adapter (needs account and permission); insurance adapter (needs a licensed partner); claims centre

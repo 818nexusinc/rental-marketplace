@@ -101,3 +101,16 @@ The founder found Buoy and Tide too childish and approved a calmer, conventional
 marketplace look (prototype https://claude.ai/artifact/HCy9aGFfLZRb1WB2vBQtJi): search-first header,
 Rent / Buy / Give away always visible, real photos, a phone tab bar. See DESIGN.md. Marketing photos
 come from Unsplash under its free licence. No business rules changed.
+
+
+## 2026-12-10: Build-out defaults (Claude default)
+
+Choices made while completing the buildable parts of every phase; each can be changed.
+
+- **Cart pays several orders at once, without changing the money engine.** Each cart item stays its own order (same tested order, refund, payout and ledger functions); one Stripe Checkout pays them all. Each grouped order's payment reference is `<payment intent>/<order number>` so ledger postings and store balances stay per order.
+- **Returns are the store's choice.** None, 7, 14 or 30 days, copied onto each order when placed, so later changes never apply to past orders. Declines need a note and open a low-severity case.
+- **AI never acts alone.** Agents are off until staff switch them on, capped at "prepare". Price proposals stay within half and double today's price, are applied only by the store's owner or a manager, and are refused if the price changed meanwhile.
+- **Retention is opt-in per data kind.** Proposed periods stay off until a super admin approves each one (recorded), because periods need a privacy review.
+- **Team invitations can't hand over ownership**, and only the matching confirmed email can accept.
+- **Quotes are for rentals only.** Sales keep list prices, so the database's price check on sales stays intact.
+- **Blocks are reservations.** Offline bookings, maintenance and own-use blocks go through `app.reserve_pool`, so the same constraint that prevents double-booking applies.
