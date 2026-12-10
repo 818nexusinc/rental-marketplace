@@ -86,6 +86,12 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
             imagePath={`/l/${listing.share_code}/opengraph-image`}
             locale={user.locale}
           />
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer font-medium">{user.locale === "fr-CA" ? "Afficher sur votre propre site web" : "Show it on your own website"}</summary>
+            <p className="mt-2 text-zinc-600">{user.locale === "fr-CA" ? "Copiez ce code dans votre site : il affiche une petite carte qui mène à cet article." : "Paste this code into your website: it shows a small card that links to this item."}</p>
+            <textarea readOnly rows={3} className="mt-2 w-full rounded-lg border border-zinc-300 p-2 font-mono text-xs"
+              value={`<iframe src="${baseUrl.replace(/\/$/, "")}/embed/l/${listing.share_code}${user.locale === "fr-CA" ? "?lang=fr" : ""}" width="360" height="112" style="border:0" loading="lazy" title="${listing.title.replace(/"/g, "&quot;")}"></iframe>`} />
+          </details>
         </section>
       ) : null}
 

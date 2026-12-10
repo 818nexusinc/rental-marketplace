@@ -8,7 +8,8 @@ import { translator } from "@/lib/i18n";
 import { localTitle } from "@/lib/page-title";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
-import { saveDetailsAction } from "./actions";
+import { saveDetailsAction, saveLogoAction } from "./actions";
+import { publicStorageUrl } from "@/lib/supabase/public";
 
 export const generateMetadata = localTitle("Store details", "Détails de la boutique");
 
@@ -22,6 +23,10 @@ const NOTICES: Record<string, [string, string]> = {
   address_required: ["Enter the street address and town.", "Entrez l'adresse et la ville."],
   not_allowed: ["Only the owner or a manager can change store details.", "Seuls le propriétaire ou un gestionnaire peuvent modifier la boutique."],
   failed: ["That didn't save. Please try again.", "Cela n'a pas été enregistré. Veuillez réessayer."],
+  logo_saved: ["Logo updated.", "Logo mis à jour."],
+  logo_missing: ["Choose an image first.", "Choisissez d'abord une image."],
+  logo_too_big: ["Use an image under 1 MB.", "Utilisez une image de moins de 1 Mo."],
+  logo_type: ["Use a JPG, PNG or WebP image.", "Utilisez une image JPG, PNG ou WebP."],
 };
 
 async function Settings({ searchParams }: { searchParams: SP }) {
@@ -34,7 +39,7 @@ async function Settings({ searchParams }: { searchParams: SP }) {
   const t = translator(fr);
   const db = await createSupabaseServerClient();
   const [{ data: org }, { data: loc }] = await Promise.all([
-    db.from("organizations").select("display_name, bio").eq("id", store.id).maybeSingle(),
+    db.from("organizations").select("display_name, bio, logo_path").eq("id", store.id).maybeSingle(),
     db.from("fulfilment_locations").select("addresses(line1, line2, city, postal_code, validation_status)").eq("organization_id", store.id).eq("is_active", true).order("created_at").limit(1).maybeSingle(),
   ]);
   const a = (loc as unknown as { addresses: { line1: string; line2: string | null; city: string; postal_code: string; validation_status: string } | null } | null)?.addresses;
@@ -46,6 +51,20 @@ async function Settings({ searchParams }: { searchParams: SP }) {
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{t("Store details", "Détails de la boutique")}</h1>
       </header>
       {notice && NOTICES[notice] ? <p role="status" className="rounded-lg bg-zinc-50 p-3 text-sm">{fr ? NOTICES[notice][1] : NOTICES[notice][0]}</p> : null}
+      {can ? (
+        <form action={saveLogoAction} className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-4 text-sm">
+          <input type="hidden" name="organizationId" value={store.id} />
+          {org?.logo_path ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
+            <img src={publicStorageUrl(org.logo_path, "vendor-logos")} alt="" className="h-16 w-16 rounded-xl border border-line object-cover" />
+          ) : <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-xl bg-ink text-2xl font-semibold text-white">{(org?.display_name ?? "?").charAt(0).toUpperCase()}</span>}
+          <label className="flex flex-col gap-1 font-medium">{t("Store logo (square, under 1 MB)", "Logo (carré, moins de 1 Mo)")}
+            <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" className="text-sm" />
+          </label>
+          <button type="submit" className="rounded-lg border border-line-strong px-3 py-2 font-medium">{t("Upload", "Téléverser")}</button>
+          {org?.logo_path ? <button type="submit" name="remove" value="1" className="rounded-lg px-3 py-2 font-medium text-danger">{t("Remove", "Retirer")}</button> : null}
+        </form>
+      ) : null}
       <form action={saveDetailsAction} className="flex flex-col gap-4">
         <input type="hidden" name="organizationId" value={store.id} />
         <fieldset disabled={!can} className="flex flex-col gap-4">

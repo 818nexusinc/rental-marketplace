@@ -66,3 +66,15 @@ export async function getPublicStorefront(handle: string): Promise<{ store: Publ
   if (listErr) throw new Error(`storefront listings failed: ${listErr.message}`);
   return { store: store as PublicStorefront, listings: (listings ?? []) as PublicListing[] };
 }
+
+export interface StorePolicies { return_days: number; return_note: string | null; pickup_city: string | null; offers_delivery: boolean; delivery_cities: string[]; delivery_radius_km: number | null }
+
+/** Returns, pick-up and delivery terms shown on the storefront. */
+export async function getStorePolicies(handle: string): Promise<StorePolicies | null> {
+  "use cache";
+  cacheTag(`storefront:${handle}`);
+  cacheLife("minutes");
+  if (!isHandle(handle)) return null;
+  const { data } = await createSupabasePublicClient().rpc("store_policies", { p_handle: handle });
+  return ((data ?? []) as StorePolicies[])[0] ?? null;
+}

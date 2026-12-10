@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { locateStore } from "@/modules/geo/stores";
+import { newPhotoPath, PHOTO_MIME, sniffPhotoType } from "@/modules/listings/photos";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 
 export async function saveDetailsAction(form: FormData): Promise<void> {
@@ -25,4 +26,31 @@ export async function saveDetailsAction(form: FormData): Promise<void> {
   updateTag("listings");
   revalidatePath("/sell/settings");
   redirect(`/sell/settings?store=${orgId}&notice=${data === true ? "saved_moved" : "saved"}`);
+}
+
+/** Store logo: a square image up to 1 MB (resized in the browser isn't required; the bucket caps size). */
+export async function saveLogoAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/settings");
+  const orgId = String(form.get("organizationId") ?? "");
+  const store = (await listMyOrganizations(user.id)).find((s) => s.id === orgId);
+  if (!store || !canManageListings(store.role)) redirect(`/sell/settings?store=${orgId}&notice=not_allowed`);
+  const db = await createSupabaseServerClient();
+  if (form.get("remove") === "1") {
+    await db.rpc("set_store_logo", { p_org: orgId, p_path: null });
+  } else {
+    const file = form.get("logo");
+    if (!(file instanceof File) || file.size === 0) redirect(`/sell/settings?store=${orgId}&notice=logo_missing`);
+    if ((file as File).size > 1_000_000) redirect(`/sell/settings?store=${orgId}&notice=logo_too_big`);
+    const bytes = new Uint8Array(await (file as File).arrayBuffer());
+    const type = sniffPhotoType(bytes);
+    if (!type) redirect(`/sell/settings?store=${orgId}&notice=logo_type`);
+    const path = newPhotoPath(orgId, type!);
+    const up = await db.storage.from("vendor-logos").upload(path, bytes, { contentType: PHOTO_MIME[type!], upsert: false });
+    if (up.error) redirect(`/sell/settings?store=${orgId}&notice=failed`);
+    const { error } = await db.rpc("set_store_logo", { p_org: orgId, p_path: path });
+    if (error) redirect(`/sell/settings?store=${orgId}&notice=failed`);
+  }
+  if (store!.handle) updateTag(`storefront:${store!.handle}`);
+  revalidatePath("/sell/settings");
+  redirect(`/sell/settings?store=${orgId}&notice=logo_saved`);
 }
