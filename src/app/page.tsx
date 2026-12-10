@@ -186,12 +186,15 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
             <h2 id="sell" className="text-[28px] font-bold leading-tight sm:text-4xl">{fr ? "Des choses à louer ou à vendre?" : "Have things to rent out or sell?"}</h2>
             <p className="max-w-md text-lg text-zinc-300">
               {fr
-                ? "Ouvrez une boutique gratuite en quelques minutes et partagez-la sur Facebook ou Instagram. Vous gardez 90 % de chaque commande."
-                : "Open a free store in minutes and share it to Facebook or Instagram. You keep 90% of every order, paid to your bank."}
+                ? "Prenez quelques photos et c'est en ligne en une minute. Partagez-le sur Facebook ou Instagram. Vous gardez 90 % de chaque commande."
+                : "Snap a few photos and it's live in a minute. Share it to Facebook or Instagram. You keep 90% of every order, paid to your bank."}
             </p>
-            <Link href="/sell/onboarding" className="press mt-2 inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-ink hover:bg-zinc-100">
-              {fr ? "Ouvrir une boutique" : "Open a store"}
-            </Link>
+            <div className="mt-2 flex flex-wrap items-center gap-4">
+              <Link href="/post" className="press inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-ink hover:bg-zinc-100">
+                {fr ? "Publier un article" : "Post an item"}
+              </Link>
+              <Link href="/sell/onboarding" className="font-semibold text-white underline underline-offset-4">{fr ? "Ou ouvrir une boutique d'entreprise" : "Or open a business store"}</Link>
+            </div>
           </div>
           <div className="relative order-first min-h-52 md:order-none md:min-h-80">
             <Image src="/images/sell-store.webp" alt={fr ? "La vitrine d'une boutique locale" : "A local shop front"} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />

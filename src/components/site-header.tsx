@@ -90,7 +90,7 @@ async function HeaderBody() {
           ) : (
             <Link href="/sign-in" className="flex min-h-10 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-fog">{fr ? "Connexion" : "Sign in"}</Link>
           )}
-          <Link href="/sell/listings/new" className="press ml-1 inline-flex h-10 items-center rounded-lg bg-ink px-4 text-[15px] font-semibold text-white hover:bg-zinc-800">
+          <Link href="/post" className="press ml-1 inline-flex h-10 items-center rounded-lg bg-ink px-4 text-[15px] font-semibold text-white hover:bg-zinc-800">
             {fr ? "Publier un article" : "List an item"}
           </Link>
         </div>

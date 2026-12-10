@@ -425,3 +425,10 @@ these screens work on the preview.**
 - [x] Privacy hardening (0060): direct profile/store writes removed, private store columns hidden,
       signed-out access to personal tables removed, order-address reduction (retention kind, off
       until approved), security headers.
+- [x] Snap and post (`/post`, migration 0063): photos, then one short screen (way, price, title,
+      category, condition), then Publish. The first listing creates a personal store from just a
+      postal code and town ("First L.", no street needed). Header and phone "List" buttons, the
+      home page and Give away all start here; the full form and business onboarding stay available.
+      The AI writes the draft when `ANTHROPIC_API_KEY` is set and AI is switched on; otherwise the
+      title, price and category guess are filled from what the person types. A "similar items
+      here" price range comes from published listings in the same category.

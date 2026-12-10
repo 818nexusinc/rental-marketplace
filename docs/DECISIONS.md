@@ -119,3 +119,4 @@ Choices made while completing the buildable parts of every phase; each can be ch
 - **Organizations use column grants** (0060). New columns aren't readable from the browser until granted; test 55 fails if a column is in neither the public nor the private list.
 - **Order-address reduction is a retention kind**, off until a super admin approves it, proposed at 120 days so card disputes still have the address.
 - **CSP without nonces**: nonces would turn off partial prerendering; inline scripts stay allowed, everything else is limited to this site.
+- **Listing first, setup later.** A personal store is created from a postal code and town on the first listing; the public name is "First L."; the street address and payouts are asked for when they matter (payouts before taking money; the street only for map precision). Quick listings default to 1 item, rentals ask before booking, no deposit; the full form has the rest.

@@ -6,7 +6,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
  * The newest migration this code needs. Raise it with every migration that adds something the
  * app calls (and update public.schema_version() in that migration).
  */
-export const EXPECTED_SCHEMA_VERSION = 62;
+export const EXPECTED_SCHEMA_VERSION = 63;
 
 /** What the database reports; null when it's older than the version check itself (0062). */
 export async function databaseSchemaVersion(): Promise<number | null> {

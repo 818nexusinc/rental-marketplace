@@ -198,7 +198,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
             <div className="flex flex-col items-start gap-4 rounded-2xl border border-dashed border-line-strong bg-white p-8 sm:p-10">
               <p className="max-w-lg text-lg font-medium text-ink">{filtered ? tr("none", locale) : tr("empty", locale)}</p>
               {filtered ? <Link href={browseHref({ lang })} className="font-semibold text-rent hover:underline">{fr ? "Effacer les filtres" : "Clear filters"}</Link>
-                : <Link href="/sell/onboarding" className={buttonClass}>{tr("sell", locale)}</Link>}
+                : <Link href="/post" className={buttonClass}>{tr("sell", locale)}</Link>}
             </div>
           ) : (
             <>
