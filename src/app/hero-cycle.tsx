@@ -16,6 +16,11 @@ export interface HeroWay {
 }
 
 const THEME = { rent: "theme-rent", buy: "theme-buy", free: "theme-give" } as const;
+const WASH = {
+  rent: { grade: "bg-rent", glow: "from-rent-dark/80 via-rent/20" },
+  buy: { grade: "bg-buy", glow: "from-buy-dark/80 via-buy/20" },
+  free: { grade: "bg-give", glow: "from-give-dark/80 via-give/20" },
+} as const;
 
 const SECONDS = 7;
 const SWIPE = 48; // px of sideways travel that counts as a swipe
@@ -106,10 +111,14 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
             onAnimationEnd={(e) => { if (on && e.animationName === "hero-iris") setBelow(null); }}>
             <Image src={w.img} alt={on ? w.alt : ""} fill priority={i === 0} sizes="100vw"
               className={`object-cover ${on ? "hero-drift" : ""}`} />
+            {/* Each photo carries its own colour: a soft grade over the whole picture, deepening
+                to the full colour behind the headline. It travels with the photo in the reveal. */}
+            <span aria-hidden="true" className={`absolute inset-0 mix-blend-soft-light opacity-70 ${WASH[w.mode].grade}`} />
+            <span aria-hidden="true" className={`absolute inset-0 bg-gradient-to-tr via-transparent to-transparent ${WASH[w.mode].glow}`} />
           </div>
         );
       })}
-      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.78),rgb(0_0_0/0.25)_45%,rgb(0_0_0/0.05))]" />
+      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.6),rgb(0_0_0/0.15)_45%,rgb(0_0_0/0))]" />
 
       <div className="relative mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-5 sm:px-6 lg:px-8">
         <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${now.mode}`} className="max-w-3xl pb-10 sm:pb-14">
