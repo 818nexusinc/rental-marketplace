@@ -5,9 +5,9 @@ All photos in this folder come from Unsplash (https://unsplash.com) under the Un
 
 | File | Unsplash photo |
 | --- | --- |
-| hero-rent.webp | photo-1478131143081-80f7f84ca84d |
-| hero-buy.webp | photo-1556228453-efd6c1ff04f6 |
-| hero-give.webp | photo-1490481651871-ab68de25d43d |
+| hero-rent.webp | photo-1534880606858-29b0e8a24e8d |
+| hero-buy.webp | photo-1758524055761-2d0c14766743 (mirrored) |
+| hero-give.webp | photo-1785595480867-2d0c7eb738b4 |
 | sell-store.webp | photo-1528698827591-e19ccd7bc23d |
 | cat-tools-diy.webp | photo-1572981779307-38b8cabb2407 |
 | cat-camping-outdoor.webp | photo-1504280390367-361c6d9f38f4 |

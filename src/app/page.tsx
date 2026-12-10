@@ -26,7 +26,7 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Rent", fr: "Louer" },
     title: { en: "Rent it for the weekend", fr: "Louez-le pour la fin de semaine" },
     cta: { en: "Browse rentals", fr: "Voir les locations" },
-    alt: { en: "Friends around a campfire", fr: "Des amis autour d'un feu de camp" },
+    alt: { en: "A tent and two camp chairs set up in the forest", fr: "Une tente et deux chaises de camping installées en forêt" },
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
@@ -34,7 +34,7 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Buy", fr: "Acheter" },
     title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
     cta: { en: "Shop now", fr: "Magasiner" },
-    alt: { en: "A bright, furnished living room", fr: "Un salon meublé et lumineux" },
+    alt: { en: "A shop owner handing a paper bag to a customer", fr: "Un commerçant tend un sac en papier à une cliente" },
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
@@ -42,7 +42,7 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Give away", fr: "Donner" },
     title: { en: "Give it a new home", fr: "Donnez-lui une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
-    alt: { en: "Clothes on a rail, ready to give away", fr: "Des vêtements sur un support, prêts à donner" },
+    alt: { en: "Boxes of things on the curb, taped \"free\"", fr: "Des boîtes d'objets sur le trottoir, marquées « gratuit »" },
   },
 ];
 

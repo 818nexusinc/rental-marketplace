@@ -16,6 +16,8 @@ export interface HeroWay {
 }
 
 const THEME = { rent: "theme-rent", buy: "theme-buy", free: "theme-give" } as const;
+/** Where each photo's subject sits, so narrow screens crop toward it rather than the middle. */
+const FOCUS = { rent: "object-[66%_60%]", buy: "object-[74%_40%]", free: "object-[72%_50%]" } as const;
 const WASH = {
   rent: { grade: "bg-rent", glow: "from-rent-dark/80 via-rent/20" },
   buy: { grade: "bg-buy", glow: "from-buy-dark/80 via-buy/20" },
@@ -110,7 +112,7 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
             className={`absolute inset-0 ${on ? "z-[-1]" : under ? "z-[-2]" : "invisible z-[-3]"} ${on && below !== null ? "hero-iris" : ""}`}
             onAnimationEnd={(e) => { if (on && e.animationName === "hero-iris") setBelow(null); }}>
             <Image src={w.img} alt={on ? w.alt : ""} fill priority={i === 0} sizes="100vw"
-              className={`object-cover ${on ? "hero-drift" : ""}`} />
+              className={`object-cover ${FOCUS[w.mode]} ${on ? "hero-drift" : ""}`} />
             {/* Each photo carries its own colour: a soft grade over the whole picture, deepening
                 to the full colour behind the headline. It travels with the photo in the reveal. */}
             <span aria-hidden="true" className={`absolute inset-0 mix-blend-soft-light opacity-70 ${WASH[w.mode].grade}`} />
