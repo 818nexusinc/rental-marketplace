@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { startRentalCheckout, startSaleCheckout } from "@/modules/booking/checkout";
 import { claimGiveaway } from "@/modules/booking/giveaways";
+import { addToCart } from "@/modules/booking/cart";
 import { parseFulfilmentChoice } from "@/modules/booking/delivery-schema";
 import { isShareCode } from "@/modules/sharing/links";
 
@@ -73,4 +74,23 @@ export async function claimFree(form: FormData): Promise<void> {
   if (!result.ok && result.error === "verification_required") redirect(`/account/verify?next=${encodeURIComponent(back({}))}`);
   if (!result.ok) redirect(back({ claim_error: result.error }));
   redirect(`/orders/${result.orderNumber}`);
+}
+
+/** "Add to cart" from the dates box or the Buy box: keeps it for a single checkout later. */
+export async function addToCartAction(form: FormData): Promise<void> {
+  const code = String(form.get("code") ?? "");
+  const kind = form.get("kind") === "sale" ? "sale" : "rent";
+  const lang = form.get("lang") === "fr" ? "fr" : null;
+  if (!isShareCode(code)) redirect("/browse");
+  const start = String(form.get("start") ?? "");
+  const end = String(form.get("end") ?? "");
+  const back = (extra: Record<string, string>) => {
+    const q = new URLSearchParams({ ...(kind === "rent" ? { start, end } : {}), ...(lang ? { lang } : {}), ...extra });
+    return `/l/${code}?${q.toString()}${kind === "rent" ? "#dates" : "#buy"}`;
+  };
+  const user = await getCurrentUser();
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(back({}))}`);
+  const error = await addToCart(user.id, { shareCode: code, offerType: kind, start, end, quantity: Number(form.get("quantity") ?? "1") });
+  if (error) redirect(back(kind === "rent" ? { booking_error: error } : { buy_error: error }));
+  redirect(`/cart${lang ? "?lang=fr" : ""}`);
 }

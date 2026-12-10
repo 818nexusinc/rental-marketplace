@@ -7,9 +7,10 @@ import { taxEnabled } from "@/modules/payments/tax";
 import { DeliveryOption } from "./delivery-option";
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
-import { buyNow } from "./actions";
+import { addToCartAction, buyNow } from "./actions";
 
 const BUY_ERRORS: Record<string, { en: string; fr: string }> = {
+  cart_full: { en: "Your cart is full (10 items). Check out or remove something first.", fr: "Votre panier est plein (10 articles). Payez ou retirez un article d'abord." },
   email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
   insufficient_inventory: { en: "Not enough left in stock. Try a smaller quantity.", fr: "Pas assez en stock. Essayez une quantité plus petite." },
   invalid_quantity: { en: "Choose a quantity from the list.", fr: "Choisissez une quantité dans la liste." },
@@ -72,6 +73,9 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
           <DeliveryOption shareCode={listing.share_code} locale={locale} kind="sale" />
           <button type="submit" className={buttonClass}>
             {fr ? `Acheter${taxOn ? " (+ TVH)" : ""}` : `Buy now${taxOn ? " (+ HST)" : ""}`}
+          </button>
+          <button type="submit" formAction={addToCartAction} name="kind" value="sale" className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold text-ink hover:border-ink">
+            {fr ? "Ajouter au panier" : "Add to cart"}
           </button>
           <p className="text-sm text-zinc-600">
             {fr

@@ -68,6 +68,9 @@ async function HeaderBody() {
         <div className="ml-auto flex items-center gap-1">
           <LanguageSwitch locale={locale} compact />
           {user ? (
+            <Link href="/cart" aria-label={fr ? "Panier" : "Cart"} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-fog"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.8l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></svg></Link>
+          ) : null}
+          {user ? (
             <details className="relative">
               <summary className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[15px] font-medium hover:bg-fog">
                 <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-rent-soft text-sm font-bold text-rent">
@@ -96,6 +99,7 @@ async function HeaderBody() {
       <div className="flex items-center gap-3 pt-3 lg:hidden">
         <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><BrandMark className="h-10 w-10" /></Link>
         <SearchForm fr={fr} compact />
+        {user ? <Link href="/cart" aria-label={fr ? "Panier" : "Cart"} className="grid h-12 w-10 shrink-0 place-items-center rounded-lg hover:bg-fog"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.8l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></svg></Link> : null}
       </div>
       {/* The three ways to trade, under the search on every screen. */}
       <nav aria-label={fr ? "Façons d'échanger" : "Ways to trade"}
