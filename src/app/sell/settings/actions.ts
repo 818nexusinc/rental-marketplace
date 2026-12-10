@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -14,6 +16,7 @@ export async function saveDetailsAction(form: FormData): Promise<void> {
   const store = (await listMyOrganizations(user.id)).find((s) => s.id === orgId);
   if (!store || !canManageListings(store.role)) redirect(`/sell/settings?store=${orgId}&notice=not_allowed`);
   const get = (k: string) => String(form.get(k) ?? "").slice(0, 500);
+  if (await refuseContact([get("displayName"), get("bio")], false, "store")) redirect(`/sell/settings?store=${orgId}&notice=contact_blocked`);
   const { data, error } = await (await createSupabaseServerClient()).rpc("update_store_details", {
     p_org: orgId, p_display_name: get("displayName"), p_bio: get("bio"), p_line1: get("line1"), p_line2: get("line2"), p_city: get("city"), p_postal_code: get("postalCode"),
   });

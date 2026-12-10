@@ -20,6 +20,7 @@ const NOTICES: Record<string, [string, string]> = {
   invalid_amount: ["Enter the total in dollars (at least $1), and a deposit or 0.", "Entrez le total en dollars (au moins 1 $) et un dépôt ou 0."],
   already_answered: ["That request was already answered.", "Cette demande a déjà reçu une réponse."],
   not_allowed: ["Only the owner or a manager can answer quotes.", "Seuls le propriétaire ou un gestionnaire peuvent répondre."],
+  contact_blocked: ["Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.", "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application."],
   failed: ["That didn't work. Please try again.", "Cela n'a pas fonctionné. Veuillez réessayer."],
 };
 

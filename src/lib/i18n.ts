@@ -11,6 +11,8 @@ export function translator(locale: Locale | boolean) {
  * error maps). Unknown messages stay in English rather than showing nothing.
  */
 const FR_MESSAGES: Record<string, string> = {
+  "Remove phone numbers, emails, links and payment outside the app. All contact stays in the app.": "Retirez les numéros de téléphone, courriels, liens et paiements hors de l'application. Tous les échanges restent dans l'application.",
+  "Remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.": "Retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application.",
   // store set-up
   "Choose rent, sell or both": "Choisissez louer, vendre ou les deux",
   "Enter a store name": "Entrez un nom de boutique",

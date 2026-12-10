@@ -1,4 +1,5 @@
 import "server-only";
+import { refusedByDatabase } from "./guard";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { notifyNewMessage } from "@/modules/notifications/events";
@@ -30,10 +31,13 @@ export async function markRead(vendorOrderId: string): Promise<void> {
 }
 
 /** Send, then email the other side (at most one email per conversation and person every 15 minutes). */
-export async function sendMessage(vendorOrderId: string, body: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function sendMessage(vendorOrderId: string, body: string): Promise<{ ok: true } | { ok: false; error: string; blocked?: string[] }> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("send_order_message", { p_vendor_order_id: vendorOrderId, p_body: body });
-  if (error) return { ok: false, error: messageError(error.message) };
+  if (error) {
+    const blocked = await refusedByDatabase(error, "message");
+    return blocked ? { ok: false, error: "blocked", blocked } : { ok: false, error: messageError(error.message) };
+  }
   const sent = ((data ?? []) as { message_id: string; side: Side }[])[0];
   if (sent) await notifyNewMessage(vendorOrderId, sent.side, body);
   return { ok: true };

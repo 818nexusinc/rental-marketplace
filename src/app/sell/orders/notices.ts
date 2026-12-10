@@ -3,10 +3,11 @@ import type { SaleNotice } from "@/modules/booking/sales";
 import type { RequestNotice } from "@/modules/booking/handover";
 
 export type CancelNotice = "vendor_cancelled" | "cancel_failed";
-export type RatingNotice = "rated" | "rating_missing" | "rating_failed";
+export type RatingNotice = "rated" | "rating_missing" | "rating_failed" | "contact_blocked";
 import type { StoreRefundNotice } from "@/modules/booking/store-refunds";
 
 export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | CancelNotice | RatingNotice | StoreRefundNotice, string> = {
+  contact_blocked: "Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.",
   not_allowed: "Only the store's team can do this.",
   not_waiting: "This booking isn't waiting for pick-up.",
   no_card: "No saved card for the deposit. Don't hand the item over; contact support.",
@@ -43,6 +44,7 @@ export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | Cance
 };
 
 export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
+  contact_blocked: "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application.",
   not_allowed: "Seule l'équipe de la boutique peut faire ceci.",
   not_waiting: "Cette réservation n'attend pas de cueillette.",
   no_card: "Aucune carte enregistrée pour le dépôt. Ne remettez pas l'article; communiquez avec le soutien.",

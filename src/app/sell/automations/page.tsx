@@ -25,6 +25,7 @@ const NOTICES: Record<string, [string, string]> = {
   invalid_message: ["Write a message of up to 1,000 characters.", "Écrivez un message d'au plus 1 000 caractères."],
   too_many: ["A store can have up to 20 automatic messages.", "Une boutique peut avoir jusqu'à 20 messages automatiques."],
   not_allowed: ["Only the owner or a manager can change automatic messages.", "Seuls le propriétaire ou un gestionnaire peuvent les modifier."],
+  contact_blocked: ["Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.", "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application."],
   failed: ["That didn't work. Please try again.", "Cela n'a pas fonctionné. Veuillez réessayer."],
 };
 

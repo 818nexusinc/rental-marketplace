@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -20,6 +22,7 @@ export async function saveAutomationAction(form: FormData): Promise<void> {
   const trigger = form.get("trigger");
   const only = String(form.get("onlyKind") ?? "");
   if (!isTrigger(trigger)) redirect(`/sell/automations?store=${store.id}&notice=failed`);
+  if (await refuseContact([String(form.get("message") ?? "")], true, "automation")) redirect(`/sell/automations?store=${store.id}&notice=contact_blocked`);
   const error = await saveAutomation(store.id, {
     id: /^[0-9a-f-]{36}$/.test(id) ? id : null, trigger: trigger as never, onlyKind: only === "rental" || only === "sale" ? only : null,
     message: String(form.get("message") ?? "").slice(0, 1000), enabled: form.get("enabled") === "on",

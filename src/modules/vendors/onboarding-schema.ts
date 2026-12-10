@@ -1,3 +1,4 @@
+import { noContact, PUBLIC_TEXT_RULE } from "@/modules/messages/safety";
 import { z } from "zod";
 import { toHandle } from "@/modules/sharing/links";
 
@@ -7,7 +8,7 @@ const POSTAL = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$
 export const onboardingSchema = z
   .object({
     kind: z.enum(["individual", "sole_proprietor", "incorporated"]),
-    displayName: z.string().trim().min(2, "Enter a store name").max(80),
+    displayName: z.string().trim().min(2, "Enter a store name").max(80).refine(noContact(false), PUBLIC_TEXT_RULE),
     legalName: z.string().trim().max(160).optional().default(""),
     handle: z.string().trim().transform((v, ctx) => {
       const h = toHandle(v);

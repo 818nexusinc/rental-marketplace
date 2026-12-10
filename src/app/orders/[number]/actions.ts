@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -92,6 +94,7 @@ export async function requestReturnAction(form: FormData): Promise<void> {
   if (!ORDER.test(order)) redirect("/orders");
   await requireUser(`/orders/${order}`);
   const reason = String(form.get("reason") ?? "").trim().slice(0, 1000);
+  if (await refuseContact([reason], true, "return")) redirect(`/orders/${order}?return=contact_blocked`);
   const error = await requestSaleReturn(order, reason);
   if (!error) {
     const { data } = await (await createSupabaseServerClient()).from("orders").select("id").eq("order_number", order).maybeSingle();

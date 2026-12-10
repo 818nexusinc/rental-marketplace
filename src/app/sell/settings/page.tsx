@@ -15,6 +15,7 @@ export const generateMetadata = localTitle("Store details", "Détails de la bout
 
 type SP = Promise<{ store?: string; notice?: string }>;
 const NOTICES: Record<string, [string, string]> = {
+  contact_blocked: ["Not saved: your store name and description can't include phone numbers, emails, links or payment outside the app.", "Non enregistré : le nom et la description de la boutique ne peuvent pas contenir de numéros, courriels, liens ni paiements hors de l'application."],
   saved: ["Saved.", "Enregistré."],
   saved_moved: ["Saved. Your new pick-up address will show on the map once it's been checked. Tell customers with upcoming pick-ups in your messages.",
     "Enregistré. Votre nouvelle adresse apparaîtra sur la carte une fois vérifiée. Prévenez les clients qui ont une cueillette prévue par message."],

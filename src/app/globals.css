@@ -207,7 +207,9 @@
  * Dashboards: pages sit left-aligned beside the side column, and bordered boxes that
  * don't set their own fill read as white cards on the grey work area.
  */
-.dash-content > main { margin-inline: 0; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
+/* Every dashboard page (store, account, staff) uses the full width of the work area, whatever
+   width class the page itself sets. */
+.dash-content > main { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
 @media (min-width: 64rem) { .dash-content > main { padding-inline: 0; padding-block: 2rem 4rem; } }
 @layer base {
   .dash-content :where(.border):not([class*="bg-"]) { background-color: #fff; }

@@ -1,3 +1,4 @@
+import { SchemaBanner } from "@/components/dashboard/schema-banner";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/shell";
@@ -36,7 +37,7 @@ async function StaffSide() {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><StaffSide /></Suspense>}>
+    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><StaffSide /></Suspense>} notice={<Suspense fallback={null}><SchemaBanner /></Suspense>}>
       {children}
     </DashboardShell>
   );

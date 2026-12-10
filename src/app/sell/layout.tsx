@@ -1,3 +1,4 @@
+import { SchemaBanner } from "@/components/dashboard/schema-banner";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
@@ -73,7 +74,7 @@ async function SellSide() {
 
 export default function SellLayout({ children }: LayoutProps<"/sell">) {
   return (
-    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><SellSide /></Suspense>}>
+    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><SellSide /></Suspense>} notice={<Suspense fallback={null}><SchemaBanner /></Suspense>}>
       {children}
     </DashboardShell>
   );

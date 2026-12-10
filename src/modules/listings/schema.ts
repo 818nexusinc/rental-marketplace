@@ -1,3 +1,4 @@
+import { noContact, PUBLIC_TEXT_RULE } from "@/modules/messages/safety";
 import { z } from "zod";
 
 export const CONDITIONS = [
@@ -43,8 +44,8 @@ export const listingSchema = z
     organizationId: z.uuid(),
     productId: z.uuid().optional(),
     category: z.string().min(1, "Choose a category"),
-    title: z.string().trim().min(3, "Give your item a short name").max(120),
-    description: z.string().trim().max(4000).default(""),
+    title: z.string().trim().min(3, "Give your item a short name").max(120).refine(noContact(false), PUBLIC_TEXT_RULE),
+    description: z.string().trim().max(4000).refine(noContact(false), PUBLIC_TEXT_RULE).default(""),
     condition: z.enum(["new", "like_new", "good", "fair", "refurbished"]),
     brand: z.string().trim().max(60).default(""),
     model: z.string().trim().max(60).default(""),

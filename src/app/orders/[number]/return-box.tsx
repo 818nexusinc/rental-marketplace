@@ -2,6 +2,7 @@ import type { SaleReturnStatus } from "@/modules/booking/sale-returns";
 import { requestReturnAction, withdrawReturnAction } from "./actions";
 
 const NOTICES: Record<string, [string, string]> = {
+  contact_blocked: ["Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.", "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application."],
   requested: ["Return requested. The store will answer here.", "Retour demandé. La boutique répondra ici."],
   withdrawn: ["Return request withdrawn.", "Demande de retour retirée."],
   reason_required: ["Say why you're returning it.", "Dites pourquoi vous le retournez."],

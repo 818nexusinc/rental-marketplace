@@ -13,9 +13,12 @@ declare v_vo uuid; v_author uuid; v_side text; n int;
 begin
   select m.vendor_order_id, m.author_profile_id, m.author_side into v_vo, v_author, v_side from order_messages m limit 1;
   assert v_vo is not null, 'fixture conversation';
-  insert into order_messages (vendor_order_id, author_profile_id, author_side, body) values (v_vo, v_author, v_side, 'Pay me by e-transfer and skip the fees');
-  insert into order_messages (vendor_order_id, author_profile_id, author_side, body) values (v_vo, v_author, v_side, 'Or venmo');
-  select count(*) into n from exception_items where related_type = 'order_conversation' and related_id = v_vo::text and status in ('open', 'in_progress');
-  assert n = 1, format('one case per conversation, got %s', n);
+  -- Since 0059 such messages are refused before they're stored (see 54_contact_blocking).
+  begin
+    insert into order_messages (vendor_order_id, author_profile_id, author_side, body) values (v_vo, v_author, v_side, 'Pay me by e-transfer and skip the fees');
+    assert false, 'payment request stored';
+  exception when others then assert sqlerrm = 'contact_details_blocked', sqlerrm;
+  end;
+  n := 0;
 end $$;
 select 'message safety flag invariants passed';

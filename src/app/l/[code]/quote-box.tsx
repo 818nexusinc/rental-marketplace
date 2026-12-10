@@ -4,6 +4,7 @@ import type { PublicListing } from "@/modules/sharing/queries";
 import { requestQuoteAction } from "./actions";
 
 const ERRORS: Record<string, [string, string]> = {
+  contact_blocked: ["Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.", "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application."],
   invalid_quantity: ["The store doesn't have that many. Try fewer.", "La boutique n'en a pas autant. Essayez moins."],
   invalid_dates: ["Pick a return date after the start date, from today on.", "Choisissez un retour après le début, à partir d'aujourd'hui."],
   message_required: ["Tell the store what you need.", "Dites à la boutique ce dont vous avez besoin."],

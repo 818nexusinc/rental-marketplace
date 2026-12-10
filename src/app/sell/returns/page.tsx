@@ -27,6 +27,7 @@ const NOTICES: Record<string, [string, string]> = {
   store_refund_not_allowed: ["Only the store's owner can refund, and only on orders paid online.", "Seul le propriétaire peut rembourser, et seulement les commandes payées en ligne."],
   store_refund_followup: ["The refund went through but needs our team to finish the books. We've opened a case.", "Le remboursement est passé, mais notre équipe doit compléter la comptabilité. Un dossier est ouvert."],
   not_allowed: ["Only the owner or a manager can do that.", "Seuls le propriétaire ou un gestionnaire peuvent faire cela."],
+  contact_blocked: ["Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.", "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application."],
   failed: ["That didn't work. Please try again.", "Cela n'a pas fonctionné. Veuillez réessayer."],
 };
 

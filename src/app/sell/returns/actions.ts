@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -20,7 +22,9 @@ export async function policyAction(form: FormData): Promise<void> {
   const { store } = await myStore(form);
   const days = Number(form.get("days"));
   if (!isReturnWindow(days)) back(store.id, "invalid_days");
-  const error = await setReturnPolicy(store.id, days as never, String(form.get("note") ?? "").trim().slice(0, 300));
+  const note = String(form.get("note") ?? "").trim().slice(0, 300);
+  if (await refuseContact([note], false, "store")) back(store.id, "contact_blocked");
+  const error = await setReturnPolicy(store.id, days as never, note);
   revalidatePath("/sell/returns");
   back(store.id, error ?? "policy_saved");
 }
@@ -30,7 +34,9 @@ export async function answerAction(form: FormData): Promise<void> {
   const id = String(form.get("requestId") ?? "");
   if (!/^[0-9a-f-]{36}$/.test(id)) back(store.id, "failed");
   const accept = form.get("accept") === "1";
-  const error = await answerSaleReturn(id, accept, String(form.get("note") ?? "").trim().slice(0, 1000));
+  const note = String(form.get("note") ?? "").trim().slice(0, 1000);
+  if (await refuseContact([note], true, "return")) back(store.id, "contact_blocked");
+  const error = await answerSaleReturn(id, accept, note);
   revalidatePath("/sell/returns");
   back(store.id, error ?? (accept ? "accepted" : "declined"));
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { startRentalCheckout, startSaleCheckout } from "@/modules/booking/checkout";
@@ -104,6 +106,7 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
   const back = (extra: Record<string, string>) => `/l/${code}?${new URLSearchParams({ ...(lang ? { lang } : {}), ...extra }).toString()}#quote`;
   const user = await getCurrentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(back({}))}`);
+  if (await refuseContact([String(form.get("business") ?? ""), String(form.get("message") ?? "")], true, "quote")) redirect(back({ quote_error: "contact_blocked" }));
   const error = await requestQuote({
     shareCode: code, quantity: Number(form.get("quantity") ?? "1"), start: String(form.get("start") ?? ""), end: String(form.get("end") ?? ""),
     business: String(form.get("business") ?? "").slice(0, 120), message: String(form.get("message") ?? "").slice(0, 1000),
