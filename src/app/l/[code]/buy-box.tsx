@@ -1,6 +1,6 @@
 import { io } from "next/cache";
 import { buttonClass, inputClass } from "@/components/form";
-import { getSaleStock } from "@/modules/booking/availability";
+import { getReturnPolicy, getSaleStock } from "@/modules/booking/availability";
 import { MAX_SALE_QUANTITY } from "@/modules/booking/checkout";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { taxEnabled } from "@/modules/payments/tax";
@@ -35,7 +35,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   const fr = locale === "fr-CA";
   await io(); // stock is per request, never part of the cached shell
   const price = listing.sale_price_cents ?? 0;
-  const stock = await getSaleStock(listing.share_code);
+  const [stock, returns] = await Promise.all([getSaleStock(listing.share_code), getReturnPolicy(listing.share_code)]);
   const max = Math.min(stock ?? 0, MAX_SALE_QUANTITY);
   const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
   const sandbox = paymentsMode === "sandbox";
@@ -80,6 +80,14 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
             {taxOn ? (fr ? " TVH ajoutée au paiement." : " HST is added at checkout.") : null}
             {sandbox ? (fr ? " Mode test : utilisez la carte 4242 4242 4242 4242." : " Test mode: use card 4242 4242 4242 4242.") : null}
           </p>
+          {returns ? (
+            <p className="text-sm text-zinc-700">
+              {returns.days > 0
+                ? (fr ? `Retours acceptés dans les ${returns.days} jours.` : `Returns accepted within ${returns.days} days.`)
+                : (fr ? "Cette boutique n'accepte pas les retours." : "This store doesn't take returns.")}
+              {returns.days > 0 && returns.note ? ` ${returns.note}` : null}
+            </p>
+          ) : null}
         </form>
       )}
     </section>
