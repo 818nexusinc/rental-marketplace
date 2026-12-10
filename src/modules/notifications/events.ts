@@ -1,4 +1,5 @@
 import "server-only";
+import { runAutomations } from "@/modules/vendors/automations";
 import { siteUrl } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { coverageLabel } from "@/modules/protection/insurance-schema";
@@ -60,6 +61,7 @@ export function notifyOrderConfirmed(orderId: string) {
       await sendEmail({ dedupeKey: `${orderId}:confirmed:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
         email: { template: "order_confirmed_store", order: ctx.facts, url: storeOrdersUrl(ctx.orgId) } });
     }
+    await runAutomations(orderId, "order_confirmed");
   });
 }
 
@@ -71,6 +73,7 @@ export function notifyRequestReceived(orderId: string) {
       await sendEmail({ dedupeKey: `${orderId}:request:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
         email: { template: "request_received_store", order: ctx.facts, url: storeOrdersUrl(ctx.orgId) } });
     }
+    await runAutomations(orderId, "booking_request_received");
   });
 }
 

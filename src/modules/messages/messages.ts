@@ -9,7 +9,7 @@ export interface Conversation {
   vendor_order_id: string; order_id: string; organization_id: string; side: Side; is_open: boolean;
   store_name: string; customer_name: string | null;
 }
-export interface Message { id: string; author_side: Side; author_profile_id: string; body: string; created_at: string }
+export interface Message { id: string; author_side: Side; author_profile_id: string; body: string; created_at: string; automation_id?: string | null }
 export interface ConversationSummary { vendor_order_id: string; order_number: string; store_name: string; last_message_at: string; unread: number }
 
 /** The signed-in person's conversation for an order (null if they're not the customer or on the store team). */
@@ -19,7 +19,7 @@ export async function getConversation(orderNumber: string): Promise<{ conversati
   const conversation = ((data ?? []) as Conversation[])[0];
   if (!conversation) return null;
   const { data: rows, error } = await supabase.from("order_messages")
-    .select("id, author_side, author_profile_id, body, created_at")
+    .select("id, author_side, author_profile_id, body, created_at, automation_id")
     .eq("vendor_order_id", conversation.vendor_order_id).order("created_at", { ascending: true }).limit(500);
   if (error) throw new Error(error.message);
   return { conversation, messages: (rows ?? []) as Message[] };

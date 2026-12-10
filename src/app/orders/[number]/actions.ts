@@ -12,6 +12,8 @@ import { addInspectionPhoto } from "@/modules/booking/inspections";
 import { frMessage } from "@/lib/i18n";
 import { reviewSchema } from "@/modules/reviews/schema";
 import { requestSaleReturn, withdrawSaleReturn } from "@/modules/booking/sale-returns";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { runAutomations } from "@/modules/vendors/automations";
 
 /** The claimer can't pick up a giveaway after all: give it back so someone else can claim it. */
 export async function cancelClaimAction(form: FormData): Promise<void> {
@@ -91,6 +93,10 @@ export async function requestReturnAction(form: FormData): Promise<void> {
   await requireUser(`/orders/${order}`);
   const reason = String(form.get("reason") ?? "").trim().slice(0, 1000);
   const error = await requestSaleReturn(order, reason);
+  if (!error) {
+    const { data } = await (await createSupabaseServerClient()).from("orders").select("id").eq("order_number", order).maybeSingle();
+    if (data?.id) await runAutomations(data.id as string, "sale_return_requested");
+  }
   redirect(`/orders/${order}?return=${error ?? "requested"}`);
 }
 

@@ -7,11 +7,28 @@ import { translator } from "@/lib/i18n";
 import { localTitle } from "@/lib/page-title";
 import { formatCad } from "@/modules/sharing/format";
 import { storeInsights, utilisation } from "@/modules/vendors/insights";
-import { getActiveStore } from "@/modules/vendors/service";
+import { canManageListings, getActiveStore } from "@/modules/vendors/service";
+import { agentAvailable } from "@/modules/ai/runner";
+import { openPriceProposals } from "@/modules/ai/store-agents";
+import { decideProposalAction, suggestPricesAction } from "./actions";
+import { SummaryPanel } from "./summary-panel";
 
 export const generateMetadata = localTitle("Insights", "Statistiques");
 
-type SP = Promise<{ store?: string }>;
+type SP = Promise<{ store?: string; notice?: string }>;
+
+const NOTICES: Record<string, [string, string]> = {
+  proposed: ["Price suggestions are ready below. Nothing changes until you apply one.", "Des suggestions de prix sont prêtes ci-dessous. Rien ne change avant que vous en appliquiez une."],
+  no_change: ["No price changes suggested: your numbers don't call for one right now.", "Aucun changement suggéré : vos chiffres n'en demandent pas pour l'instant."],
+  ai_off: ["The pricing assistant isn't switched on.", "L'assistant de prix n'est pas activé."],
+  ai_failed: ["The assistant couldn't answer. Please try later.", "L'assistant n'a pas pu répondre. Réessayez plus tard."],
+  ai_refused: ["The assistant couldn't answer. Please try later.", "L'assistant n'a pas pu répondre. Réessayez plus tard."],
+  proposal_applied: ["Price updated.", "Prix mis à jour."],
+  proposal_rejected: ["Suggestion dismissed.", "Suggestion écartée."],
+  proposal_price_changed: ["The price changed since this was suggested, so it wasn't applied.", "Le prix a changé depuis la suggestion; elle n'a pas été appliquée."],
+  proposal_expired: ["That suggestion had expired.", "Cette suggestion avait expiré."],
+  not_allowed: ["Only the owner or a manager can do that.", "Seuls le propriétaire ou un gestionnaire peuvent faire cela."],
+};
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -25,7 +42,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 
 async function InsightsView({ searchParams }: { searchParams: SP }) {
   const user = await requireUser("/sell/insights");
-  const { store: storeId } = await searchParams;
+  const { store: storeId, notice } = await searchParams;
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
@@ -42,6 +59,10 @@ async function InsightsView({ searchParams }: { searchParams: SP }) {
   if (!data) return <div className="flex flex-col gap-6">{header}<p className="text-zinc-600">{t("Only the owner, managers and finance can see the store's numbers.", "Seuls le propriétaire, les gestionnaires et les finances voient les chiffres de la boutique.")}</p></div>;
 
   const tt = data.totals;
+  const canAct = canManageListings(store.role);
+  const [pricingOn, summaryOn, proposals] = await Promise.all([
+    canAct ? agentAvailable("pricing", 2) : false, canAct ? agentAvailable("vendor_success") : false, canAct ? openPriceProposals(store.id) : [],
+  ]);
   const net = tt.gross_cents - tt.commission_cents - tt.refunded_cents;
   const max = Math.max(1, ...data.months.map((m) => m.rental_cents + m.sale_cents));
   const monthLabel = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(fr ? "fr-CA" : "en-CA", { month: "short", timeZone: "UTC" });
@@ -49,6 +70,7 @@ async function InsightsView({ searchParams }: { searchParams: SP }) {
   return (
     <div className="flex flex-col gap-8">
       {header}
+      {notice && NOTICES[notice] ? <p role="status" className="rounded-lg bg-zinc-50 p-3 text-sm">{fr ? NOTICES[notice][1] : NOTICES[notice][0]}</p> : null}
       <p className="text-sm text-zinc-600">{t("Last 12 months, orders paid online (before tax). Offline bookings are shown separately, from what you recorded.", "12 derniers mois, commandes payées en ligne (avant taxes). Les réservations hors ligne sont à part, selon ce que vous avez noté.")}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label={t("Sales and rentals", "Ventes et locations")} value={money(tt.gross_cents)} sub={t(`${tt.orders} orders`, `${tt.orders} commandes`)} />
@@ -111,6 +133,39 @@ async function InsightsView({ searchParams }: { searchParams: SP }) {
         )}
         <p className="text-xs text-zinc-500">{t("“Booked” counts rental days only; items you only sell stay at 0%.", "« Réservé » ne compte que les jours de location; les articles seulement à vendre restent à 0 %.")}</p>
       </section>
+
+      {pricingOn || summaryOn || proposals.length ? (
+        <section aria-labelledby="assistant" className="flex flex-col gap-4 rounded-2xl border border-line p-5">
+          <h2 id="assistant" className="text-lg font-semibold">{t("Assistant", "Assistant")}</h2>
+          <p className="text-sm text-zinc-600">{t("AI reads the numbers above and makes suggestions. Nothing changes in your store until you apply it.", "L'IA lit les chiffres ci-dessus et fait des suggestions. Rien ne change dans votre boutique avant que vous l'appliquiez.")}</p>
+          {summaryOn ? <SummaryPanel organizationId={store.id} fr={fr} /> : null}
+          {pricingOn ? (
+            <form action={suggestPricesAction}>
+              <input type="hidden" name="organizationId" value={store.id} />
+              <button type="submit" className="rounded-lg border border-line-strong px-4 py-2 font-semibold hover:border-ink">{t("Suggest prices", "Suggérer des prix")}</button>
+            </form>
+          ) : null}
+          {proposals.length ? (
+            <ul className="flex flex-col gap-2 text-sm">
+              {proposals.map((p) => {
+                const before = p.payload.daily_rate_cents != null ? p.payload.was.daily_rate_cents : p.payload.was.sale_price_cents;
+                const after = p.payload.daily_rate_cents ?? p.payload.sale_price_cents;
+                return (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fog p-3">
+                    <span><span className="font-medium">{p.title}</span>: {before != null ? money(before) : "?"} → <span className="font-semibold">{after != null ? money(after) : "?"}</span>{p.payload.daily_rate_cents != null ? t("/day", "/jour") : ""}<br /><span className="text-zinc-600">{p.rationale}</span></span>
+                    <form action={decideProposalAction} className="flex gap-2">
+                      <input type="hidden" name="organizationId" value={store.id} />
+                      <input type="hidden" name="proposalId" value={p.id} />
+                      <button type="submit" name="apply" value="1" className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white">{t("Apply", "Appliquer")}</button>
+                      <button type="submit" name="apply" value="0" className="rounded-lg border border-line-strong px-3 py-1.5 font-semibold">{t("Dismiss", "Écarter")}</button>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

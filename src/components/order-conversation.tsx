@@ -23,7 +23,7 @@ export function OrderConversation({ conversation: c, messages, fr }: { conversat
         <ol className="flex flex-col gap-2">
           {messages.map((m) => (
             <li key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${m.author_side === c.side ? "self-end bg-emerald-50 text-emerald-950" : "self-start bg-zinc-100 text-zinc-900"}`}>
-              <p className="text-xs text-zinc-500">{label(m)} · {time(m.created_at, fr)}</p>
+              <p className="text-xs text-zinc-500">{label(m)} · {time(m.created_at, fr)}{m.automation_id ? (fr ? " · message automatique" : " · automatic message") : ""}</p>
               <p className="whitespace-pre-line break-words">{m.body}</p>
               {(() => { const note = flagNote(messageFlags(m.body), fr); return note ? <p role="note" className="mt-1 rounded bg-warn-soft px-2 py-1 text-xs text-warn">{note}</p> : null; })()}
             </li>

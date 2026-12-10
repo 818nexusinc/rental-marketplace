@@ -1,6 +1,8 @@
 import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { agentAvailable } from "@/modules/ai/runner";
+import { conciergeAction } from "./actions";
 import { Suspense } from "react";
 import { ListingCard } from "@/components/listing-card";
 import { inputClass, buttonClass } from "@/components/form";
@@ -133,6 +135,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
   const lang = fr ? "fr" : null;
 
   const band = f.mode ? MODE_BAND[f.mode] : null;
+  const conciergeOn = await agentAvailable("concierge").catch(() => false);
   return (
     <div lang={fr ? "fr-CA" : "en-CA"} className={`flex flex-col gap-6 ${band ? band.theme : ""}`}>
       <header className={`flex flex-col gap-1.5 rounded-2xl px-5 py-7 transition-colors sm:px-8 sm:py-10 ${band ? "bg-accent text-white" : "bg-fog text-ink"}`}>
@@ -141,6 +144,17 @@ async function Results({ searchParams }: { searchParams: SP }) {
         ) : null}
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{band ? (fr ? band.title.fr : band.title.en) : tr("heading", locale)}</h1>
         <p className={`max-w-2xl ${band ? "text-white/90" : "text-zinc-700"}`}>{band ? (fr ? band.sub.fr : band.sub.en) : tr("sub", locale)}</p>
+        {conciergeOn ? (
+          <form action={conciergeAction} className="mt-3 flex max-w-2xl flex-col gap-2 sm:flex-row">
+            {lang ? <input type="hidden" name="lang" value="fr" /> : null}
+            <label className="sr-only" htmlFor="need">{fr ? "Décrivez ce dont vous avez besoin" : "Describe what you need"}</label>
+            <input id="need" name="need" maxLength={300} required minLength={3}
+              placeholder={fr ? "Décrivez ce dont vous avez besoin, p. ex. « une tente pour 4 la fin de semaine prochaine à Dieppe »" : "Describe what you need, e.g. \"a tent for 4 next weekend near Dieppe\""}
+              className="h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-white px-3 text-[15px] text-ink" />
+            <button type="submit" className="h-11 rounded-lg bg-ink px-4 font-semibold text-white">{fr ? "Trouver" : "Find it"}</button>
+          </form>
+        ) : null}
+        {sp.ai === "1" ? <p className={`text-sm ${band ? "text-white/90" : "text-zinc-600"}`}>{fr ? "Filtres suggérés par l'IA à partir de votre description : vérifiez-les." : "Filters suggested by AI from your description: check them."}</p> : null}
       </header>
 
       <nav aria-label={tr("all", locale)} className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
