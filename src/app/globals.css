@@ -18,9 +18,15 @@
   --color-rent-dark: #1840b0;
   --color-rent-soft: #eaf0fd;
   --color-buy: #c2410c;
+  --color-buy-dark: #9a3412;
   --color-buy-soft: #fdeee6;
   --color-give: #0f766e;
+  --color-give-dark: #115e59;
   --color-give-soft: #e2f4f1;
+  /* The colour of the section you're in: blue by default, set by .theme-rent/.theme-buy/.theme-give. */
+  --color-accent: #1d4ed8;
+  --color-accent-dark: #1840b0;
+  --color-accent-soft: #eaf0fd;
   /* Verified, success, money in. */
   --color-kelp: #0b7a55;
   --color-kelp-soft: #e3f4ec;
@@ -113,6 +119,20 @@
   .enter {
     animation: var(--animate-enter);
   }
+  /* The hero's timer bar for the use case on show. */
+  .hero-progress {
+    width: 0;
+    animation-name: hero-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+  @keyframes hero-progress {
+    to { width: 100%; }
+  }
+  /* A form step slides in each time it is shown. */
+  .step-panel:not([hidden]) {
+    animation: var(--animate-enter);
+  }
 
   details > summary {
     list-style: none;
@@ -145,6 +165,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Each way to trade has its own colour, so people can tell where they are. */
+.theme-rent { --color-accent: var(--color-rent); --color-accent-dark: var(--color-rent-dark); --color-accent-soft: var(--color-rent-soft); }
+.theme-buy { --color-accent: var(--color-buy); --color-accent-dark: var(--color-buy-dark); --color-accent-soft: var(--color-buy-soft); }
+.theme-give { --color-accent: var(--color-give); --color-accent-dark: var(--color-give-dark); --color-accent-soft: var(--color-give-soft); }
 
 @layer components {
   /* The small square that says how an item is traded. */

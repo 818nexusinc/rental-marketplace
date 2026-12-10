@@ -89,9 +89,15 @@ async function ListingView({ params, searchParams }: Props) {
     </section>
   );
 
+  // The page takes the colour of its main use case: rent (blue), buy (orange) or give away (teal).
+  const theme = giveaway ? "theme-give" : canRent ? "theme-rent" : "theme-buy";
+  const kindLabel = giveaway ? (fr ? "Gratuit" : "Free") : canRent ? (fr ? "Location" : "Renting") : (fr ? "Achat" : "Buying");
+
   return (
-    <article className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-      <nav aria-label={fr ? "Fil d'Ariane" : "Breadcrumb"} className="mb-4 text-sm text-zinc-500">
+    <article className={`relative isolate mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 ${theme}`}>
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-accent-soft to-transparent sm:h-56 xl:-inset-x-24 xl:rounded-b-[40px]" />
+      <nav aria-label={fr ? "Fil d'Ariane" : "Breadcrumb"} className="mb-4 flex flex-wrap items-center text-sm text-zinc-600">
+        <span className="mr-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 font-semibold text-white"><span aria-hidden="true" className="mark bg-white" />{kindLabel}</span>
         <a href={`/browse${fr ? "?lang=fr" : ""}`} className="hover:text-ink hover:underline">{fr ? "Parcourir" : "Browse"}</a>
         <span aria-hidden="true" className="mx-2">/</span>
         <a href={`/browse?category=${listing.category_slug}${fr ? "&lang=fr" : ""}`} className="hover:text-ink hover:underline">{category}</a>

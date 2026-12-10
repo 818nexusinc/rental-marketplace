@@ -29,7 +29,7 @@ export async function GiveawayBox({ listing, locale, lang, claimError }: {
   const stock = await getSaleStock(listing.share_code);
 
   return (
-    <section aria-labelledby="claim" className="flex flex-col gap-3 rounded-2xl border border-line bg-give-soft p-5 shadow-card">
+    <section aria-labelledby="claim" className="theme-give flex flex-col gap-3 rounded-2xl border border-line border-t-4 border-t-accent bg-give-soft p-5 shadow-card">
       <h2 id="claim" className="text-xl font-semibold text-ink">{fr ? "Gratuit : à donner" : "Free: giveaway"}</h2>
       <p className="text-sm text-zinc-700">
         {fr

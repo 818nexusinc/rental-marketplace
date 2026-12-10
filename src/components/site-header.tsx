@@ -6,6 +6,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { HtmlLang } from "@/components/html-lang";
 import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
+import { ModeLinks, ModeLinksStatic } from "@/components/mode-links";
 
 const SearchIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
@@ -17,9 +18,9 @@ const SearchIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string })
 export function modeLinks(fr: boolean) {
   const q = fr ? "&lang=fr" : "";
   return [
-    { href: `/browse?mode=rent${q}`, mark: "mark-rent", label: fr ? "Louer" : "Rent" },
-    { href: `/browse?mode=buy${q}`, mark: "mark-buy", label: fr ? "Acheter" : "Buy" },
-    { href: `/browse?mode=free${q}`, mark: "mark-give", label: fr ? "Donner" : "Give away" },
+    { href: `/browse?mode=rent${q}`, mode: "rent" as const, mark: "mark-rent", label: fr ? "Louer" : "Rent" },
+    { href: `/browse?mode=buy${q}`, mode: "buy" as const, mark: "mark-buy", label: fr ? "Acheter" : "Buy" },
+    { href: `/browse?mode=free${q}`, mode: "free" as const, mark: "mark-give", label: fr ? "Donner" : "Give away" },
   ];
 }
 
@@ -99,12 +100,7 @@ async function HeaderBody() {
       {/* The three ways to trade, under the search on every screen. */}
       <nav aria-label={fr ? "Façons d'échanger" : "Ways to trade"}
         className="grid grid-cols-3 gap-2 py-2.5 lg:flex lg:h-[52px] lg:items-center lg:gap-1 lg:py-0">
-        {modeLinks(fr).map((m) => (
-          <Link key={m.href} href={m.href}
-            className="flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-fog px-2 text-sm font-semibold text-ink transition-colors hover:bg-zinc-200 sm:px-4 sm:text-[15px] lg:bg-transparent lg:hover:bg-fog">
-            <span className={`mark ${m.mark}`} aria-hidden="true" />{m.label}
-          </Link>
-        ))}
+        <Suspense fallback={<ModeLinksStatic links={modeLinks(fr)} />}><ModeLinks links={modeLinks(fr)} /></Suspense>
         <span className="mx-2 hidden h-5 w-px bg-line lg:block" aria-hidden="true" />
         <Link href={fr ? "/browse?lang=fr" : "/browse"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Toutes les catégories" : "All categories"}</Link>
         <Link href="/give" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Donner un article" : "Give something away"}</Link>

@@ -43,7 +43,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   const money = (c: number) => formatCad(c, locale);
 
   return (
-    <section aria-labelledby="buy" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 shadow-card">
+    <section aria-labelledby="buy" className="theme-buy flex flex-col gap-3 rounded-2xl border border-line border-t-4 border-t-accent bg-white p-5 shadow-card">
       <h2 id="buy" className="text-xl font-semibold text-ink">{fr ? "Acheter" : "Buy"}</h2>
       <p className="text-sm text-zinc-700">
         {fr ? `${money(price)} chacun.` : `${money(price)} each.`}

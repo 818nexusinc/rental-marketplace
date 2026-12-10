@@ -9,6 +9,7 @@ import { parseBrowseFilters } from "@/modules/catalogue/filters";
 import { listCategories, type CategoryOption } from "@/modules/listings/service";
 import type { Locale } from "@/modules/sharing/format";
 import { HowItWorks } from "./how-it-works";
+import { HeroCycle } from "./hero-cycle";
 
 type Text = { en: string; fr: string };
 
@@ -18,16 +19,18 @@ const CATEGORY_PHOTOS = new Set([
   "home-garden", "electronics", "fashion-accessories", "cleaning", "kitchen-catering", "moving-handling", "arts-crafts", "education-training",
 ]);
 
-const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
+const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: Text; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
   {
     mode: "rent", mark: "mark-rent", text: "text-rent", img: "/images/hero-rent.webp",
+    line: { en: "Tents, tools and gear from people nearby.", fr: "Tentes, outils et équipement près de chez vous." },
     label: { en: "Rent", fr: "Louer" },
-    title: { en: "Borrow it for a day or a week", fr: "Empruntez pour un jour ou une semaine" },
+    title: { en: "Rent it for the weekend", fr: "Louez-le pour la fin de semaine" },
     cta: { en: "Browse rentals", fr: "Voir les locations" },
     alt: { en: "Friends around a campfire", fr: "Des amis autour d'un feu de camp" },
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
+    line: { en: "New and used. Pick it up or get it delivered.", fr: "Neuf ou usagé. Passez le prendre ou faites-le livrer." },
     label: { en: "Buy", fr: "Acheter" },
     title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
     cta: { en: "Shop now", fr: "Magasiner" },
@@ -35,8 +38,9 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; label: 
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
+    line: { en: "Free things for neighbours. No payment.", fr: "Des articles gratuits entre voisins. Sans paiement." },
     label: { en: "Give away", fr: "Donner" },
-    title: { en: "Free to a good home", fr: "Gratuit, pour une seconde vie" },
+    title: { en: "Give it a new home", fr: "Donnez-lui une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
     alt: { en: "Clothes on a rail, ready to give away", fr: "Des vêtements sur un support, prêts à donner" },
   },
@@ -46,7 +50,6 @@ const ASSURANCES: Text[] = [
   { en: "Every member is checked", fr: "Chaque membre est vérifié" },
   { en: "Deposits are held, not charged", fr: "Les dépôts sont retenus, pas débités" },
   { en: "Stores are paid after the hand-over", fr: "Les boutiques sont payées après la remise" },
-  { en: "Help from a team in New Brunswick", fr: "Une équipe d'aide au Nouveau-Brunswick" },
 ];
 
 // Deposit, vendor insurance and an insured order are different things (see src/modules/protection).
@@ -67,9 +70,6 @@ const PROTECTION: { term: Text; meaning: Text }[] = [
 
 const Tick = () => (
   <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-kelp" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>
-);
-const Arrow = () => (
-  <svg viewBox="0 0 20 20" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
 );
 
 /** Newest first, taking turns between rent, buy and free so the shelf shows all three. */
@@ -105,37 +105,14 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
 
   return (
     <>
-      <section aria-labelledby="hero" className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-        <h1 id="hero" className="max-w-3xl text-[34px] font-bold leading-[1.05] tracking-tight sm:text-5xl">
-          {fr ? "Louez, achetez ou donnez." : "Rent it, buy it or give it away."}
-        </h1>
-        <p className="mt-3 max-w-2xl text-lg text-zinc-600">
-          {fr
-            ? "Des boutiques locales et des voisins partout au Nouveau-Brunswick. Chaque membre est vérifié."
-            : "Local stores and neighbours across New Brunswick. Every member is checked."}
-        </p>
-        <ul className="mt-8 grid gap-3 md:grid-cols-3 md:gap-5">
-          {WAYS.map((w, i) => (
-            <li key={w.mode}>
-              <Link href={`/browse?mode=${w.mode}${l}`}
-                className="group relative isolate flex h-52 flex-col justify-end overflow-hidden rounded-2xl bg-ink p-5 text-white sm:h-80 sm:p-6">
-                <Image src={w.img} alt={t(w.alt)} fill priority={i === 0} sizes="(min-width: 768px) 33vw, 100vw"
-                  className="-z-10 object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.04]" />
-                <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent from-35% to-black/75" />
-                <span className={`inline-flex items-center gap-2 self-start rounded-md bg-white px-2.5 py-1 text-sm font-bold ${w.text}`}>
-                  <span className={`mark ${w.mark}`} aria-hidden="true" />{t(w.label)}
-                </span>
-                <span className="mt-3 text-xl font-bold leading-tight sm:text-2xl">{t(w.title)}</span>
-                <span className="mt-4 hidden items-center gap-2 self-start rounded-lg bg-white px-4 py-2.5 text-[15px] font-semibold text-ink sm:inline-flex">
-                  {t(w.cta)}<Arrow />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:gap-x-8 sm:text-[15px]">
+      <section aria-labelledby="hero">
+        <HeroCycle fr={fr}
+          ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <ul className="mt-5 grid gap-y-2 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:gap-x-8 sm:text-[15px]">
           {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
         </ul>
+        </div>
       </section>
 
       {shown.length ? (

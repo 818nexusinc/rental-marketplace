@@ -57,6 +57,19 @@ const MODE_TABS = [
   { key: "free", mode: "free", mark: "mark-give", line: "after:bg-give" },
 ] as const;
 
+/** Each way to trade gets its own colour and words, so people always know which section they're in. */
+const MODE_BAND = {
+  rent: { theme: "theme-rent", mark: "mark-rent", label: { en: "Renting", fr: "Location" },
+    title: { en: "Rent it near you", fr: "Louez près de chez vous" },
+    sub: { en: "Pay by the day. A refundable deposit may be held on your card at pick-up; it is not insurance.", fr: "Payez à la journée. Un dépôt remboursable peut être retenu sur votre carte à la cueillette; ce n'est pas une assurance." } },
+  buy: { theme: "theme-buy", mark: "mark-buy", label: { en: "Buying", fr: "Achat" },
+    title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
+    sub: { en: "Pay online, then pick it up or have the store deliver it.", fr: "Payez en ligne, puis passez le prendre ou faites-le livrer par la boutique." } },
+  free: { theme: "theme-give", mark: "mark-give", label: { en: "Giving away", fr: "Dons" },
+    title: { en: "Free to a good home", fr: "Gratuit, pour une seconde vie" },
+    sub: { en: "Claim it, then pick it up in person. No payment involved.", fr: "Réservez-le, puis récupérez-le en personne. Aucun paiement." } },
+} as const;
+
 const pageBtn = "press inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-white px-5 font-semibold text-ink hover:border-ink";
 const label = "text-sm font-semibold text-ink";
 
@@ -119,11 +132,15 @@ async function Results({ searchParams }: { searchParams: SP }) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const lang = fr ? "fr" : null;
 
+  const band = f.mode ? MODE_BAND[f.mode] : null;
   return (
-    <div lang={fr ? "fr-CA" : "en-CA"} className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{tr("heading", locale)}</h1>
-        <p className="text-zinc-600">{tr("sub", locale)}</p>
+    <div lang={fr ? "fr-CA" : "en-CA"} className={`flex flex-col gap-6 ${band ? band.theme : ""}`}>
+      <header className={`flex flex-col gap-1.5 rounded-2xl px-5 py-7 transition-colors sm:px-8 sm:py-10 ${band ? "bg-accent text-white" : "bg-fog text-ink"}`}>
+        {band ? (
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-white/90"><span aria-hidden="true" className="mark bg-white" />{fr ? band.label.fr : band.label.en}</p>
+        ) : null}
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{band ? (fr ? band.title.fr : band.title.en) : tr("heading", locale)}</h1>
+        <p className={`max-w-2xl ${band ? "text-white/90" : "text-zinc-700"}`}>{band ? (fr ? band.sub.fr : band.sub.en) : tr("sub", locale)}</p>
       </header>
 
       <nav aria-label={tr("all", locale)} className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
@@ -143,7 +160,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
         {categories.map((c) => (
           <Link key={c.slug} href={browseHref({ ...f, category: f.category === c.slug ? null : c.slug, page: 1, lang })}
             aria-current={f.category === c.slug ? "true" : undefined}
-            className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${f.category === c.slug ? "border-ink bg-ink text-white" : "border-line bg-white text-zinc-700 hover:border-line-strong hover:text-ink"}`}>
+            className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${f.category === c.slug ? "border-accent bg-accent text-white" : "border-line bg-white text-zinc-700 hover:border-line-strong hover:text-ink"}`}>
             {fr ? c.name_fr : c.name_en}
           </Link>
         ))}

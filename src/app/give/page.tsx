@@ -19,15 +19,15 @@ async function Give() {
   const t = translator(user.locale);
   return (
     <>
-      <header className="relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-give-soft p-6 sm:p-8">
-        <h1 className="max-w-[14ch] text-3xl font-semibold leading-tight text-ink sm:text-4xl">{t("Give something away", "Donnez un article")}</h1>
-        <p className="text-lg text-ink">
+      <header className="relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-accent p-6 text-white sm:p-8">
+        <h1 className="max-w-[14ch] text-3xl font-bold leading-tight sm:text-4xl">{t("Give something away", "Donnez un article")}</h1>
+        <p className="text-lg text-white/90">
           {t("Decluttering? Give it a second life. No store, no fees, no payment: people claim it for free and pick it up from you.",
             "Vous désencombrez? Donnez-lui une seconde vie. Pas de boutique, pas de frais, pas de paiement : les gens le réclament gratuitement et viennent le chercher chez vous.")}
         </p>
-        <p className="text-ink">
+        <p className="text-white/90">
           {t("We set up a simple giving page for you. Want to rent or sell too? ", "Nous vous créons une page de dons toute simple. Vous voulez aussi louer ou vendre? ")}
-          <Link href="/sell/onboarding" className="font-semibold text-ink underline underline-offset-4">{t("Open a store instead", "Ouvrez plutôt une boutique")}</Link>.
+          <Link href="/sell/onboarding" className="font-semibold text-white underline underline-offset-4">{t("Open a store instead", "Ouvrez plutôt une boutique")}</Link>.
         </p>
       </header>
       <div className="rounded-2xl border border-line bg-white p-6 sm:p-8"><GiveForm fr={user.locale === "fr-CA"} defaults={{
@@ -39,7 +39,7 @@ async function Give() {
 
 export default function GivePage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <main className="theme-give mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-zinc-500">…</p>}><Give /></Suspense>
     </main>
   );

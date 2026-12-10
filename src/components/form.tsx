@@ -1,9 +1,9 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 
 export const inputClass =
-  "w-full min-h-11 rounded-lg border border-line-strong bg-white px-3.5 py-2 text-base text-ink transition-[border-color,box-shadow] hover:border-zinc-400 focus:border-rent focus:shadow-[0_0_0_4px_var(--color-rent-soft)] focus:outline-none aria-[invalid=true]:border-danger";
+  "w-full min-h-11 rounded-lg border border-line-strong bg-white px-3.5 py-2 text-base text-ink transition-[border-color,box-shadow] hover:border-zinc-400 focus:border-accent focus:shadow-[0_0_0_4px_var(--color-accent-soft)] focus:outline-none aria-[invalid=true]:border-danger";
 export const buttonClass =
-  "press inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-rent px-5 py-2 text-[15px] font-semibold text-white hover:bg-rent-dark disabled:cursor-not-allowed disabled:opacity-60";
+  "press inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2 text-[15px] font-semibold text-white hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Field(props: { label: string; name: string; error?: string[]; hint?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   const { label, name, error, hint, ...input } = props;
