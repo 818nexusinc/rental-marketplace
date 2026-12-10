@@ -45,6 +45,7 @@ export interface MyListing {
   share_code: string;
   photo_paths: string[];
   updated_at: string;
+  ex_rental?: boolean;
   category: { slug: string; name_en: string; name_fr: string } | null;
   offers: {
     offer_type: "rent" | "sale";
@@ -59,7 +60,7 @@ export interface MyListing {
   pools: { quantity_on_hand: number }[];
 }
 
-const LISTING_COLUMNS = `id, title, description, condition, brand, model, status, share_code, photo_paths, updated_at,
+const LISTING_COLUMNS = `id, title, description, condition, brand, model, status, share_code, photo_paths, updated_at, ex_rental,
   category:categories(slug, name_en, name_fr),
   offers:product_offers(offer_type, is_active, daily_rate_cents, weekly_rate_cents, deposit_cents, min_rental_days, booking_mode, sale_price_cents),
   pools:inventory_pools(quantity_on_hand)`;

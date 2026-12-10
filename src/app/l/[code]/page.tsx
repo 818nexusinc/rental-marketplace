@@ -13,6 +13,8 @@ import { getPublicListing, type PublicListing } from "@/modules/sharing/queries"
 import { BuyBox } from "./buy-box";
 import { GiveawayBox } from "./giveaway-box";
 import { RentalDates } from "./rental-dates";
+import { QuoteBox } from "./quote-box";
+import { ListingHistory } from "./listing-history";
 import { Gallery } from "./gallery";
 
 type Props = {
@@ -136,6 +138,7 @@ async function ListingView({ params, searchParams }: Props) {
               ) : null}
               {giveaway ? <span className="text-2xl font-semibold text-give">{fr ? "Gratuit" : "Free"}</span> : null}
             </p>
+            {canBuy ? <Suspense fallback={null}><ListingHistory code={listing.share_code} fr={fr} /></Suspense> : null}
             {canRent && listing.deposit_cents ? (
               <p className="flex items-start gap-2 rounded-xl bg-rent-soft px-4 py-3 text-sm text-ink">
                 <svg viewBox="0 0 20 20" className="mt-0.5 h-4 w-4 shrink-0 text-rent" aria-hidden="true"><path d="M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
@@ -155,6 +158,7 @@ async function ListingView({ params, searchParams }: Props) {
                 lang={fr ? "fr" : null} />
             </Suspense>
           ) : null}
+          {canRent ? <QuoteBox listing={listing} locale={locale} lang={fr ? "fr" : null} error={typeof sp.quote_error === "string" ? sp.quote_error : undefined} /> : null}
           {giveaway ? (
             <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl border border-line bg-white" />}>
               <GiveawayBox listing={listing} locale={locale} lang={fr ? "fr" : null}

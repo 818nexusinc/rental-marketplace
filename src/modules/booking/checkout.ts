@@ -529,3 +529,77 @@ export async function abandonGroup(group: string, customerId: string) {
   }
   for (const r of rows) if (r.status === "pending_payment") await db.rpc("cancel_unpaid_order", { p_order_id: r.id, p_reason: "customer left checkout" });
 }
+
+// ---------------------------------------------------------------------------
+// Rental quotes: the store's quoted total, paid through the normal rental path.
+// ---------------------------------------------------------------------------
+
+export async function startQuoteCheckout(input: {
+  quoteId: string; customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA";
+}): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError | "quote_unavailable" }> {
+  let stripe: Stripe, sandbox: boolean;
+  try {
+    ({ stripe, sandbox } = stripeConnect());
+  } catch {
+    return { ok: false, error: "payments_off" };
+  }
+  const db = createSupabaseAdminClient();
+  const { data: rows } = await db.rpc("quote_for_checkout", { p_id: input.quoteId, p_customer: input.customerId });
+  const q = ((rows ?? []) as { id: string; share_code: string; quantity: number; start_on: string; end_on: string; subtotal_cents: number;
+    deposit_cents: number; answered_by: string; booking_mode: string; title: string }[])[0];
+  if (!q) return { ok: false, error: "quote_unavailable" };
+  const listing = await getPublicListing(q.share_code);
+  if (!listing) return { ok: false, error: "listing_unavailable" };
+
+  const { data: category } = await db.from("categories").select("min_customer_verification_level, is_high_risk").eq("slug", listing.category_slug).single();
+  const kinds = await verifiedKindsForCheckout(input.customerId, sandbox);
+  const verdict = evaluateCustomerEligibility(
+    { registered: true, termsAccepted: input.termsAccepted, verified: new Set(kinds as VerificationKind[]) },
+    { offerType: "rent", valueCents: q.deposit_cents,
+      categoryMinLevel: (category?.min_customer_verification_level ?? 1) as VerificationLevel, categoryHighRisk: Boolean(category?.is_high_risk) },
+  );
+  if (verdict.outcome !== "proceed") return { ok: false, error: verdict.requiredLevel >= 3 && verdict.currentLevel === 2 ? "id_required" : "verification_required" };
+  if (await checkoutRisk({ customerId: input.customerId, shareCode: q.share_code, offerType: "rent", valueCents: q.deposit_cents }) === "under_review") {
+    return { ok: false, error: "under_review" };
+  }
+  const split = orderSplit(q.subtotal_cents);
+  let tax: TaxResult;
+  try {
+    tax = await calculateRentalTax(stripe, q.share_code, q.subtotal_cents + split.customerFeeCents);
+  } catch (e) {
+    console.error("tax calculation failed", e);
+    return { ok: false, error: "failed" };
+  }
+  const request = q.booking_mode === "request";
+  const { data, error } = await db.rpc("create_rental_order", {
+    p_customer: input.customerId, p_share_code: q.share_code, p_start: q.start_on, p_end: q.end_on, p_quantity: q.quantity,
+    p_price_snapshot: { kind: "quote", quoteId: q.id, request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name,
+      start: q.start_on, end: q.end_on, quantity: q.quantity, subtotalCents: q.subtotal_cents, depositCents: q.deposit_cents,
+      commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label },
+    p_subtotal_cents: q.subtotal_cents, p_deposit_cents: q.deposit_cents, p_commission_cents: split.commissionCents, p_customer_fee_cents: split.customerFeeCents,
+    p_is_sandbox: sandbox, p_hold_minutes: HOLD_MINUTES, p_tax_cents: tax.taxCents, p_tax_calculation: tax.calculationId, p_request: request,
+  }).single<{ order_id: string; order_number: string; total_cents: number }>();
+  if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
+  // On-request listings: the quote is the store's approval.
+  if (request) {
+    const { data: booking } = await db.from("rental_bookings").select("id, order_items!inner(vendor_orders!inner(order_id))")
+      .eq("order_items.vendor_orders.order_id", data.order_id).maybeSingle();
+    const { error: approveError } = booking
+      ? await db.rpc("respond_booking_request", { p_booking_id: (booking as { id: string }).id, p_actor: q.answered_by, p_approve: true, p_note: "Quote accepted" })
+      : { error: { message: "booking not found" } };
+    if (approveError) {
+      await db.rpc("cancel_unpaid_order", { p_order_id: data.order_id, p_reason: "quote could not be approved" });
+      return { ok: false, error: "failed" };
+    }
+  }
+  await db.rpc("mark_quote_ordered", { p_id: q.id, p_order: data.order_id });
+  const fr = input.locale === "fr-CA";
+  return openCheckoutSession(stripe, {
+    orderId: data.order_id, orderNumber: data.order_number, totalCents: data.total_cents, tax, fr, customerEmail: input.customerEmail,
+    name: listing.title, quantity: q.quantity, saveCard: true, request,
+    description: fr ? `Location (soumission) du ${q.start_on} au ${q.end_on} chez ${listing.vendor_name}` : `Rental (quote) ${q.start_on} to ${q.end_on} from ${listing.vendor_name}`,
+    submitMessage: q.deposit_cents > 0 ? (fr
+      ? `Votre carte est enregistrée. Le dépôt remboursable de ${formatCad(q.deposit_cents, "fr-CA")} sera retenu (pas débité) à la prise en charge.`
+      : `Your card is saved. The refundable ${formatCad(q.deposit_cents, "en-CA")} deposit is held (not charged) at pick-up.`) : null,
+  });
+}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
+import { setExRentalAction } from "../actions";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -93,6 +94,20 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
               value={`<iframe src="${baseUrl.replace(/\/$/, "")}/embed/l/${listing.share_code}${user.locale === "fr-CA" ? "?lang=fr" : ""}" width="360" height="112" style="border:0" loading="lazy" title="${listing.title.replace(/"/g, "&quot;")}"></iframe>`} />
           </details>
         </section>
+      ) : null}
+
+      {canEdit && sale?.is_active && (sale.sale_price_cents ?? 0) > 0 ? (
+        <form action={setExRentalAction} className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm">
+          <input type="hidden" name="productId" value={listing.id} />
+          <input type="hidden" name="code" value={listing.share_code} />
+          <input type="hidden" name="value" value={listing.ex_rental ? "0" : "1"} />
+          <span>{listing.ex_rental
+            ? (user.locale === "fr-CA" ? "Affiché comme ancien article de location, avec le nombre de locations ici." : "Shown to buyers as ex-rental, with how many times it was rented here.")
+            : (user.locale === "fr-CA" ? "Vous vendez un article que vous louiez? Dites-le aux acheteurs." : "Selling something you used to rent out? Tell buyers.")}</span>
+          <button type="submit" className="rounded-lg border border-zinc-300 px-3 py-1.5 font-medium">{listing.ex_rental
+            ? (user.locale === "fr-CA" ? "Retirer « ancien article de location »" : "Remove “ex-rental”")
+            : (user.locale === "fr-CA" ? "Marquer comme ancien article de location" : "Mark as ex-rental")}</button>
+        </form>
       ) : null}
 
       {canEdit && !locked ? (
