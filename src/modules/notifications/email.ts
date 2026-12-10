@@ -4,7 +4,7 @@ import type { Locale } from "@/modules/sharing/format";
 import { deliveryDecision, emailConfig } from "./delivery";
 import { renderEmail, type EmailTemplate } from "./templates";
 
-export interface Recipient { profile_id: string; email: string; display_name: string; locale: string }
+export interface Recipient { profile_id: string | null; email: string; display_name: string; locale: string }
 
 /**
  * Records one email and sends it when the mode allows. Never throws: a notification problem

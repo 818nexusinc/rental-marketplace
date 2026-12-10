@@ -16,6 +16,7 @@ function items(fr: boolean): DashItem[] {
     { key: "listings", href: "/sell/listings", label: t("Listings", "Annonces"), icon: "listings" },
     { key: "messages", href: "/sell/messages", label: t("Messages", "Messages"), icon: "messages" },
     { key: "reviews", href: "/sell/reviews", label: t("Reviews", "Avis"), icon: "reviews" },
+    { key: "team", href: "/sell/team", label: t("Team", "Équipe"), icon: "team", section: t("Store settings", "Réglages de la boutique") },
     { key: "payouts", href: "/sell/payouts", label: t("Payouts", "Versements"), icon: "payouts", section: t("Store settings", "Réglages de la boutique") },
     { key: "delivery", href: "/sell/delivery", label: t("Delivery", "Livraison"), icon: "delivery", section: t("Store settings", "Réglages de la boutique") },
     { key: "insurance", href: "/sell/insurance", label: t("Insurance", "Assurance"), icon: "insurance", section: t("Store settings", "Réglages de la boutique") },
