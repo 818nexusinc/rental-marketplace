@@ -37,3 +37,14 @@ export async function getSaleStock(shareCode: string): Promise<number | null> {
   }
   return typeof data === "number" ? data : 0;
 }
+
+/** The store's returns policy for a listing (public). Cached briefly; stores rarely change it. */
+export async function getReturnPolicy(shareCode: string): Promise<{ days: number; note: string | null } | null> {
+  "use cache";
+  cacheTag(`availability:${shareCode}`);
+  cacheLife("minutes");
+  const { data, error } = await createSupabasePublicClient().rpc("listing_return_policy", { p_share_code: shareCode });
+  if (error) return null;
+  const row = ((data ?? []) as { return_days: number; return_note: string | null }[])[0];
+  return row ? { days: row.return_days, note: row.return_note } : null;
+}

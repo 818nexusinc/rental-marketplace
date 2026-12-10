@@ -19,7 +19,10 @@ do $$ begin
   end;
   assert (select reason from privacy_requests where kind = 'closure' and status = 'open') = 'Moving away', 'own request readable';
   -- No direct writes.
-  update privacy_requests set status = 'done' where kind = 'closure';
+  begin
+    update privacy_requests set status = 'done' where kind = 'closure';
+  exception when insufficient_privilege then null;
+  end;
   assert (select status from privacy_requests where kind = 'closure') = 'open', 'no direct edits';
 end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c0d2', false);

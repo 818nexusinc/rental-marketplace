@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { checkIn, handOver, respondToRequest } from "@/modules/booking/handover";
@@ -30,6 +32,7 @@ export async function checkInAction(form: FormData): Promise<void> {
   const condition = form.get("condition") === "problem" ? "problem" : "ok";
   const note = String(form.get("note") ?? "");
   if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  if (await refuseContact([note], true, "inspection")) redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=contact_blocked`);
   const r = await checkIn(user.id, bookingId, condition, note);
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
 }
@@ -90,6 +93,7 @@ export async function rateCustomerAction(form: FormData): Promise<void> {
   const rating = Number(form.get("rating"));
   const note = String(form.get("note") ?? "").slice(0, 500);
   if (!UUID.test(store) || !/^RM-[0-9A-F]{10}$/.test(order)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  if (await refuseContact([note], true, "rating")) redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=contact_blocked`);
   const problem = await rateCustomer(store, order, rating, note);
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${problem ? (problem === "invalid_rating" ? "rating_missing" : "rating_failed") : "rated"}`);
 }

@@ -5,13 +5,14 @@ import { availableForRange, getAvailability, type DayAvailability } from "@/modu
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
 import { modeFromEnv } from "@/modules/integrations/registry";
-import { bookRental } from "./actions";
+import { addToCartAction, bookRental } from "./actions";
 import { taxEnabled } from "@/modules/payments/tax";
 import { DeliveryOption } from "./delivery-option";
 
 const CALENDAR_DAYS = 56;
 
 const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
+  cart_full: { en: "Your cart is full (10 items). Check out or remove something first.", fr: "Votre panier est plein (10 articles). Payez ou retirez un article d'abord." },
   email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
   insufficient_inventory: { en: "Someone just booked those dates. Try other dates.", fr: "Ces dates viennent d'être réservées. Essayez d'autres dates." },
   vendor_not_payable: { en: "This store can't take online bookings yet.", fr: "Cette boutique n'accepte pas encore les réservations en ligne." },
@@ -169,6 +170,11 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
               ? (fr ? "Demander à réserver" : "Request to book")
               : fr ? `Réserver et payer ${money(check.quote.subtotalCents)}${taxOn ? " + TVH" : ""}` : `Book and pay ${money(check.quote.subtotalCents)}${taxOn ? " + HST" : ""}`}
           </button>
+          {!onRequest ? (
+            <button type="submit" formAction={addToCartAction} name="kind" value="rent" className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold text-ink hover:border-ink">
+              {fr ? "Ajouter au panier (pour payer avec d'autres articles)" : "Add to cart (pay together with other items)"}
+            </button>
+          ) : null}
           <p className="text-xs text-zinc-500">
             {onRequest
               ? (fr

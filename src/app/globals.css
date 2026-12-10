@@ -129,6 +129,30 @@
   @keyframes hero-progress {
     to { width: 100%; }
   }
+  /* The next hero photo opens as a circle growing out of the word that was chosen. */
+  .hero-iris {
+    animation: hero-iris 1.15s cubic-bezier(0.65, 0, 0.25, 1) both;
+  }
+  @keyframes hero-iris {
+    from { clip-path: circle(0% at var(--ox) var(--oy)); }
+    to { clip-path: circle(150% at var(--ox) var(--oy)); }
+  }
+  /* The photo on show settles slowly, so the stage never feels frozen. */
+  .hero-drift {
+    animation: hero-drift 9s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  }
+  @keyframes hero-drift {
+    from { transform: scale(1.1); }
+    to { transform: scale(1); }
+  }
+  /* Headline words rise out of their own line. */
+  .hero-rise {
+    animation: hero-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes hero-rise {
+    from { transform: translateY(105%); }
+    to { transform: none; }
+  }
   /* A form step slides in each time it is shown. */
   .step-panel:not([hidden]) {
     animation: var(--animate-enter);
@@ -183,7 +207,9 @@
  * Dashboards: pages sit left-aligned beside the side column, and bordered boxes that
  * don't set their own fill read as white cards on the grey work area.
  */
-.dash-content > main { margin-inline: 0; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
+/* Every dashboard page (store, account, staff) uses the full width of the work area, whatever
+   width class the page itself sets. */
+.dash-content > main { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
 @media (min-width: 64rem) { .dash-content > main { padding-inline: 0; padding-block: 2rem 4rem; } }
 @layer base {
   .dash-content :where(.border):not([class*="bg-"]) { background-color: #fff; }

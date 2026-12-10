@@ -1,15 +1,16 @@
 import { io } from "next/cache";
 import { buttonClass, inputClass } from "@/components/form";
-import { getSaleStock } from "@/modules/booking/availability";
+import { getReturnPolicy, getSaleStock } from "@/modules/booking/availability";
 import { MAX_SALE_QUANTITY } from "@/modules/booking/checkout";
 import { modeFromEnv } from "@/modules/integrations/registry";
 import { taxEnabled } from "@/modules/payments/tax";
 import { DeliveryOption } from "./delivery-option";
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
-import { buyNow } from "./actions";
+import { addToCartAction, buyNow } from "./actions";
 
 const BUY_ERRORS: Record<string, { en: string; fr: string }> = {
+  cart_full: { en: "Your cart is full (10 items). Check out or remove something first.", fr: "Votre panier est plein (10 articles). Payez ou retirez un article d'abord." },
   email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
   insufficient_inventory: { en: "Not enough left in stock. Try a smaller quantity.", fr: "Pas assez en stock. Essayez une quantité plus petite." },
   invalid_quantity: { en: "Choose a quantity from the list.", fr: "Choisissez une quantité dans la liste." },
@@ -35,7 +36,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   const fr = locale === "fr-CA";
   await io(); // stock is per request, never part of the cached shell
   const price = listing.sale_price_cents ?? 0;
-  const stock = await getSaleStock(listing.share_code);
+  const [stock, returns] = await Promise.all([getSaleStock(listing.share_code), getReturnPolicy(listing.share_code)]);
   const max = Math.min(stock ?? 0, MAX_SALE_QUANTITY);
   const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
   const sandbox = paymentsMode === "sandbox";
@@ -73,6 +74,9 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
           <button type="submit" className={buttonClass}>
             {fr ? `Acheter${taxOn ? " (+ TVH)" : ""}` : `Buy now${taxOn ? " (+ HST)" : ""}`}
           </button>
+          <button type="submit" formAction={addToCartAction} name="kind" value="sale" className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold text-ink hover:border-ink">
+            {fr ? "Ajouter au panier" : "Add to cart"}
+          </button>
           <p className="text-sm text-zinc-600">
             {fr
               ? "Paiement sécurisé par Stripe. L'article est réservé pour vous pendant 30 minutes, puis jusqu'à la prise en charge une fois payé."
@@ -80,6 +84,14 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
             {taxOn ? (fr ? " TVH ajoutée au paiement." : " HST is added at checkout.") : null}
             {sandbox ? (fr ? " Mode test : utilisez la carte 4242 4242 4242 4242." : " Test mode: use card 4242 4242 4242 4242.") : null}
           </p>
+          {returns ? (
+            <p className="text-sm text-zinc-700">
+              {returns.days > 0
+                ? (fr ? `Retours acceptés dans les ${returns.days} jours.` : `Returns accepted within ${returns.days} days.`)
+                : (fr ? "Cette boutique n'accepte pas les retours." : "This store doesn't take returns.")}
+              {returns.days > 0 && returns.note ? ` ${returns.note}` : null}
+            </p>
+          ) : null}
         </form>
       )}
     </section>

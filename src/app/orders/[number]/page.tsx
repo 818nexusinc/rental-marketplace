@@ -15,6 +15,8 @@ import { OrderConversation } from "@/components/order-conversation";
 import { stars } from "@/modules/reviews/schema";
 import { formatCad } from "@/modules/sharing/format";
 import { ReviewForm } from "./review-form";
+import { ReturnBox } from "./return-box";
+import { saleReturnStatus } from "@/modules/booking/sale-returns";
 import { ORDER_STATUS } from "../status";
 import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction, uploadRenterPhoto } from "./actions";
 import { localTitle } from "@/lib/page-title";
@@ -69,7 +71,8 @@ async function OrderView({ params, searchParams }: Props) {
   const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
   const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
   const delivery = giveaway ? null : await orderDeliveryAddress(order.id);
-  const [reviewState, convo] = await Promise.all([reviewStateForOrder(order.id), getConversation(order.order_number)]);
+  const [reviewState, convo, returns] = await Promise.all([reviewStateForOrder(order.id), getConversation(order.order_number),
+    isSale && !giveaway ? saleReturnStatus(order.order_number) : Promise.resolve(null)]);
   if (convo) await markRead(convo.conversation.vendor_order_id);
 
   return (
@@ -208,6 +211,7 @@ async function OrderView({ params, searchParams }: Props) {
           </div>
         </details>
       ) : null}
+      {returns ? <ReturnBox orderNumber={order.order_number} status={returns} notice={typeof sp.return === "string" ? sp.return : undefined} fr={fr} locale={user.locale} /> : null}
       {convo ? <OrderConversation conversation={convo.conversation} messages={convo.messages} fr={fr} /> : null}
       {reviewState.canReview || reviewState.review ? (
         <section aria-labelledby="review" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">

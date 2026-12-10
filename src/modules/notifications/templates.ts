@@ -32,7 +32,8 @@ export type EmailTemplate =
   | { template: "overdue_customer"; order: OrderFacts; url: string; dueOn: string }
   | { template: "overdue_store"; order: OrderFacts; url: string; dueOn: string }
   | { template: "new_message"; order: OrderFacts; url: string; toStore: boolean; preview: string }
-  | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string };
+  | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string }
+  | { template: "store_invitation"; storeName: string; inviterName: string; role: string; url: string };
 
 export interface RenderedEmail { subject: string; text: string; html: string }
 
@@ -217,6 +218,15 @@ function content(e: EmailTemplate, locale: Locale): Content {
         cta: { label: fr ? "Lire et répondre" : "Read and reply", url: e.url },
       };
     }
+    case "store_invitation":
+      return {
+        subject: fr ? `Invitation à rejoindre ${e.storeName}` : `You're invited to join ${e.storeName}`,
+        heading: e.storeName,
+        lines: [fr ? `${e.inviterName} vous invite à aider à gérer ${e.storeName} (rôle : ${e.role}).` : `${e.inviterName} invited you to help run ${e.storeName} (role: ${e.role}).`,
+          fr ? "Connectez-vous ou créez un compte avec cette adresse courriel, puis acceptez l'invitation. Le lien expire dans 14 jours."
+            : "Sign in or create an account with this email address, then accept the invitation. The link expires in 14 days."],
+        cta: { label: fr ? "Voir l'invitation" : "See the invitation", url: e.url },
+      };
     case "certificate_reviewed_store": {
       const verdict = e.decision === "verify"
         ? (fr ? "Votre certificat d'assurance est vérifié. Votre boutique affiche maintenant le badge jusqu'à la fin de la police." : "Your insurance certificate is verified. Your store now shows the badge until the policy ends.")

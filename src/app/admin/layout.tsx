@@ -1,3 +1,4 @@
+import { SchemaBanner } from "@/components/dashboard/schema-banner";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/shell";
@@ -11,8 +12,12 @@ const NAV: DashNavProps = {
     { key: "insurance", href: "/admin/insurance", label: "Insurance certificates", icon: "insurance", section: "Review queues" },
     { key: "reviews", href: "/admin/reviews", label: "Store reviews", icon: "reviews", section: "Review queues" },
     { key: "ratings", href: "/admin/ratings", label: "Customer ratings", icon: "ratings", section: "Review queues" },
+    { key: "privacy", href: "/admin/privacy", label: "Privacy requests", icon: "privacy", section: "Review queues" },
     { key: "emails", href: "/admin/emails", label: "Emails sent", icon: "emails", section: "System" },
     { key: "jobs", href: "/admin/jobs", label: "Scheduled jobs", icon: "jobs", section: "System" },
+    { key: "corporate-insurance", href: "/admin/corporate-insurance", label: "Corporate insurance", icon: "insurance", section: "System" },
+    { key: "ai", href: "/admin/ai", label: "AI agents", icon: "sparkle", section: "System" },
+    { key: "staff", href: "/admin/staff", label: "Staff roles", icon: "team", section: "System" },
   ],
 };
 
@@ -32,7 +37,7 @@ async function StaffSide() {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><StaffSide /></Suspense>}>
+    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><StaffSide /></Suspense>} notice={<Suspense fallback={null}><SchemaBanner /></Suspense>}>
       {children}
     </DashboardShell>
   );

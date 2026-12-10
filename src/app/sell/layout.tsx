@@ -1,3 +1,4 @@
+import { SchemaBanner } from "@/components/dashboard/schema-banner";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
@@ -12,10 +13,19 @@ function items(fr: boolean): DashItem[] {
   const t = (en: string, f: string) => (fr ? f : en);
   return [
     { key: "overview", href: "/sell", label: t("Overview", "Aperçu"), icon: "overview", exact: true },
+    { key: "insights", href: "/sell/insights", label: t("Insights", "Statistiques"), icon: "chart" },
     { key: "orders", href: "/sell/orders", label: t("Orders", "Commandes"), icon: "orders" },
+    { key: "calendar", href: "/sell/calendar", label: t("Calendar", "Calendrier"), icon: "block" },
     { key: "listings", href: "/sell/listings", label: t("Listings", "Annonces"), icon: "listings" },
+    { key: "import", href: "/sell/import", label: t("Import from Facebook", "Importer de Facebook"), icon: "import" },
+    { key: "quotes", href: "/sell/quotes", label: t("Quotes", "Soumissions"), icon: "quote" },
+    { key: "returns", href: "/sell/returns", label: t("Returns", "Retours"), icon: "arrowDown" },
     { key: "messages", href: "/sell/messages", label: t("Messages", "Messages"), icon: "messages" },
     { key: "reviews", href: "/sell/reviews", label: t("Reviews", "Avis"), icon: "reviews" },
+    { key: "shipping", href: "/sell/shipping", label: t("Shipping", "Expédition"), icon: "box", section: t("Store settings", "Réglages de la boutique") },
+    { key: "automations", href: "/sell/automations", label: t("Automatic messages", "Messages automatiques"), icon: "sparkle", section: t("Store settings", "Réglages de la boutique") },
+    { key: "settings", href: "/sell/settings", label: t("Store details", "Détails de la boutique"), icon: "store", section: t("Store settings", "Réglages de la boutique") },
+    { key: "team", href: "/sell/team", label: t("Team", "Équipe"), icon: "team", section: t("Store settings", "Réglages de la boutique") },
     { key: "payouts", href: "/sell/payouts", label: t("Payouts", "Versements"), icon: "payouts", section: t("Store settings", "Réglages de la boutique") },
     { key: "delivery", href: "/sell/delivery", label: t("Delivery", "Livraison"), icon: "delivery", section: t("Store settings", "Réglages de la boutique") },
     { key: "insurance", href: "/sell/insurance", label: t("Insurance", "Assurance"), icon: "insurance", section: t("Store settings", "Réglages de la boutique") },
@@ -65,7 +75,7 @@ async function SellSide() {
 
 export default function SellLayout({ children }: LayoutProps<"/sell">) {
   return (
-    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><SellSide /></Suspense>}>
+    <DashboardShell side={<Suspense fallback={<div className="h-14 lg:h-80" />}><SellSide /></Suspense>} notice={<Suspense fallback={null}><SchemaBanner /></Suspense>}>
       {children}
     </DashboardShell>
   );

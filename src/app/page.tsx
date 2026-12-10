@@ -26,15 +26,15 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Rent", fr: "Louer" },
     title: { en: "Rent it for the weekend", fr: "Louez-le pour la fin de semaine" },
     cta: { en: "Browse rentals", fr: "Voir les locations" },
-    alt: { en: "Friends around a campfire", fr: "Des amis autour d'un feu de camp" },
+    alt: { en: "A tent and two camp chairs set up in the forest", fr: "Une tente et deux chaises de camping installées en forêt" },
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
-    line: { en: "New and used. Pick it up or get it delivered.", fr: "Neuf ou usagé. Passez le prendre ou faites-le livrer." },
+    line: { en: "New and used, from neighbours. Pick it up or get it delivered.", fr: "Neuf ou usagé, entre voisins. Passez le prendre ou faites-le livrer." },
     label: { en: "Buy", fr: "Acheter" },
-    title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
+    title: { en: "Buy from locals near you", fr: "Achetez à des gens d'ici" },
     cta: { en: "Shop now", fr: "Magasiner" },
-    alt: { en: "A bright, furnished living room", fr: "Un salon meublé et lumineux" },
+    alt: { en: "Neighbours looking over used things at an outdoor sale", fr: "Des voisins regardent des objets usagés à une vente en plein air" },
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
@@ -42,7 +42,7 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: T
     label: { en: "Give away", fr: "Donner" },
     title: { en: "Give it a new home", fr: "Donnez-lui une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
-    alt: { en: "Clothes on a rail, ready to give away", fr: "Des vêtements sur un support, prêts à donner" },
+    alt: { en: "One neighbour handing a box of things to another", fr: "Une voisine remet une boîte d'objets à une autre personne" },
   },
 ];
 
@@ -186,12 +186,15 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
             <h2 id="sell" className="text-[28px] font-bold leading-tight sm:text-4xl">{fr ? "Des choses à louer ou à vendre?" : "Have things to rent out or sell?"}</h2>
             <p className="max-w-md text-lg text-zinc-300">
               {fr
-                ? "Ouvrez une boutique gratuite en quelques minutes et partagez-la sur Facebook ou Instagram. Vous gardez 90 % de chaque commande."
-                : "Open a free store in minutes and share it to Facebook or Instagram. You keep 90% of every order, paid to your bank."}
+                ? "Prenez quelques photos et c'est en ligne en une minute. Partagez-le sur Facebook ou Instagram. Vous gardez 90 % de chaque commande."
+                : "Snap a few photos and it's live in a minute. Share it to Facebook or Instagram. You keep 90% of every order, paid to your bank."}
             </p>
-            <Link href="/sell/onboarding" className="press mt-2 inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-ink hover:bg-zinc-100">
-              {fr ? "Ouvrir une boutique" : "Open a store"}
-            </Link>
+            <div className="mt-2 flex flex-wrap items-center gap-4">
+              <Link href="/post" className="press inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-ink hover:bg-zinc-100">
+                {fr ? "Publier un article" : "Post an item"}
+              </Link>
+              <Link href="/sell/onboarding" className="font-semibold text-white underline underline-offset-4">{fr ? "Ou ouvrir une boutique d'entreprise" : "Or open a business store"}</Link>
+            </div>
           </div>
           <div className="relative order-first min-h-52 md:order-none md:min-h-80">
             <Image src="/images/sell-store.webp" alt={fr ? "La vitrine d'une boutique locale" : "A local shop front"} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />

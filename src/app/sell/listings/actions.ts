@@ -1,7 +1,9 @@
 "use server";
 
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
 import { redirect } from "next/navigation";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -105,6 +107,20 @@ export async function listingStatusAction(form: FormData): Promise<void> {
 export async function draftListingAction(organizationId: string, photoPaths: string[], notes: string): Promise<DraftResult> {
   const user = await requireUser("/sell/listings");
   if (!(await managedStore(user.id, organizationId))) return { ok: false, error: frMessage("Only the store's owner or a manager can use the assistant.", user.locale) };
-  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
+  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? ""), locale: user.locale });
   return r.ok ? r : { ok: false, error: frMessage(r.error, user.locale) };
+}
+
+
+/** Marks a listing the store sells as ex-rental (shown to buyers with how often it was rented). */
+export async function setExRentalAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const productId = String(form.get("productId") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(productId)) return;
+  const { error } = await (await createSupabaseServerClient()).rpc("set_ex_rental", { p_product: productId, p_value: form.get("value") === "1" });
+  if (error) console.error("ex-rental flag failed", error.message);
+  const code = String(form.get("code") ?? "");
+  if (/^[A-Za-z0-9]{8}$/.test(code)) updateTag(`listing:${code}`);
+  revalidatePath(`/sell/listings/${productId}`);
+  void user;
 }

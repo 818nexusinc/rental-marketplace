@@ -17,7 +17,7 @@ async function NewListing({ searchParams }: { searchParams: SP }) {
   const user = await requireUser("/sell/listings/new");
   const { store: storeId, give } = await searchParams;
   const active = await getActiveStore(user.id, storeId);
-  if (!active) redirect("/sell/onboarding");
+  if (!active) redirect("/post");
   const { store } = active;
   if (!canManageListings(store.role)) redirect(`/sell/listings?store=${store.id}`);
   const categories = await listCategories();

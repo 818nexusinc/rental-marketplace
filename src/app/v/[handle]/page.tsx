@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { TrackRecord, RatingBadge, StoreReviews } from "@/components/store-reviews";
+import { StorePoliciesSection } from "@/components/store-policies";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -114,6 +115,7 @@ async function StorefrontView({ params, searchParams }: Props) {
           )}
         </section>
 
+        <StorePoliciesSection handle={store.handle} fr={fr} />
         <StoreReviews handle={store.handle} fr={fr} />
       </div>
 
