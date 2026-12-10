@@ -27,9 +27,16 @@ periods marked *proposed* are placeholders until that review.
 - `/account/privacy`: explains the above in plain words, "Download my data" (JSON of every table
   tied to the account; each download logged in `privacy_requests`, 5 a day), and "Ask to close my
   account" (opens a staff case with a 30-day due date; the person can withdraw it).
-- Closing is done by staff for now: finish open orders, deposits, payouts and cases; then remove or
-  anonymise per the table above, disable the Supabase Auth user, and ask Stripe to redact Identity
-  data. An automated closure step is not built yet.
+- Closing: staff use `/admin/privacy`. The step refuses while the person has open orders (as a
+  customer or at a store they own), deposits still held, or payouts still due to their store. Once
+  clear, `close_account` (migration 0050) removes their name, phone, home address, team and staff
+  access, hides stores they own and archives their listings, closes the request and its case, and
+  the app blocks sign-in in Supabase Auth. Orders, payments, the ledger and verification outcomes
+  stay for record keeping, showing "Closed account". Staff still ask Stripe to redact Identity data.
+- Retention: each kind of data in `retention_policies` has a proposed keep period and is **off**
+  until a super admin approves it on `/admin/privacy` (approval recorded). The hourly job removes
+  data only for approved kinds; order conversations are never removed while a case on the order is
+  open. Photos in storage are not covered yet.
 
 ## Principles in the code
 

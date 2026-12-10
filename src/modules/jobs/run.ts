@@ -7,6 +7,7 @@ import {
 } from "@/modules/booking/housekeeping";
 import { notifyGiveawayReleased, notifyRentalOverdue, notifyRentalReminder } from "@/modules/notifications/events";
 import { expireCertificates } from "@/modules/protection/insurance";
+import { applyRetention } from "@/modules/privacy/closure";
 
 export type JobName = "housekeeping" | "reminders";
 
@@ -50,6 +51,8 @@ export function runHousekeeping() {
     renewedDeposits: renewDepositHolds,
     expiredCertificates: expireCertificates,
     lapsedHolds: releaseLapsedHolds,
+    // Only kinds a super admin approved are cleaned; the rest just report what's due.
+    retention: applyRetention,
   });
 }
 
