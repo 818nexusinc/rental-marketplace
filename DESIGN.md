@@ -45,12 +45,11 @@ account, "List an item"; under it the Rent / Buy / Give away row. Phones get a b
 
 ## Components
 
-- Home hero ("Three doors", `src/app/hero-cycle.tsx`): full-width, edge to edge under the header.
-  One panel per way to trade; the open one is a wide window onto its photo with the h1, line and
-  call to action, the other two fold into narrow doors with their name written up the side.
-  Opening a door reveals its photo rather than stretching it. Turns advance every 7s, pause on
-  hover or focus and stop once someone picks a door; arrows, swipes and clicks all work.
-
+- Home hero (`src/app/hero-cycle.tsx`): one full-width photo, one headline, one white pill
+  button, and the three words (Rent, Buy, Give away) on a hairline at the bottom. Choosing a word
+  opens its photo as a circle growing out of that word (out of the swipe point on phones); the
+  headline rises in word by word and the photo settles slowly. The hairline over the open word
+  fills over 7s; turns pause on hover or focus and stop once someone chooses.
 - Buttons: dark (`bg-ink`) for the main call to action on a page section, blue (`bg-rent`) for
   search and form submits, outlined (`border-line-strong`) for secondary.
 - Listing card: square photo with the trade label on it, title (one line), seller and town with
