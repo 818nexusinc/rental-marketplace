@@ -19,20 +19,18 @@ const CATEGORY_PHOTOS = new Set([
   "home-garden", "electronics", "fashion-accessories", "cleaning", "kitchen-catering", "moving-handling", "arts-crafts", "education-training",
 ]);
 
-const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; word: Text; line: Text; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
+const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: Text; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
   {
     mode: "rent", mark: "mark-rent", text: "text-rent", img: "/images/hero-rent.webp",
-    word: { en: "Rent it", fr: "Louez" },
-    line: { en: "Borrow a tent, a drill or a projector for the weekend, from a store or a neighbour nearby.", fr: "Empruntez une tente, une perceuse ou un projecteur pour la fin de semaine, d'une boutique ou d'un voisin." },
+    line: { en: "Tents, tools and gear from people nearby.", fr: "Tentes, outils et équipement près de chez vous." },
     label: { en: "Rent", fr: "Louer" },
-    title: { en: "Borrow it for a day or a week", fr: "Empruntez pour un jour ou une semaine" },
+    title: { en: "Rent it for the weekend", fr: "Louez-le pour la fin de semaine" },
     cta: { en: "Browse rentals", fr: "Voir les locations" },
     alt: { en: "Friends around a campfire", fr: "Des amis autour d'un feu de camp" },
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
-    word: { en: "buy it", fr: "achetez" },
-    line: { en: "Buy new and used things from local stores. Pay online, then pick it up or have it delivered.", fr: "Achetez du neuf et de l'usagé aux boutiques d'ici. Payez en ligne, puis passez le prendre ou faites-le livrer." },
+    line: { en: "New and used. Pick it up or get it delivered.", fr: "Neuf ou usagé. Passez le prendre ou faites-le livrer." },
     label: { en: "Buy", fr: "Acheter" },
     title: { en: "Buy from local stores", fr: "Achetez aux boutiques d'ici" },
     cta: { en: "Shop now", fr: "Magasiner" },
@@ -40,10 +38,9 @@ const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; word: T
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
-    word: { en: "give it away", fr: "donnez" },
-    line: { en: "Declutter and help a neighbour. Free things, picked up in person, no payment involved.", fr: "Désencombrez et aidez un voisin. Des articles gratuits, à récupérer en personne, sans paiement." },
+    line: { en: "Free things for neighbours. No payment.", fr: "Des articles gratuits entre voisins. Sans paiement." },
     label: { en: "Give away", fr: "Donner" },
-    title: { en: "Free to a good home", fr: "Gratuit, pour une seconde vie" },
+    title: { en: "Give it a new home", fr: "Donnez-lui une seconde vie" },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
     alt: { en: "Clothes on a rail, ready to give away", fr: "Des vêtements sur un support, prêts à donner" },
   },
@@ -53,7 +50,6 @@ const ASSURANCES: Text[] = [
   { en: "Every member is checked", fr: "Chaque membre est vérifié" },
   { en: "Deposits are held, not charged", fr: "Les dépôts sont retenus, pas débités" },
   { en: "Stores are paid after the hand-over", fr: "Les boutiques sont payées après la remise" },
-  { en: "Help from a team in New Brunswick", fr: "Une équipe d'aide au Nouveau-Brunswick" },
 ];
 
 // Deposit, vendor insurance and an insured order are different things (see src/modules/protection).
@@ -110,11 +106,10 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
   return (
     <>
       <section aria-labelledby="hero">
-        <HeroCycle fr={fr} lead="" after="."
-          sub={fr ? "Des boutiques locales et des voisins partout au Nouveau-Brunswick. Chaque membre est vérifié." : "Local stores and neighbours across New Brunswick. Every member is checked."}
-          ways={WAYS.map((w) => ({ mode: w.mode, word: t(w.word), label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
+        <HeroCycle fr={fr}
+          ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:gap-x-8 sm:text-[15px]">
+        <ul className="mt-5 grid gap-y-2 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:gap-x-8 sm:text-[15px]">
           {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
         </ul>
         </div>

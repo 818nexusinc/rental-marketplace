@@ -135,12 +135,12 @@ async function Results({ searchParams }: { searchParams: SP }) {
   const band = f.mode ? MODE_BAND[f.mode] : null;
   return (
     <div lang={fr ? "fr-CA" : "en-CA"} className={`flex flex-col gap-6 ${band ? band.theme : ""}`}>
-      <header className={`flex flex-col gap-1 rounded-2xl px-5 py-6 transition-colors sm:px-8 sm:py-8 ${band ? "bg-accent-soft" : "bg-fog"}`}>
+      <header className={`flex flex-col gap-1.5 rounded-2xl px-5 py-7 transition-colors sm:px-8 sm:py-10 ${band ? "bg-accent text-white" : "bg-fog text-ink"}`}>
         {band ? (
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-accent"><span aria-hidden="true" className={`mark ${band.mark}`} />{fr ? band.label.fr : band.label.en}</p>
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-white/90"><span aria-hidden="true" className="mark bg-white" />{fr ? band.label.fr : band.label.en}</p>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{band ? (fr ? band.title.fr : band.title.en) : tr("heading", locale)}</h1>
-        <p className="max-w-2xl text-zinc-700">{band ? (fr ? band.sub.fr : band.sub.en) : tr("sub", locale)}</p>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{band ? (fr ? band.title.fr : band.title.en) : tr("heading", locale)}</h1>
+        <p className={`max-w-2xl ${band ? "text-white/90" : "text-zinc-700"}`}>{band ? (fr ? band.sub.fr : band.sub.en) : tr("sub", locale)}</p>
       </header>
 
       <nav aria-label={tr("all", locale)} className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
