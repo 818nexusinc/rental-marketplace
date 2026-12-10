@@ -114,3 +114,8 @@ Choices made while completing the buildable parts of every phase; each can be ch
 - **Team invitations can't hand over ownership**, and only the matching confirmed email can accept.
 - **Quotes are for rentals only.** Sales keep list prices, so the database's price check on sales stays intact.
 - **Blocks are reservations.** Offline bookings, maintenance and own-use blocks go through `app.reserve_pool`, so the same constraint that prevents double-booking applies.
+- **Facebook import uses the person's own download, not their account.** Facebook has no API for a person's Marketplace listings; signing in or scraping for them would break Facebook's terms and need their password. People bring the "Download your information" file or paste a listing; everything lands as a draft.
+- **Contact blocking is enforced in the database** (triggers on every table people write to each other or the public), with the app mirroring the rules for clear messages. Conversations use a strict rule (also blocks "text me", messaging apps, spelled-out numbers); public text uses a looser one so product names like "WhatsApp-compatible" still work.
+- **Organizations use column grants** (0060). New columns aren't readable from the browser until granted; test 55 fails if a column is in neither the public nor the private list.
+- **Order-address reduction is a retention kind**, off until a super admin approves it, proposed at 120 days so card disputes still have the address.
+- **CSP without nonces**: nonces would turn off partial prerendering; inline scripts stay allowed, everything else is limited to this site.

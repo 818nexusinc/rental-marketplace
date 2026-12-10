@@ -28,3 +28,6 @@
 - Shipping and customer insurance have no provider adapters: stores can prepare boxes and measurements, and staff can record corporate policies, but nothing ships and no order is insured.
 - Offline bookings recorded on the calendar aren't paid, held or protected through the platform; their amounts are for the store's own records.
 - The production build can't run in Claude's sandbox (Google Fonts is blocked there); Vercel builds every push.
+- Facebook import reads the person's own Facebook download or pasted text; it can't pull listings from their Facebook account (no API exists) and doesn't take listings down on Facebook. The download's exact layout isn't documented by Facebook, so the reader looks for listing-shaped records anywhere in the Marketplace files; if Facebook changes the layout, pasting still works.
+- Contact blocking catches written details (numbers, emails, links, app names, spelled-out digits, "text me", outside payment). Details hidden in photos or heavily disguised can still get through; repeated attempts open a trust case.
+- The content security policy allows inline scripts (needed with partial prerendering).

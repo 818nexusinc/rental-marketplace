@@ -4,7 +4,7 @@
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b7', 'payouts@example.test');
 
 grant usage on schema public, auth, storage to authenticated;
-grant all on all tables in schema public to authenticated;
+-- table grants come from the Supabase-like defaults in local-auth-stub.sql
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b7', false);
 
@@ -28,7 +28,10 @@ begin
   exception when insufficient_privilege then null;
   end;
   -- Webhook log is service-role only (RLS with no policies)
-  assert (select count(*) from public.provider_webhook_events) = 0, 'vendor sees no webhook events';
+  begin
+    assert (select count(*) from public.provider_webhook_events) = 0, 'vendor sees no webhook events';
+  exception when insufficient_privilege then null; -- no access at all is fine too
+  end;
   begin
     insert into public.provider_webhook_events (provider, event_id, event_type, is_sandbox) values ('stripe', 'evt_1', 'x', true);
     assert false, 'vendor must not write webhook events';

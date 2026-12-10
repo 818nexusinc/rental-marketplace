@@ -7,7 +7,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000c0d3', 'renter2@example.test');
 
 grant usage on schema public, auth, storage to authenticated;
-grant all on all tables in schema public to authenticated;
+-- table grants come from the Supabase-like defaults in local-auth-stub.sql
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c0d1', false);
 create temp table co (k text primary key, v text);

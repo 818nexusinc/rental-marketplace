@@ -410,3 +410,18 @@ these screens work on the preview.**
 - [x] Shipping prep (`0058`, `/sell/shipping`): packaging profiles, per-item box and weight, readiness list; shipment and tracking-event tables; provider interface for rates, labels, tracking
 - [x] Corporate insurance register (`/admin/corporate-insurance`); insurance provider interface for quote, bind, claims
 - [ ] Freightcom adapter (needs account and permission); insurance adapter (needs a licensed partner); claims centre
+
+## 2026-12-10: founder requests
+
+- [x] Backend pages: seller, admin and account pages show a banner when the database is behind the
+      code (`EXPECTED_SCHEMA_VERSION` vs `public.schema_version()`), and an error panel with retry
+      instead of a blank page. **Run `npx supabase db push` to apply migrations 0046 to 0062**; pages
+      such as the calendar need them.
+- [x] Dashboard pages use the full width.
+- [x] Give away hero photo: a neighbour handing a box to another.
+- [x] Import from Facebook Marketplace (`/sell/import`): Facebook's "Download your information"
+      ZIP/JSON (read in the browser, photos included) or a pasted listing become drafts.
+- [x] Contact details and outside payment refused everywhere people write (0059; see PRIVACY_MODEL).
+- [x] Privacy hardening (0060): direct profile/store writes removed, private store columns hidden,
+      signed-out access to personal tables removed, order-address reduction (retention kind, off
+      until approved), security headers.

@@ -107,7 +107,7 @@ end $$;
 
 -- 8. RLS: another user cannot read the vendor's orders or insurance documents
 grant usage on schema public, auth to authenticated;
-grant select on all tables in schema public to authenticated;
+-- table grants come from the Supabase-like defaults in local-auth-stub.sql
 grant execute on all functions in schema app to authenticated;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);

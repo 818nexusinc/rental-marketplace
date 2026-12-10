@@ -11,7 +11,7 @@ periods marked *proposed* are placeholders until that review.
 | Name, email, language | `auth.users`, `profiles` | The person; staff; stores see first name + initial on their own orders | Removed (name replaced) unless tied to a kept record |
 | Phone | Supabase Auth, `profiles.phone_e164` | The person; staff | Removed |
 | Home address | `customer_home_addresses` | The person; staff (support, compliance, claims, admin) | Removed |
-| Delivery addresses | `address_snapshots` (per order) | Customer, that store, staff | Kept with the order (*proposed*: 7 years, tax and dispute records) |
+| Delivery and billing addresses | `address_snapshots` (per order) | Customer, that store, staff | Street details *proposed* to be reduced to city, province and first three postal characters 120 days after the order closes (retention kind `order_addresses`, off until approved); the order itself is kept |
 | Verification results | `verification_records` (no images; minimal facts: province, over 18) | The person; staff; stores see kinds only ("ID verified") | *Proposed*: 2 years after last order |
 | ID images | Stripe Identity (not in our database) | Stripe | Stripe's retention; ask Stripe to redact on closure |
 | Card details | Stripe | Stripe | Stripe's retention |
@@ -37,6 +37,33 @@ periods marked *proposed* are placeholders until that review.
   until a super admin approves it on `/admin/privacy` (approval recorded). The hourly job removes
   data only for approved kinds; order conversations are never removed while a case on the order is
   open. Photos in storage are not covered yet.
+
+## Contact stays in the app (2026-12-10)
+
+- Phone numbers, emails, links, other messaging apps and payment outside the app are refused in
+  everything one person writes to another or to the public: order messages, quotes, return
+  requests and answers, reviews and replies, customer ratings, inspection notes, automatic
+  messages, listing titles and descriptions, store names and descriptions, and display names.
+- The database refuses such text (`app.contact_violations`, migration 0059), so no code path can
+  skip it; the app checks the same rules first (`src/modules/messages/safety.ts`, kept in step by
+  shared test cases) and explains why the text wasn't sent, including while typing a message.
+- Each refusal is counted (kinds only, never the text) in `blocked_text_attempts`; three in seven
+  days opens a trust case for staff. Listings imported from Facebook have such lines taken out.
+- Known limits: determined people can still disguise details (images, unusual spellings). Rules
+  are tuned to avoid blocking normal text such as dates, times, prices, sizes and model numbers.
+
+## Who can read what (2026-12-10 hardening, migration 0060)
+
+- Browsers can't write `profiles` or `organizations` directly; changes go through checked functions.
+- A store's registered legal name, its creator's account id and its Stripe account id aren't
+  readable with the public key; only the server reads them.
+- Signed-out visitors have no access at all to tables holding people's details, orders, money,
+  messages or cases (row-level security already returned nothing; the access itself is now gone).
+- Security headers: content security policy limited to this site (plus Supabase images and Stripe
+  as form targets), no framing except the listing embed, HSTS, no-sniff, strict referrer policy,
+  and a permissions policy that only allows location for "near me".
+- The database tests now start from Supabase's real default grants, so they catch a migration or
+  test that opens access by mistake.
 
 ## Principles in the code
 

@@ -1,6 +1,53 @@
 import type { NextConfig } from "next";
 
+/**
+ * Security headers (privacy hardening, 2026-12-10). No nonces: they'd force every page to render
+ * per request and don't work with partial prerendering (see the installed Next docs,
+ * guides/content-security-policy.md), so inline scripts stay allowed and everything else is
+ * limited to this site. The browser loads images from Supabase storage; Stripe and Connect
+ * onboarding are navigations (allowed as form targets for no-JS submits). Vercel's preview
+ * toolbar is allowed on preview deploys only.
+ */
+const isDev = process.env.NODE_ENV === "development";
+const isPreview = process.env.VERCEL_ENV === "preview";
+const vercelLive = isPreview ? " https://vercel.live" : "";
+
+function csp(frameAncestors: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}`,
+    `style-src 'self' 'unsafe-inline'${vercelLive}`,
+    `img-src 'self' blob: data: https://*.supabase.co${vercelLive} https://vercel.com`,
+    `font-src 'self'${vercelLive}`,
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
+    `frame-src 'self'${vercelLive}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://checkout.stripe.com https://connect.stripe.com",
+    `frame-ancestors ${frameAncestors}`,
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+
+const common = [
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Location is asked for on purpose ("near me"); camera/photos use file inputs, not getUserMedia.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      // Everything except the listing embed may not be framed by other sites.
+      { source: "/((?!embed/).*)", headers: [...common, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: csp("'none'") }] },
+      // Listing cards are meant to be embedded on other people's sites.
+      { source: "/embed/:path*", headers: [...common, { key: "Content-Security-Policy", value: csp("*") }] },
+    ];
+  },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
