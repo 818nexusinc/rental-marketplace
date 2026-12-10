@@ -105,6 +105,6 @@ export async function listingStatusAction(form: FormData): Promise<void> {
 export async function draftListingAction(organizationId: string, photoPaths: string[], notes: string): Promise<DraftResult> {
   const user = await requireUser("/sell/listings");
   if (!(await managedStore(user.id, organizationId))) return { ok: false, error: frMessage("Only the store's owner or a manager can use the assistant.", user.locale) };
-  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
+  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? ""), locale: user.locale });
   return r.ok ? r : { ok: false, error: frMessage(r.error, user.locale) };
 }
