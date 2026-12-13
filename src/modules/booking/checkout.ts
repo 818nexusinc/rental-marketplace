@@ -1,3 +1,5 @@
+import { getListingPricing } from "@/modules/pricing/extras";
+import { bulkDiscount } from "@/modules/pricing/bulk";
 import "server-only";
 import { checkoutRisk } from "@/modules/trust/risk-check";
 import { notifyOrderConfirmed, notifyRequestReceived } from "@/modules/notifications/events";
@@ -37,7 +39,7 @@ async function addDelivery(orderId: string, d: Delivery | null): Promise<{ ok: t
 }
 
 export const CHECKOUT_ERRORS = [
-  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum",
+  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day",
   "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "id_required", "under_review",
   "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved",
   "no_delivery", "outside_delivery_area", "invalid_address", "failed",
@@ -98,7 +100,8 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
   if (!listing || listing.daily_rate_cents == null) return { ok: false, error: "listing_unavailable" };
   // On-request listings: hold the dates and send the vendor a request instead of taking payment.
   const request = listing.booking_mode === "request";
-  const check = checkRentalDates(listing, input.start, input.end, todayInMoncton());
+  const extras = await getListingPricing(input.shareCode);
+  const check = checkRentalDates(listing, input.start, input.end, todayInMoncton(), extras);
   if (check.kind === "none") return { ok: false, error: "invalid_dates" };
   if (check.kind === "error") return { ok: false, error: check.code };
 
@@ -189,7 +192,9 @@ export async function prepareSaleOrder(input: SaleInput, stripe: Stripe, sandbox
   if (!Number.isFinite(quantity) || quantity < 1 || quantity > MAX_SALE_QUANTITY) return { ok: false, error: "invalid_quantity" };
   const listing = await getPublicListing(input.shareCode);
   if (!listing || !listing.sale_price_cents) return { ok: false, error: "listing_unavailable" }; // none, or a $0 giveaway
-  const subtotal = listing.sale_price_cents * quantity;
+  const gross = listing.sale_price_cents * quantity;
+  const bulk = bulkDiscount(gross, quantity, (await getListingPricing(input.shareCode)).bulkDiscounts);
+  const subtotal = gross - bulk.cents;
   const split = orderSplit(subtotal);
   const db = createSupabaseAdminClient();
 
@@ -222,7 +227,8 @@ export async function prepareSaleOrder(input: SaleInput, stripe: Stripe, sandbox
     p_customer: input.customerId,
     p_share_code: input.shareCode,
     p_quantity: quantity,
-    p_price_snapshot: { kind: "sale", unitPriceCents: listing.sale_price_cents, quantity, subtotalCents: subtotal, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
+    p_price_snapshot: { kind: "sale", unitPriceCents: listing.sale_price_cents, quantity, subtotalCents: subtotal,
+      ...(bulk.cents ? { bulkDiscountPercent: bulk.percent, bulkDiscountCents: bulk.cents } : {}), title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
       ...(priced.delivery ? { deliveryFeeCents: deliveryFee, deliveryCity: priced.delivery.address.city } : {}) },
     p_subtotal_cents: subtotal,
     p_commission_cents: split.commissionCents,

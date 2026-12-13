@@ -6,6 +6,7 @@ import { modeFromEnv } from "@/modules/integrations/registry";
 import { taxEnabled } from "@/modules/payments/tax";
 import { DeliveryOption } from "./delivery-option";
 import { formatCad, type Locale } from "@/modules/sharing/format";
+import { getListingPricing } from "@/modules/pricing/extras";
 import type { PublicListing } from "@/modules/sharing/queries";
 import { addToCartAction, buyNow } from "./actions";
 
@@ -36,7 +37,7 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
   const fr = locale === "fr-CA";
   await io(); // stock is per request, never part of the cached shell
   const price = listing.sale_price_cents ?? 0;
-  const [stock, returns] = await Promise.all([getSaleStock(listing.share_code), getReturnPolicy(listing.share_code)]);
+  const [stock, returns, pricing] = await Promise.all([getSaleStock(listing.share_code), getReturnPolicy(listing.share_code), getListingPricing(listing.share_code)]);
   const max = Math.min(stock ?? 0, MAX_SALE_QUANTITY);
   const paymentsMode = modeFromEnv(process.env.STRIPE_CONNECT_MODE);
   const sandbox = paymentsMode === "sandbox";
@@ -49,6 +50,9 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
       <p className="text-sm text-zinc-700">
         {fr ? `${money(price)} chacun.` : `${money(price)} each.`}
       </p>
+      {pricing.bulkDiscounts.length ? (
+        <p className="text-sm font-medium text-kelp">{pricing.bulkDiscounts.map((t) => fr ? `${t.minQty} et plus : -${t.percent} %` : `Buy ${t.minQty}+: ${t.percent}% off`).join(" · ")}</p>
+      ) : null}
 
       {buyError ? (
         <p role="alert" className="text-sm text-red-700">{(BUY_ERRORS[buyError] ?? BUY_ERRORS.failed)[fr ? "fr" : "en"]}</p>

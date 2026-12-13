@@ -16,6 +16,9 @@ export function statusLabel(status: ListingStatus, locale: Locale): { label: str
 }
 
 const SAVED: Record<string, { en: string; fr: string }> = {
+  extras_saved: { en: "Rental options saved. New bookings use them.", fr: "Options de location enregistrées. Les nouvelles réservations les utilisent." },
+  extras_invalid: { en: "Check the rental options: prices in dollars, cleaning time 0–14 days, discounts 1–50% from 2 days.", fr: "Vérifiez les options : prix en dollars, entretien de 0 à 14 jours, rabais de 1 à 50 % dès 2 jours." },
+  not_allowed: { en: "Only the store's owner or a manager can change this.", fr: "Seuls le propriétaire ou un gestionnaire peuvent modifier ceci." },
   published: { en: "Your listing is live. Share it below so your followers can see it.", fr: "Votre annonce est en ligne. Partagez-la ci-dessous pour que vos abonnés la voient." },
   pending_review: {
     en: "Saved. Our team checks items in this category before they go live, usually within a day.",

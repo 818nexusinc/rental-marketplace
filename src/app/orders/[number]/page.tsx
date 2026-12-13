@@ -193,12 +193,12 @@ async function OrderView({ params, searchParams }: Props) {
           <summary className="cursor-pointer font-medium text-zinc-900">{isRental ? (fr ? "Annuler la réservation" : "Cancel booking") : (fr ? "Annuler l'achat" : "Cancel purchase")}</summary>
           <div className="mt-3 flex flex-col gap-3 text-sm">
             <p className="text-zinc-700">{quote.rule === "late_half"
-              ? (fr ? `La prise en charge est dans moins de 48 heures : vous serez remboursé de 50 %, soit ${money(quote.refundCents)}.`
-                    : `Pick-up is less than 48 hours away, so you get a 50% refund: ${money(quote.refundCents)}.`)
+              ? (fr ? `La prise en charge est proche (délai d'annulation de la boutique dépassé) : vous serez remboursé de 50 %, soit ${money(quote.refundCents)}.`
+                    : `Pick-up is inside the store's cancellation window, so you get a 50% refund: ${money(quote.refundCents)}.`)
               : (fr ? `Remboursement complet : ${money(quote.refundCents)}.` : `Full refund: ${money(quote.refundCents)}.`)}</p>
             <p className="text-xs text-zinc-500">{fr
-              ? "Règle : remboursement complet jusqu'à 48 heures avant la prise en charge, 50 % ensuite, aucune annulation après la prise en charge."
-              : "Rule: full refund up to 48 hours before pick-up, 50% after that, no cancellation once picked up."}</p>
+              ? "Règle : remboursement complet jusqu'au délai fixé par la boutique (24 à 72 heures avant la prise en charge, 48 par défaut), 50 % ensuite, aucune annulation après la prise en charge."
+              : "Rule: full refund up to the store's cutoff (24 to 72 hours before pick-up, 48 by default), 50% after that, no cancellation once picked up."}</p>
             <form action={cancelOrderAction} className="flex flex-col gap-2">
               <input type="hidden" name="order" value={order.order_number} />
               <label className="flex flex-col gap-1">{fr ? "Raison (facultatif)" : "Reason (optional)"}

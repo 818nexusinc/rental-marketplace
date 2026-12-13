@@ -10,7 +10,7 @@ const STEPS: Record<Way, Step[]> = {
   rent: [
     { en: "Pick your dates", fr: "Choisissez vos dates", body_en: "Availability is live. You see the rent, deposit and HST before you pay.", body_fr: "Les disponibilités sont en direct. Vous voyez la location, le dépôt et la TVH avant de payer." },
     { en: "Pick it up and take photos", fr: "Récupérez et photographiez", body_en: "Both of you photograph its condition. The deposit is held on your card, not charged.", body_fr: "Vous photographiez tous les deux son état. Le dépôt est retenu sur votre carte, pas débité." },
-    { en: "Bring it back", fr: "Rapportez-le", body_en: "The hold is released and the store is paid. Cancel up to 48 hours before for a full refund.", body_fr: "La retenue est libérée et la boutique est payée. Annulez jusqu'à 48 heures avant pour un remboursement complet." },
+    { en: "Bring it back", fr: "Rapportez-le", body_en: "The hold is released and the store is paid. Cancel before the store's cutoff (usually 48 hours) for a full refund.", body_fr: "La retenue est libérée et la boutique est payée. Annulez avant le délai de la boutique (habituellement 48 heures) pour un remboursement complet." },
   ],
   buy: [
     { en: "Buy it online", fr: "Achetez en ligne", body_en: "Pay securely by card. HST is shown before you pay.", body_fr: "Payez par carte en toute sécurité. La TVH est affichée avant de payer." },

@@ -8,7 +8,7 @@ import { authorize, transferVendorShare } from "./handover";
 
 /**
  * Cancellation policy (founder decision 2026-12-09), computed in the database by
- * cancellation_quote: renter 48 h+ before pick-up = full refund, later = 50%, none once picked
+ * cancellation_quote: renter before the store's cutoff (24-72 h, default 48; 0064) = full refund, later = 50%, none once picked
  * up; vendor = always full; purchases before pick-up = full.
  */
 export type CancelRule = "early_full" | "late_half" | "vendor_full" | "purchase_full" | "picked_up" | "not_cancellable" | "not_paid";

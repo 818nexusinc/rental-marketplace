@@ -1,3 +1,4 @@
+import { lateFee } from "./late-fee";
 import "server-only";
 import { placeDepositHold } from "./deposits";
 import { notifyRequestAnswered } from "@/modules/notifications/events";
@@ -87,7 +88,7 @@ export async function loadBooking(bookingId: string): Promise<BookingContext | n
   };
 }
 
-export type HandoverNotice = "not_allowed" | "not_waiting" | "no_card" | "deposit_declined" | "update_failed" | "picked_up_deposit" | "picked_up" | "not_out" | "problem_reported" | "payout_manual" | "returned_paid" | "payout_delayed";
+export type HandoverNotice = "returned_late" | "not_allowed" | "not_waiting" | "no_card" | "deposit_declined" | "update_failed" | "picked_up_deposit" | "picked_up" | "not_out" | "problem_reported" | "payout_manual" | "returned_paid" | "payout_delayed";
 export type HandoverResult = { ok: true; message: HandoverNotice } | { ok: false; error: HandoverNotice };
 
 /** The signed-in user must be able to handle bookings for the booking's store. */
@@ -162,6 +163,23 @@ export async function checkIn(userId: string, bookingId: string, condition: "ok"
   const { error } = await db.rpc("advance_rental_booking", { p_booking_id: bookingId, p_to: "returned", p_actor: userId });
   if (error) return { ok: false, error: "update_failed" };
   const stripe = stripeFor(ctx);
+
+  // Late return with a late fee on the listing: keep the deposit held and let staff collect the
+  // fee from it through the usual case (capturing a deposit always needs staff).
+  const { data: timing } = await db.from("rental_bookings")
+    .select("ends_at, order_items!inner(product_offers!inner(late_fee_per_day_cents))").eq("id", bookingId).maybeSingle();
+  const t = timing as unknown as { ends_at: string; order_items: { product_offers: { late_fee_per_day_cents: number } } } | null;
+  const late = t ? lateFee(new Date(t.ends_at), new Date(), t.order_items.product_offers.late_fee_per_day_cents ?? 0, ctx.deposit?.amount_cents ?? 0) : null;
+  if (late && late.feeCents > 0 && ctx.deposit?.status === "authorized") {
+    await db.from("exception_items").insert({
+      source: "rentals", severity: "medium", title: `Late return for order ${ctx.orderNumber}: ${late.daysLate} day(s)`,
+      related_type: "rental_booking", related_id: bookingId,
+      recommended_action: `Collect the late fee from the deposit (suggested ${(late.feeCents / 100).toFixed(2)} CAD), then release the rest`,
+      evidence: { days_late: late.daysLate, fee_cents: late.feeCents, deposit_cents: ctx.deposit.amount_cents },
+    });
+    const paid = await payVendor(ctx, stripe, userId);
+    return paid.ok ? { ok: true, message: "returned_late" } : paid;
+  }
 
   if (ctx.deposit?.status === "authorized" && ctx.deposit.stripe_payment_intent_id) {
     try {

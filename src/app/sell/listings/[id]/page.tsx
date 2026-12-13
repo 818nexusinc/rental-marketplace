@@ -1,8 +1,9 @@
+import { inputClass } from "@/components/form";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
-import { setExRentalAction } from "../actions";
+import { rentalExtrasAction, setExRentalAction } from "../actions";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -107,6 +108,35 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
           <button type="submit" className="rounded-lg border border-zinc-300 px-3 py-1.5 font-medium">{listing.ex_rental
             ? (user.locale === "fr-CA" ? "Retirer « ancien article de location »" : "Remove “ex-rental”")
             : (user.locale === "fr-CA" ? "Marquer comme ancien article de location" : "Mark as ex-rental")}</button>
+        </form>
+      ) : null}
+
+      {canEdit && !locked && rent?.is_active ? (
+        <form action={rentalExtrasAction} className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-sm">
+          <input type="hidden" name="organizationId" value={store.id} />
+          <input type="hidden" name="productId" value={listing.id} />
+          <h2 className="text-lg font-semibold">{t("More rental options", "Plus d'options de location")}</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1 font-medium">{t("Price per month (30 days, optional)", "Prix au mois (30 jours, facultatif)")}
+              <input name="monthlyRate" inputMode="decimal" defaultValue={centsToDollars(rent.monthly_rate_cents)} placeholder="$" className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">{t("Cleaning and check time after each rental", "Temps d'entretien après chaque location")}
+              <select name="bufferDays" defaultValue={String(rent.buffer_days ?? 0)} className={inputClass}>
+                {[0, 1, 2, 3, 5, 7, 14].map((d) => <option key={d} value={d}>{d === 0 ? t("None", "Aucun") : t(`${d} day${d > 1 ? "s" : ""}`, `${d} jour${d > 1 ? "s" : ""}`)}</option>)}
+              </select></label>
+            <label className="flex flex-col gap-1 font-medium">{t("Late return fee per day (taken from the deposit)", "Frais de retard par jour (pris sur le dépôt)")}
+              <input name="lateFee" inputMode="decimal" defaultValue={rent.late_fee_per_day_cents ? centsToDollars(rent.late_fee_per_day_cents) : ""} placeholder="$" className={inputClass} /></label>
+          </div>
+          <div>
+            <p className="mb-2 font-medium">{t("Discounts for longer rentals", "Rabais pour les locations plus longues")}</p>
+            {[0, 1, 2].map((i) => { const row = rent.duration_discounts?.[i]; return (
+              <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
+                <input name={`durMin${i}`} type="number" min={2} max={365} defaultValue={row?.min_days ?? ""} className={`${inputClass} w-20`} aria-label={t("Minimum days", "Jours minimum")} />
+                {t("days or more:", "jours ou plus :")}
+                <input name={`durPct${i}`} type="number" min={1} max={50} defaultValue={row?.percent ?? ""} className={`${inputClass} w-20`} aria-label={t("Percent off", "Pourcentage de rabais")} /> % {t("off", "de rabais")}
+              </div>); })}
+          </div>
+          <p className="text-zinc-500">{t("Seasonal prices and closed days are set for the whole store under Pricing and schedule.", "Les prix saisonniers et jours de fermeture se règlent pour toute la boutique dans Prix et horaire.")}</p>
+          <button type="submit" className="w-fit rounded-lg bg-ink px-4 py-2 font-semibold text-white">{t("Save rental options", "Enregistrer les options")}</button>
         </form>
       ) : null}
 

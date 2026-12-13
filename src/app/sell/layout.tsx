@@ -22,6 +22,7 @@ function items(fr: boolean): DashItem[] {
     { key: "returns", href: "/sell/returns", label: t("Returns", "Retours"), icon: "arrowDown" },
     { key: "messages", href: "/sell/messages", label: t("Messages", "Messages"), icon: "messages" },
     { key: "reviews", href: "/sell/reviews", label: t("Reviews", "Avis"), icon: "reviews" },
+    { key: "pricing", href: "/sell/pricing", label: t("Pricing and schedule", "Prix et horaire"), icon: "chart", section: t("Store settings", "Réglages de la boutique") },
     { key: "shipping", href: "/sell/shipping", label: t("Shipping", "Expédition"), icon: "box", section: t("Store settings", "Réglages de la boutique") },
     { key: "automations", href: "/sell/automations", label: t("Automatic messages", "Messages automatiques"), icon: "sparkle", section: t("Store settings", "Réglages de la boutique") },
     { key: "settings", href: "/sell/settings", label: t("Store details", "Détails de la boutique"), icon: "store", section: t("Store settings", "Réglages de la boutique") },

@@ -11,6 +11,7 @@ import { MAX_PHOTO_BYTES, sniffPhotoType } from "@/modules/listings/photos";
 import { listingSchema } from "@/modules/listings/schema";
 import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
+import { tiersFromForm } from "@/modules/pricing/store-pricing";
 import { draftListing, type DraftResult } from "@/modules/listings/assistant";
 import { frFieldErrors, frMessage } from "@/lib/i18n";
 
@@ -123,4 +124,27 @@ export async function setExRentalAction(form: FormData): Promise<void> {
   if (/^[A-Za-z0-9]{8}$/.test(code)) updateTag(`listing:${code}`);
   revalidatePath(`/sell/listings/${productId}`);
   void user;
+}
+
+/** Monthly price, longer-rental discounts, cleaning days and late fee (migration 0064). */
+export async function rentalExtrasAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!store || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const cents = (k: string) => { const v = String(form.get(k) ?? "").replace(/[$\s,]/g, ""); if (!v) return null; const n = Math.round(Number(v) * 100); return Number.isFinite(n) && n >= 0 && n <= 10_000_000 ? n : NaN; };
+  const monthly = cents("monthlyRate");
+  const late = cents("lateFee");
+  const buffer = Math.trunc(Number(form.get("bufferDays") ?? 0));
+  if (Number.isNaN(monthly) || Number.isNaN(late) || !(buffer >= 0 && buffer <= 14)) back("extras_invalid");
+  const { error } = await (await createSupabaseServerClient()).rpc("set_listing_rental_extras", {
+    p_product: productId, p_monthly_cents: monthly, p_duration_discounts: tiersFromForm(form, "dur", "min_days"),
+    p_buffer_days: buffer, p_late_fee_cents: late ?? 0,
+  });
+  if (error) { console.error("rental extras", error.message); back(error.code === "42501" ? "not_allowed" : "extras_invalid"); }
+  const listing = await getMyListing(organizationId, productId);
+  if (listing) refreshPublicPages(listing.share_code, store!.handle);
+  back("extras_saved");
 }
