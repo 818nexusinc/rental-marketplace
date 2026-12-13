@@ -49,3 +49,14 @@ do $$ begin
   assert (select attributes ? 'hacked' from products where id = (select v::uuid from ct where k = 'product')) = false, 'unknown key dropped';
 end $$;
 select 'catalog invariants passed';
+
+-- Search helpers (0068).
+set role anon;
+do $$ begin
+  assert (select count(*) from public.share_codes_with_attributes('{"power_source": "Battery"}')) >= 1, 'attribute search';
+  assert (select count(*) from public.share_codes_with_attributes('{"power_source": "Gas"}')) = 0, 'no gas';
+  perform public.share_codes_available(current_date + 1, current_date + 3);
+  perform * from public.listing_details(array[(select v from ct where k = 'code')]);
+end $$;
+reset role;
+select 'search helpers passed';

@@ -17,7 +17,7 @@ function csp(frameAncestors: string): string {
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}`,
     `style-src 'self' 'unsafe-inline'${vercelLive}`,
-    `img-src 'self' blob: data: https://*.supabase.co${vercelLive} https://vercel.com`,
+    `img-src 'self' blob: data: https://*.supabase.co https://tile.openstreetmap.org${vercelLive} https://vercel.com`,
     `font-src 'self'${vercelLive}`,
     `connect-src 'self'${isDev ? " ws: wss:" : ""}${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
     `frame-src 'self'${vercelLive}`,

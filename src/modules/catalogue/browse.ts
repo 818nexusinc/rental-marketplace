@@ -38,8 +38,22 @@ export async function searchListings(f: BrowseFilters, origin: { lat: number; ln
     distances = new Map(((data ?? []) as { share_code: string; distance_km: number }[]).map((r) => [r.share_code, r.distance_km]));
     if (distances.size === 0) return { items: [], total: 0 };
   }
+  // Narrowing sets from the database: available dates and category filter values.
+  let only: Set<string> | null = distances ? new Set(distances.keys()) : null;
+  const narrow = (codes: string[]) => { only = only ? new Set(codes.filter((c) => only!.has(c))) : new Set(codes); };
+  if (f.from && f.to) {
+    const { data, error } = await db.rpc("share_codes_available", { p_from: f.from, p_to: f.to });
+    if (error) throw new Error(`availability search failed: ${error.message}`);
+    narrow((data ?? []) as string[]);
+  }
+  if (Object.keys(f.attrs).length) {
+    const { data, error } = await db.rpc("share_codes_with_attributes", { p_values: f.attrs });
+    if (error) throw new Error(`filter search failed: ${error.message}`);
+    narrow((data ?? []) as string[]);
+  }
+  if (only && (only as Set<string>).size === 0) return { items: [], total: 0 };
   let query = db.from("public_listings").select(CARD_COLUMNS, { count: "exact" });
-  if (distances) query = query.in("share_code", [...distances.keys()]);
+  if (only) query = query.in("share_code", [...(only as Set<string>)].slice(0, 1000));
   if (f.q) query = query.textSearch("search_tsv", f.q, { type: "websearch", config: "simple" });
   if (f.category) query = query.eq("category_slug", f.category);
   // Exact match, case-insensitive (no wildcards: city names are checked to letters, spaces and dashes).
@@ -47,6 +61,20 @@ export async function searchListings(f: BrowseFilters, origin: { lat: number; ln
   if (f.mode === "rent") query = query.not("daily_rate_cents", "is", null);
   if (f.mode === "buy") query = query.gt("sale_price_cents", 0);
   if (f.mode === "free") query = query.eq("sale_price_cents", 0);
+  if (f.from && f.to) query = query.not("daily_rate_cents", "is", null);
+  // Price: per day for rentals, the price for purchases; without a mode, either matches.
+  const priceCol = f.mode === "buy" ? "sale_price_cents" : "daily_rate_cents";
+  if (f.minPrice != null || f.maxPrice != null) {
+    const lo = (f.minPrice ?? 0) * 100;
+    const hi = f.maxPrice != null ? f.maxPrice * 100 : null;
+    if (f.mode === "rent" || f.mode === "buy" || f.from) {
+      query = query.gte(priceCol, lo);
+      if (hi != null) query = query.lte(priceCol, hi);
+    } else {
+      const part = (c: string) => `and(${c}.gte.${lo}${hi != null ? `,${c}.lte.${hi}` : ""})`;
+      query = query.or(`${part("daily_rate_cents")},${part("sale_price_cents")}`);
+    }
+  }
   const from = (f.page - 1) * PAGE_SIZE;
   if (distances) {
     const d = distances;
@@ -56,7 +84,9 @@ export async function searchListings(f: BrowseFilters, origin: { lat: number; ln
       .sort((a, b) => (a.distance_km ?? 0) - (b.distance_km ?? 0));
     return { items: all.slice(from, from + PAGE_SIZE), total: all.length };
   }
-  const { data, count, error } = await query.order("created_at", { ascending: false }).range(from, from + PAGE_SIZE - 1);
+  const ordered = f.sort === "new" ? query.order("created_at", { ascending: false })
+    : query.order(priceCol, { ascending: f.sort === "price_asc", nullsFirst: false }).order("created_at", { ascending: false });
+  const { data, count, error } = await ordered.range(from, from + PAGE_SIZE - 1);
   if (error) throw new Error(`listing search failed: ${error.message}`);
   return { items: (data ?? []) as ListingCard[], total: count ?? 0 };
 }

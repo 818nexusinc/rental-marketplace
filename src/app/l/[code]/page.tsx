@@ -2,6 +2,7 @@ import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CompareBar, CompareToggle } from "@/components/compare-tray";
 import { listingAttachments } from "@/modules/listings/catalog";
 import { TrackRecord, RatingBadge } from "@/components/store-reviews";
 import { SharePanel } from "@/components/share-panel";
@@ -126,6 +127,8 @@ async function ListingView({ params, searchParams }: Props) {
               {pills.map((p) => <li key={p.label} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`mark ${p.cls}`} />{p.label}</li>)}
             </ul>
             <h1 className="text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">{listing.title}</h1>
+            <CompareToggle code={listing.share_code} fr={fr} />
+            <CompareBar fr={fr} />
             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {canRent ? (
                 <span className="text-2xl font-semibold text-ink tabular-nums">{whole(listing.daily_rate_cents!)}<span className="text-base font-normal text-zinc-600">{fr ? " /jour" : " /day"}</span></span>
