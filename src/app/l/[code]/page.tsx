@@ -2,6 +2,7 @@ import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { listingAttachments } from "@/modules/listings/catalog";
 import { TrackRecord, RatingBadge } from "@/components/store-reviews";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
@@ -115,6 +116,7 @@ async function ListingView({ params, searchParams }: Props) {
               <p className="max-w-[70ch] whitespace-pre-line leading-relaxed text-zinc-700">{listing.description}</p>
             </section>
           ) : null}
+          <Suspense fallback={null}><ListingFiles code={listing.share_code} fr={fr} /></Suspense>
           <div className="hidden lg:block">{vendor}</div>
         </div>
 
@@ -200,5 +202,21 @@ export default function ListingPage(props: Props) {
     <Suspense fallback={<div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.4fr_1fr]"><div className="aspect-[4/3] animate-pulse rounded-2xl bg-fog" /><div className="h-80 animate-pulse rounded-2xl bg-fog" /></div>}>
       <ListingView {...props} />
     </Suspense>
+  );
+}
+
+async function ListingFiles({ code, fr }: { code: string; fr: boolean }) {
+  const files = await listingAttachments(code);
+  if (!files.length) return null;
+  return (
+    <section aria-labelledby="files" className="flex flex-col gap-2">
+      <h2 id="files" className="text-xl font-semibold text-ink">{fr ? "Documents" : "Documents"}</h2>
+      <ul className="flex flex-col gap-1">
+        {files.map((f) => (
+          <li key={f.id}><a href={publicStorageUrl(f.path, "listing-files")} target="_blank" rel="noreferrer" className="font-medium text-rent underline">{f.title}</a>
+            <span className="text-sm text-zinc-500"> · {Math.max(1, Math.round(f.bytes / 1024))} KB</span></li>
+        ))}
+      </ul>
+    </section>
   );
 }

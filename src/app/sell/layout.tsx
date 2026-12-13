@@ -15,6 +15,7 @@ function items(fr: boolean): DashItem[] {
     { key: "overview", href: "/sell", label: t("Overview", "Aperçu"), icon: "overview", exact: true },
     { key: "insights", href: "/sell/insights", label: t("Insights", "Statistiques"), icon: "chart" },
     { key: "orders", href: "/sell/orders", label: t("Orders", "Commandes"), icon: "orders" },
+    { key: "scan", href: "/sell/scan", label: t("Scan", "Scanner"), icon: "box" },
     { key: "calendar", href: "/sell/calendar", label: t("Calendar", "Calendrier"), icon: "block" },
     { key: "listings", href: "/sell/listings", label: t("Listings", "Annonces"), icon: "listings" },
     { key: "import", href: "/sell/import", label: t("Import from Facebook", "Importer de Facebook"), icon: "import" },

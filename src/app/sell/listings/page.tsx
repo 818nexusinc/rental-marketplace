@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lowStock } from "@/modules/listings/catalog";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
@@ -21,7 +22,7 @@ async function Listings({ searchParams }: { searchParams: SP }) {
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
-  const listings = await listMyListings(store.id);
+  const [listings, low] = await Promise.all([listMyListings(store.id), lowStock(store.id)]);
   const canEdit = canManageListings(store.role);
   const fr = user.locale === "fr-CA";
   const t = translator(user.locale);
@@ -36,7 +37,9 @@ async function Listings({ searchParams }: { searchParams: SP }) {
         </div>
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/sell/catalog?store=${store.id}`} className="text-sm font-semibold text-rent underline">{t("List from the catalog", "Publier depuis le catalogue")}</Link>
             <Link href={`/sell/import?store=${store.id}`} className="text-sm font-semibold text-rent underline">{t("Import from Facebook", "Importer de Facebook")}</Link>
+            <Link href={`/sell/labels?store=${store.id}`} className="text-sm font-semibold text-rent underline">{t("QR labels", "Étiquettes QR")}</Link>
             <Link href={`/sell/listings/new?store=${store.id}`} className={buttonClass}>{t("Add an item", "Ajouter un article")}</Link>
           </div>
         ) : null}
@@ -44,6 +47,15 @@ async function Listings({ searchParams }: { searchParams: SP }) {
 
       {saved ? (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{saved}</p>
+      ) : null}
+
+      {low.length ? (
+        <section role="status" className="rounded-xl border border-warn/40 bg-warn-soft p-4 text-sm">
+          <p className="font-semibold">{t("Running low", "Stock bas")}</p>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {low.map((l) => <li key={l.product_id}><Link href={`/sell/listings/${l.product_id}?store=${store.id}`} className="underline">{l.title}</Link>: {t(`${l.available} left (alert at ${l.threshold})`, `${l.available} restant(s) (alerte à ${l.threshold})`)}</li>)}
+          </ul>
+        </section>
       ) : null}
 
       {listings.length === 0 ? (

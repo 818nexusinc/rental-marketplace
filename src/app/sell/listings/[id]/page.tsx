@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
-import { addonsAction, rentalExtrasAction, setExRentalAction } from "../actions";
+import { addonsAction, attachmentAction, attributesAction, codesAction, rentalExtrasAction, setExRentalAction } from "../actions";
+import { categoryFilters, listingAttachments, productCodes } from "@/modules/listings/catalog";
 import { getListingAddonsForEdit } from "@/modules/booking/store-terms";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
@@ -35,7 +36,9 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const listing = await getMyListing(store.id, id);
   if (!listing) notFound();
-  const [categories, addons] = await Promise.all([listCategories(), getListingAddonsForEdit(listing.id)]);
+  const [categories, addons, codes, files, filters] = await Promise.all([listCategories(), getListingAddonsForEdit(listing.id), productCodes(listing.id),
+    listingAttachments(listing.share_code), categoryFilters(listing.category?.slug ?? "__none")]);
+  const fr = user.locale === "fr-CA";
   const canEdit = canManageListings(store.role);
 
   const rent = listing.offers.find((o) => o.offer_type === "rent");
@@ -139,6 +142,61 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
           <p className="text-zinc-500">{t("Seasonal prices and closed days are set for the whole store under Pricing and schedule.", "Les prix saisonniers et jours de fermeture se règlent pour toute la boutique dans Prix et horaire.")}</p>
           <button type="submit" className="w-fit rounded-lg bg-ink px-4 py-2 font-semibold text-white">{t("Save rental options", "Enregistrer les options")}</button>
         </form>
+      ) : null}
+
+      {canEdit && !locked ? (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <form action={codesAction} className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-sm">
+            <input type="hidden" name="organizationId" value={store.id} />
+            <input type="hidden" name="productId" value={listing.id} />
+            <h2 className="text-lg font-semibold">{t("Codes and stock alert", "Codes et alerte de stock")}</h2>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 font-medium">SKU<input name="sku" defaultValue={codes.sku ?? ""} maxLength={40} className={inputClass} /></label>
+              <label className="flex flex-col gap-1 font-medium">{t("Barcode (UPC, EAN, Code 128)", "Code-barres (UPC, EAN, Code 128)")}<input name="barcode" defaultValue={codes.barcode ?? ""} maxLength={48} inputMode="numeric" className={inputClass} /></label>
+              <label className="flex flex-col gap-1 font-medium">{t("Alert me at (units left)", "M'alerter à (unités restantes)")}<input name="lowStock" type="number" min={0} max={1000} defaultValue={codes.low_stock_threshold ?? ""} className={inputClass} /></label>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className="rounded-lg bg-ink px-4 py-2 font-semibold text-white">{t("Save codes", "Enregistrer")}</button>
+              <Link href={`/sell/labels?store=${store.id}&ids=${listing.id}`} className="font-semibold text-rent underline">{t("Print QR label", "Imprimer l'étiquette QR")}</Link>
+            </div>
+          </form>
+          <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-sm">
+            <h2 className="text-lg font-semibold">{t("Files (manuals, size charts, guides)", "Fichiers (manuels, tableaux de tailles, guides)")}</h2>
+            {files.length ? (
+              <ul className="flex flex-col gap-1">{files.map((f) => (
+                <li key={f.id} className="flex items-center justify-between gap-2">
+                  <a href={publicStorageUrl(f.path, "listing-files")} target="_blank" rel="noreferrer" className="underline">{f.title}</a>
+                  <form action={attachmentAction}><input type="hidden" name="organizationId" value={store.id} /><input type="hidden" name="productId" value={listing.id} />
+                    <button type="submit" name="remove" value={f.id} className="text-red-700 underline">{t("Remove", "Retirer")}</button></form>
+                </li>))}</ul>
+            ) : null}
+            {files.length < 5 ? (
+              <form action={attachmentAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="organizationId" value={store.id} />
+                <input type="hidden" name="productId" value={listing.id} />
+                <label className="flex flex-col gap-1">{t("Name", "Nom")}<input name="title" required maxLength={80} placeholder={t("e.g. User manual", "p. ex. Manuel d'utilisation")} className={inputClass} /></label>
+                <input type="file" name="file" accept="application/pdf,image/*" required className="text-sm" />
+                <button type="submit" className="rounded-lg border border-zinc-300 px-3 py-2 font-semibold">{t("Add file", "Ajouter")}</button>
+              </form>
+            ) : null}
+          </div>
+          {filters.length ? (
+            <form action={attributesAction} className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-sm lg:col-span-2">
+              <input type="hidden" name="organizationId" value={store.id} />
+              <input type="hidden" name="productId" value={listing.id} />
+              <h2 className="text-lg font-semibold">{t("Details shoppers filter by", "Détails pour les filtres de recherche")}</h2>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {filters.map((f) => (
+                  <label key={f.key} className="flex flex-col gap-1 font-medium">{fr ? f.label_fr : f.label_en}
+                    <select name={`attr_${f.key}`} defaultValue={codes.attributes[f.key] ?? ""} className={inputClass}>
+                      <option value="">—</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select></label>
+                ))}
+              </div>
+              <button type="submit" className="w-fit rounded-lg bg-ink px-4 py-2 font-semibold text-white">{t("Save details", "Enregistrer")}</button>
+            </form>
+          ) : null}
+        </section>
       ) : null}
 
       {canEdit && !locked && rent?.is_active ? (
