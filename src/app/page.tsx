@@ -1,14 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { HomeBanners, HomeCollections, HomeFeatured, HomeRequests } from "./home-content";
+import { HomeBanners, HomeCollections, HomeFeatured } from "./home-content";
+import { HomeModes } from "./home-modes";
 import { Suspense } from "react";
-import { ListingCard } from "@/components/listing-card";
 import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
 import { searchListings, type ListingCard as Card } from "@/modules/catalogue/browse";
 import { parseBrowseFilters } from "@/modules/catalogue/filters";
 import { listCategories, type CategoryOption } from "@/modules/listings/service";
 import type { Locale } from "@/modules/sharing/format";
+import { latestRequests, type ItemRequest } from "@/modules/requests/service";
 import { HowItWorks } from "./how-it-works";
 import { HeroCycle } from "./hero-cycle";
 
@@ -73,19 +74,6 @@ const Tick = () => (
   <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-kelp" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>
 );
 
-/** Newest first, taking turns between rent, buy and free so the shelf shows all three. */
-function mixShelf(lists: Card[][], max: number): Card[] {
-  const out: Card[] = [];
-  const seen = new Set<string>();
-  for (let i = 0; out.length < max && lists.some((l) => i < l.length); i++) {
-    for (const l of lists) {
-      // A listing that rents and sells appears in both lists; show it once.
-      if (l[i] && out.length < max && !seen.has(l[i].share_code)) { seen.add(l[i].share_code); out.push(l[i]); }
-    }
-  }
-  return out;
-}
-
 function Section({ id, title, action, children }: { id: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="page-x pt-16 sm:pt-20">
@@ -98,7 +86,9 @@ function Section({ id, title, action, children }: { id: string; title: string; a
   );
 }
 
-function HomeView({ locale, categories, shelf }: { locale: Locale; categories: CategoryOption[]; shelf: Card[] }) {
+type Shelf = { items: Card[]; total: number };
+
+function HomeView({ locale, categories, rent, buy, free, wanted }: { locale: Locale; categories: CategoryOption[]; rent: Shelf; buy: Shelf; free: Shelf; wanted: ItemRequest[] }) {
   const fr = locale === "fr-CA";
   const t = (x: Text) => (fr ? x.fr : x.en);
   const l = fr ? "&lang=fr" : "";
@@ -115,6 +105,7 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
           </ul>
         </div>
       </section>
+      <HomeModes locale={locale} rent={rent} buy={buy} free={free} wanted={wanted} />
       <Suspense fallback={null}><HomeBanners fr={fr} /></Suspense>
 
       {shown.length ? (
@@ -138,38 +129,6 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
 
       <Suspense fallback={null}><HomeFeatured locale={locale} /></Suspense>
       <Suspense fallback={null}><HomeCollections locale={locale} /></Suspense>
-      <Suspense fallback={null}><HomeRequests locale={locale} /></Suspense>
-
-      <Section id="popular" title={fr ? "Nouveautés près de chez vous" : "New near you"}
-        action={
-          <div className="no-scrollbar flex gap-2 overflow-x-auto">
-            {WAYS.map((w) => (
-              <Link key={w.mode} href={`/browse?mode=${w.mode}${l}`}
-                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line-strong px-3.5 text-sm font-semibold hover:border-ink">
-                <span className={`mark ${w.mark}`} aria-hidden="true" />{t(w.label)}
-              </Link>
-            ))}
-          </div>
-        }>
-        {shelf.length ? (
-          <>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-5">
-              {shelf.map((x) => <li key={x.share_code}><ListingCard listing={x} locale={locale} /></li>)}
-            </ul>
-            <div className="mt-10 text-center">
-              <Link href={fr ? "/browse?lang=fr" : "/browse"} className="press inline-flex h-11 items-center rounded-lg border border-line-strong px-5 font-semibold hover:border-ink">
-                {fr ? "Tout voir" : "See everything"}
-              </Link>
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-col items-start gap-3 rounded-2xl bg-fog p-8">
-            <p className="text-lg font-semibold">{fr ? "Les premiers articles arrivent bientôt." : "The first items are on their way."}</p>
-            <p className="text-zinc-600">{fr ? "Publiez un article en une minute et soyez parmi les premiers." : "Post an item in about a minute and be one of the first."}</p>
-            <Link href="/post" className="press mt-1 inline-flex h-11 items-center rounded-lg bg-ink px-5 font-semibold text-white">{fr ? "Publier un article" : "Post an item"}</Link>
-          </div>
-        )}
-      </Section>
 
       <Section id="how" title={fr ? "Comment ça marche" : "How it works"}>
         <HowItWorks fr={fr} />
@@ -214,19 +173,21 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
 async function LocalizedHome() {
   const user = await getCurrentUser().catch(() => null);
   const locale = await requestLocale(null, user?.locale);
-  const empty = { items: [] as Card[] };
-  const [categories, rent, buy, free] = await Promise.all([
+  const empty = { items: [] as Card[], total: 0 };
+  const [categories, rent, buy, free, wanted] = await Promise.all([
     listCategories(),
     searchListings(parseBrowseFilters({ mode: "rent" })).catch(() => empty),
     searchListings(parseBrowseFilters({ mode: "buy" })).catch(() => empty),
     searchListings(parseBrowseFilters({ mode: "free" })).catch(() => empty),
+    latestRequests(12).catch(() => [] as ItemRequest[]),
   ]);
-  return <HomeView locale={locale} categories={categories} shelf={mixShelf([rent.items, buy.items, free.items], 10)} />;
+  return <HomeView locale={locale} categories={categories} rent={{ items: rent.items, total: rent.total ?? rent.items.length }}
+    buy={{ items: buy.items, total: buy.total ?? buy.items.length }} free={{ items: free.items, total: free.total ?? free.items.length }} wanted={wanted} />;
 }
 
 export default function Home() {
   return (
-    <main className="flex w-full flex-1 flex-col">
+    <main data-bleed className="flex w-full flex-1 flex-col">
       <Suspense fallback={<div className="min-h-[80vh]" />}>
         <LocalizedHome />
       </Suspense>

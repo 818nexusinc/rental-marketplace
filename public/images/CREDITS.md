@@ -25,3 +25,9 @@ All photos in this folder come from Unsplash (https://unsplash.com) under the Un
 | cat-moving-handling.webp | photo-1523987355523-c7b5b0dd90a7 |
 | cat-arts-crafts.webp | photo-1526170375885-4d8ecf77b99f |
 | cat-education-training.webp | photo-1513475382585-d06e58bcb0e0 |
+
+Featured images for the home page sections (same Unsplash photos as the category images above, at 1600×1200):
+feature-tools-diy, feature-party-event, feature-photo-video, feature-furniture, feature-electronics,
+feature-fashion-accessories, feature-baby-kids, feature-home-garden, feature-arts-crafts,
+feature-moving-handling, feature-kitchen-catering, feature-sports-fitness, feature-audio-dj-lighting
+(.webp), each matching the cat-*.webp photo of the same name.

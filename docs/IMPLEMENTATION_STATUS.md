@@ -512,3 +512,13 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
       Auto-save without steps: store rental terms, site settings.
 - [x] Fixed: the cart's promo code box was inside each item's Remove form, so codes never reached
       checkout. The cart now has a checkout panel beside the items.
+
+## Home page sections (2026-12-13)
+
+- [x] Hero runs edge to edge again (the home page opts out of the page padding with `data-bleed`).
+- [x] Under the hero, one band each for Rent, Buy, Give away and Wanted (`src/app/home-modes.tsx`):
+      a sliding featured picture (cross-fade, keeps going under the pointer, runs only on screen,
+      still for reduced motion) beside a 3-across carousel of what's available (2 on tablets, 1 and a
+      peek on phones), each with "Show all" to /browse?mode=… or /requests. Sides alternate. Empty
+      sections invite people to post. Wanted has its own colour (violet, `--color-want`).
+- [x] The mixed "New near you" shelf and the separate "Wanted nearby" strip were replaced by these.

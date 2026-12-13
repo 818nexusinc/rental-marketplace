@@ -23,6 +23,9 @@
   --color-give: #0f766e;
   --color-give-dark: #115e59;
   --color-give-soft: #e2f4f1;
+  --color-want: #6d28d9; /* "Wanted" requests */
+  --color-want-dark: #5b21b6;
+  --color-want-soft: #f1eafd;
   /* The colour of the section you're in: blue by default, set by .theme-rent/.theme-buy/.theme-give. */
   --color-accent: #1d4ed8;
   --color-accent-dark: #1840b0;
@@ -235,9 +238,9 @@
 .page-x { width: 100%; margin-inline: 0; padding-inline: 1rem; }
 @media (min-width: 40rem) { .page-x { padding-inline: 1.5rem; } }
 @media (min-width: 64rem) { .page-x { padding-inline: 2rem; } }
-.site-main > main:not([data-narrow]) { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; }
-@media (min-width: 40rem) { .site-main > main:not([data-narrow]) { padding-inline: 1.5rem; } }
-@media (min-width: 64rem) { .site-main > main:not([data-narrow]) { padding-inline: 2rem; } }
+.site-main > main:not([data-narrow]):not([data-bleed]) { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; }
+@media (min-width: 40rem) { .site-main > main:not([data-narrow]):not([data-bleed]) { padding-inline: 1.5rem; } }
+@media (min-width: 64rem) { .site-main > main:not([data-narrow]):not([data-bleed]) { padding-inline: 2rem; } }
 .dash-content > main { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
 @media (min-width: 64rem) { .dash-content > main { padding-inline: 0; padding-block: 2rem 4rem; } }
 @layer base {
