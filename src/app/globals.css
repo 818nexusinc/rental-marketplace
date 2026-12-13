@@ -23,6 +23,9 @@
   --color-give: #0f766e;
   --color-give-dark: #115e59;
   --color-give-soft: #e2f4f1;
+  --color-want: #6d28d9; /* "Wanted" requests */
+  --color-want-dark: #5b21b6;
+  --color-want-soft: #f1eafd;
   /* The colour of the section you're in: blue by default, set by .theme-rent/.theme-buy/.theme-give. */
   --color-accent: #1d4ed8;
   --color-accent-dark: #1840b0;
@@ -129,6 +132,30 @@
   @keyframes hero-progress {
     to { width: 100%; }
   }
+  /* The next hero photo opens as a circle growing out of the word that was chosen. */
+  .hero-iris {
+    animation: hero-iris 1.15s cubic-bezier(0.65, 0, 0.25, 1) both;
+  }
+  @keyframes hero-iris {
+    from { clip-path: circle(0% at var(--ox) var(--oy)); }
+    to { clip-path: circle(150% at var(--ox) var(--oy)); }
+  }
+  /* The photo on show settles slowly, so the stage never feels frozen. */
+  .hero-drift {
+    animation: hero-drift 9s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  }
+  @keyframes hero-drift {
+    from { transform: scale(1.1); }
+    to { transform: scale(1); }
+  }
+  /* Headline words rise out of their own line. */
+  .hero-rise {
+    animation: hero-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes hero-rise {
+    from { transform: translateY(105%); }
+    to { transform: none; }
+  }
   /* A form step slides in each time it is shown. */
   .step-panel:not([hidden]) {
     animation: var(--animate-enter);
@@ -140,6 +167,28 @@
   }
   details > summary::-webkit-details-marker {
     display: none;
+  }
+  /* Every expandable section gets the same chevron, sitting on the text line and turning when open. */
+  details > summary::after {
+    content: "";
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    margin-left: 0.45em;
+    vertical-align: -0.14em;
+    background-color: currentColor;
+    opacity: 0.6;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.75 10 12.25l4.5-4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.75 10 12.25l4.5-4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 0.2s ease;
+  }
+  details[open] > summary::after {
+    transform: rotate(180deg);
+  }
+  /* Full-width boxed toggles: chevron at the far end. */
+  details > summary.flex::after {
+    margin-left: auto;
   }
   details[open] > .reveal {
     animation: var(--animate-enter);
@@ -183,8 +232,35 @@
  * Dashboards: pages sit left-aligned beside the side column, and bordered boxes that
  * don't set their own fill read as white cards on the grey work area.
  */
-.dash-content > main { margin-inline: 0; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
+/* Every dashboard page (store, account, staff) uses the full width of the work area, whatever
+   width class the page itself sets. */
+/* One page width everywhere (header, footer, home sections, inner pages): full width, same side padding as the dashboards. */
+.page-x { width: 100%; margin-inline: 0; padding-inline: 1rem; }
+@media (min-width: 40rem) { .page-x { padding-inline: 1.5rem; } }
+@media (min-width: 64rem) { .page-x { padding-inline: 2rem; } }
+.site-main > main:not([data-narrow]):not([data-bleed]) { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; }
+@media (min-width: 40rem) { .site-main > main:not([data-narrow]):not([data-bleed]) { padding-inline: 1.5rem; } }
+@media (min-width: 64rem) { .site-main > main:not([data-narrow]):not([data-bleed]) { padding-inline: 2rem; } }
+.dash-content > main { margin-inline: 0; max-width: none; width: 100%; padding-inline: 1rem; padding-block: 1.5rem 3rem; }
 @media (min-width: 64rem) { .dash-content > main { padding-inline: 0; padding-block: 2rem 4rem; } }
 @layer base {
   .dash-content :where(.border):not([class*="bg-"]) { background-color: #fff; }
 }
+
+/* Dropdowns: our own chevron, set in from the border, with room so text never runs under it. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2352525b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.75 10 12.25l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1.15rem;
+  padding-right: 2.75rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select:not([multiple]):not([size]):hover,
+select:not([multiple]):not([size]):focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.75 10 12.25l4.5-4.5'/%3E%3C/svg%3E");
+}
+select:disabled { cursor: not-allowed; opacity: 0.6; }

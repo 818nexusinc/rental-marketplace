@@ -1,4 +1,5 @@
 import "server-only";
+import { stripePaymentIntentId } from "@/modules/payments/reference";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadBooking, payVendor, stripeFor } from "@/modules/booking/handover";
 import { stripeConnect } from "@/modules/payments/stripe-client";
@@ -71,7 +72,7 @@ export async function getOrderForStaff(orderNumber: string): Promise<StaffOrderV
     .order("created_at");
   return {
     id: r.id, order_number: r.order_number, status: r.status, total_charged_cents: r.total_charged_cents, is_sandbox: r.is_sandbox, created_at: r.created_at,
-    payment_intent: paid?.stripe_payment_intent_id ?? null,
+    payment_intent: paid?.stripe_payment_intent_id ? stripePaymentIntentId(paid.stripe_payment_intent_id) : null,
     refunded_cents: (paid?.refunds ?? []).filter((x) => x.status === "succeeded").reduce((s, x) => s + x.amount_cents, 0),
     vendor_paid: r.vendor_orders.some((vo) => vo.vendor_settlements.length > 0),
     bookings: r.vendor_orders.flatMap((vo) => vo.order_items.flatMap((oi) => oi.rental_bookings ? [{

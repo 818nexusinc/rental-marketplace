@@ -29,3 +29,6 @@ export async function requireStaff(returnTo: string): Promise<{ user: CurrentUse
 
 export const CAN_REVIEW_INSURANCE: StaffRole[] = ["insurance_ops", "compliance", "admin", "super_admin"];
 export const CAN_MODERATE_REVIEWS: StaffRole[] = ["support", "compliance", "admin", "super_admin"];
+
+export const ALL_STAFF_ROLES: StaffRole[] = ["support", "insurance_ops", "claims_reviewer", "compliance", "finance", "admin", "super_admin"];
+export const isStaffRole = (v: unknown): v is StaffRole => typeof v === "string" && (ALL_STAFF_ROLES as string[]).includes(v);

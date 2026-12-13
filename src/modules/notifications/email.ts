@@ -2,9 +2,10 @@ import "server-only";
 import { createSupabaseAdminClient, serviceKeyProblem } from "@/lib/supabase/admin";
 import type { Locale } from "@/modules/sharing/format";
 import { deliveryDecision, emailConfig } from "./delivery";
-import { renderEmail, type EmailTemplate } from "./templates";
+import { renderEmail, type EmailOverride, type EmailTemplate } from "./templates";
+import { cacheLife, cacheTag } from "next/cache";
 
-export interface Recipient { profile_id: string; email: string; display_name: string; locale: string }
+export interface Recipient { profile_id: string | null; email: string; display_name: string; locale: string }
 
 /**
  * Records one email and sends it when the mode allows. Never throws: a notification problem
@@ -19,7 +20,7 @@ export async function sendEmail(input: {
     const cfg = emailConfig();
     const locale: Locale = input.to.locale === "fr-CA" ? "fr-CA" : "en-CA";
     const sandbox = cfg.mode !== "production";
-    const rendered = renderEmail(input.email, locale, { sandbox });
+    const rendered = renderEmail(input.email, locale, { sandbox, override: await emailOverride(input.email.template, locale) });
     const db = createSupabaseAdminClient();
     const { data: row, error } = await db.from("email_messages").insert({
       dedupe_key: input.dedupeKey, template: input.email.template, to_profile_id: input.to.profile_id, to_email: input.to.email,
@@ -48,4 +49,14 @@ export async function sendEmail(input: {
   } catch (e) {
     console.error("email failed", e);
   }
+}
+
+/** Staff wording override for a template (Admin → Marketing), cached. */
+async function emailOverride(template: string, locale: Locale): Promise<EmailOverride | null> {
+  "use cache";
+  cacheTag("email-overrides");
+  cacheLife("hours");
+  const { data } = await createSupabaseAdminClient().from("email_template_overrides").select("subject_en, subject_fr, intro_en, intro_fr").eq("template", template).maybeSingle();
+  if (!data) return null;
+  return locale === "fr-CA" ? { subject: data.subject_fr, intro: data.intro_fr } : { subject: data.subject_en, intro: data.intro_en };
 }

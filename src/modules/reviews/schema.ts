@@ -1,11 +1,12 @@
+import { CONVERSATION_TEXT_RULE, noContact } from "@/modules/messages/safety";
 import { z } from "zod";
 
 export const reviewSchema = z.object({
   rating: z.coerce.number().int().min(1, "Choose 1 to 5 stars.").max(5, "Choose 1 to 5 stars."),
-  body: z.string().trim().max(2000, "Keep it under 2,000 characters.").default(""),
+  body: z.string().trim().max(2000, "Keep it under 2,000 characters.").refine(noContact(true), CONVERSATION_TEXT_RULE).default(""),
 });
 
-export const replySchema = z.string().trim().min(1, "Write a reply.").max(1000, "Keep it under 1,000 characters.");
+export const replySchema = z.string().trim().min(1, "Write a reply.").max(1000, "Keep it under 1,000 characters.").refine(noContact(true), CONVERSATION_TEXT_RULE);
 
 export const REVIEW_ERRORS: Record<string, { en: string; fr: string }> = {
   not_completed: { en: "You can review once the order is complete.", fr: "Vous pourrez donner un avis une fois la commande terminée." },

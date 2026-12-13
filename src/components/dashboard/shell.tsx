@@ -4,14 +4,14 @@ import type { ReactNode } from "react";
  * Frame shared by every dashboard (store, customer account, staff): a side column on wide screens,
  * a top strip with scrolling tabs on phones, and a quiet grey work area where cards sit in white.
  */
-export function DashboardShell({ side, children }: { side: ReactNode; children: ReactNode }) {
+export function DashboardShell({ side, notice, children }: { side: ReactNode; notice?: ReactNode; children: ReactNode }) {
   return (
     <div className="dash flex-1 bg-fog">
-      <div className="mx-auto w-full max-w-[1320px] lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8 lg:px-6">
+      <div className="w-full lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8 lg:px-8">
         <aside className="border-b border-line bg-white lg:sticky lg:top-4 lg:self-start lg:border-0 lg:bg-transparent lg:py-8">
           {side}
         </aside>
-        <div className="dash-content min-w-0">{children}</div>
+        <div className="dash-content min-w-0">{notice}{children}</div>
       </div>
     </div>
   );

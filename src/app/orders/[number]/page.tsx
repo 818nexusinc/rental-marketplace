@@ -15,6 +15,8 @@ import { OrderConversation } from "@/components/order-conversation";
 import { stars } from "@/modules/reviews/schema";
 import { formatCad } from "@/modules/sharing/format";
 import { ReviewForm } from "./review-form";
+import { ReturnBox } from "./return-box";
+import { saleReturnStatus } from "@/modules/booking/sale-returns";
 import { ORDER_STATUS } from "../status";
 import { cancelClaimAction, cancelOrderAction, cancelRequestAction, payRequestAction, uploadRenterPhoto } from "./actions";
 import { localTitle } from "@/lib/page-title";
@@ -69,7 +71,8 @@ async function OrderView({ params, searchParams }: Props) {
   const cancelError = typeof sp.cancel_error === "string" ? sp.cancel_error : null;
   const quote = order.status === "confirmed" && !giveaway ? await getCancellationQuote(order.id, "customer") : null;
   const delivery = giveaway ? null : await orderDeliveryAddress(order.id);
-  const [reviewState, convo] = await Promise.all([reviewStateForOrder(order.id), getConversation(order.order_number)]);
+  const [reviewState, convo, returns] = await Promise.all([reviewStateForOrder(order.id), getConversation(order.order_number),
+    isSale && !giveaway ? saleReturnStatus(order.order_number) : Promise.resolve(null)]);
   if (convo) await markRead(convo.conversation.vendor_order_id);
 
   return (
@@ -77,6 +80,7 @@ async function OrderView({ params, searchParams }: Props) {
       <header className="flex flex-col gap-2">
         <p className="text-sm text-zinc-500"><Link href="/orders" className="underline">{fr ? "Vos commandes" : "Your orders"}</Link></p>
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? `Commande ${order.order_number}` : `Order ${order.order_number}`}</h1>
+        {order.status !== "pending_payment" ? <Link href={`/invoice/${order.order_number}`} className="w-fit text-sm font-semibold text-rent underline">{fr ? "Voir la facture" : "View invoice"}</Link> : null}
         <span className={`w-fit rounded-full px-3 py-1 text-sm ${s?.tone ?? ""}`}>{s ? (fr ? s.fr : s.en) : order.status}</span>
       </header>
 
@@ -190,12 +194,12 @@ async function OrderView({ params, searchParams }: Props) {
           <summary className="cursor-pointer font-medium text-zinc-900">{isRental ? (fr ? "Annuler la réservation" : "Cancel booking") : (fr ? "Annuler l'achat" : "Cancel purchase")}</summary>
           <div className="mt-3 flex flex-col gap-3 text-sm">
             <p className="text-zinc-700">{quote.rule === "late_half"
-              ? (fr ? `La prise en charge est dans moins de 48 heures : vous serez remboursé de 50 %, soit ${money(quote.refundCents)}.`
-                    : `Pick-up is less than 48 hours away, so you get a 50% refund: ${money(quote.refundCents)}.`)
+              ? (fr ? `La prise en charge est proche (délai d'annulation de la boutique dépassé) : vous serez remboursé de 50 %, soit ${money(quote.refundCents)}.`
+                    : `Pick-up is inside the store's cancellation window, so you get a 50% refund: ${money(quote.refundCents)}.`)
               : (fr ? `Remboursement complet : ${money(quote.refundCents)}.` : `Full refund: ${money(quote.refundCents)}.`)}</p>
             <p className="text-xs text-zinc-500">{fr
-              ? "Règle : remboursement complet jusqu'à 48 heures avant la prise en charge, 50 % ensuite, aucune annulation après la prise en charge."
-              : "Rule: full refund up to 48 hours before pick-up, 50% after that, no cancellation once picked up."}</p>
+              ? "Règle : remboursement complet jusqu'au délai fixé par la boutique (24 à 72 heures avant la prise en charge, 48 par défaut), 50 % ensuite, aucune annulation après la prise en charge."
+              : "Rule: full refund up to the store's cutoff (24 to 72 hours before pick-up, 48 by default), 50% after that, no cancellation once picked up."}</p>
             <form action={cancelOrderAction} className="flex flex-col gap-2">
               <input type="hidden" name="order" value={order.order_number} />
               <label className="flex flex-col gap-1">{fr ? "Raison (facultatif)" : "Reason (optional)"}
@@ -208,6 +212,7 @@ async function OrderView({ params, searchParams }: Props) {
           </div>
         </details>
       ) : null}
+      {returns ? <ReturnBox orderNumber={order.order_number} status={returns} notice={typeof sp.return === "string" ? sp.return : undefined} fr={fr} locale={user.locale} /> : null}
       {convo ? <OrderConversation conversation={convo.conversation} messages={convo.messages} fr={fr} /> : null}
       {reviewState.canReview || reviewState.review ? (
         <section aria-labelledby="review" className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">

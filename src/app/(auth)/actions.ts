@@ -1,5 +1,7 @@
 "use server";
 
+import { noContact } from "@/modules/messages/safety";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -15,7 +17,8 @@ const isFr = (form: FormData) => form.get("ui") === "fr";
 
 function signUpSchema(fr: boolean) {
   return z.object({
-    displayName: z.string().trim().min(1, fr ? "Entrez votre nom" : "Enter your name").max(80),
+    displayName: z.string().trim().min(1, fr ? "Entrez votre nom" : "Enter your name").max(80)
+      .refine(noContact(false), fr ? "Votre nom ne peut pas contenir de numéro, de courriel ni de lien." : "Your name can't include a phone number, email or link."),
     email: z.email(fr ? "Entrez une adresse courriel valide" : "Enter a valid email address"),
     password: z.string().min(10, fr ? "Utilisez au moins 10 caractères" : "Use at least 10 characters"),
     terms: z.literal("on", { error: fr ? "Veuillez accepter les conditions pour continuer" : "Please accept the terms to continue" }),

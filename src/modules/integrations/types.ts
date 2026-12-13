@@ -52,10 +52,17 @@ export interface ShippingRate {
   expiresAt?: string;
 }
 
+export interface ShipmentPackage { weightKg: number; lengthCm: number; widthCm: number; heightCm: number }
+
 export interface ShippingProvider {
   readonly name: string;
-  requestRates(input: { originPostal: string; destinationPostal: string; packages: { weightKg: number; lengthCm: number; widthCm: number; heightCm: number }[] }):
+  requestRates(input: { originPostal: string; destinationPostal: string; packages: ShipmentPackage[] }):
     Promise<ProviderResult<ShippingRate[]>>;
+  /** Buys the label for a rate; returns tracking and a label document. */
+  buyLabel(input: { rateRef: string; shipmentId: string; idempotencyKey: string }):
+    Promise<ProviderResult<{ shipmentRef: string; trackingNumber: string; labelPdf: Uint8Array }>>;
+  cancelShipment(shipmentRef: string): Promise<ProviderResult<{ cancelled: boolean }>>;
+  track(shipmentRef: string): Promise<ProviderResult<{ status: string; events: { status: string; description: string; occurredAt: string; eventId: string }[] }>>;
 }
 
 // Insurance (phase 3, no provider chosen) --------------------------------------
@@ -64,4 +71,11 @@ export interface InsuranceProvider {
   readonly name: string;
   checkEligibility(input: { categorySlug: string; valueCents: number; rentalDays: number; province: string }):
     Promise<ProviderResult<{ eligible: boolean; reasons: string[] }>>;
+  /** A priced offer the customer can accept; never shown as cover until bound. */
+  quote(input: { orderId: string; valueCents: number; startsAt: string; endsAt: string; province: string }):
+    Promise<ProviderResult<{ quoteRef: string; premiumCents: number; deductibleCents: number; wordingUrl: string; expiresAt: string }>>;
+  /** Binds cover; only a confirmed policy reference makes an order insured. */
+  bind(input: { quoteRef: string; idempotencyKey: string }): Promise<ProviderResult<{ policyRef: string; certificateUrl: string }>>;
+  /** Claims are decided by the provider, never by the platform. */
+  fileClaim(input: { policyRef: string; description: string; evidencePaths: string[] }): Promise<ProviderResult<{ claimRef: string; status: string }>>;
 }

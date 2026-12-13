@@ -4,10 +4,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
 import { TrackRecord, RatingBadge, StoreReviews } from "@/components/store-reviews";
+import { StorePoliciesSection } from "@/components/store-policies";
 import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels } from "@/modules/sharing/format";
+import { verifiedDocumentKinds } from "@/modules/vendors/documents";
+import { JsonLd } from "@/components/json-ld";
 import { ListingCard } from "@/components/listing-card";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
@@ -58,6 +61,9 @@ async function StorefrontView({ params, searchParams }: Props) {
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="text-3xl font-semibold leading-tight text-ink sm:text-5xl">{store.display_name}</h1>
+            <JsonLd data={{ "@context": "https://schema.org", "@type": "Store", name: store.display_name, description: store.bio ?? undefined,
+              areaServed: store.service_area_text ?? undefined, image: store.logo_path ? publicStorageUrl(store.logo_path, "vendor-logos") : undefined,
+              sameAs: Object.values(store.social_profiles ?? {}).filter((u) => typeof u === "string" && u.startsWith("https://")) }} />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <RatingBadge handle={store.handle} fr={fr} />
               {store.service_area_text ? (
@@ -68,6 +74,7 @@ async function StorefrontView({ params, searchParams }: Props) {
               ) : null}
             </div>
             <TrackRecord handle={store.handle} fr={fr} />
+            <Suspense fallback={null}><VerifiedDocuments handle={store.handle} fr={fr} /></Suspense>
             {badges.length ? (
               <ul className="flex flex-wrap gap-2">
                 {badges.map((b) => (
@@ -114,6 +121,7 @@ async function StorefrontView({ params, searchParams }: Props) {
           )}
         </section>
 
+        <StorePoliciesSection handle={store.handle} fr={fr} />
         <StoreReviews handle={store.handle} fr={fr} />
       </div>
 
@@ -129,5 +137,17 @@ export default function StorefrontPage(props: Props) {
     <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-6 py-10"><div className="h-40 animate-pulse rounded-2xl bg-fog" /></div>}>
       <StorefrontView {...props} />
     </Suspense>
+  );
+}
+
+async function VerifiedDocuments({ handle, fr }: { handle: string; fr: boolean }) {
+  const kinds = await verifiedDocumentKinds(handle);
+  if (!kinds.length) return null;
+  const label: Record<string, [string, string]> = { business_licence: ["Business licence verified", "Licence d'entreprise vérifiée"], permit: ["Permit verified", "Permis vérifié"],
+    registration: ["Business registration verified", "Immatriculation vérifiée"], other: ["Documents verified", "Documents vérifiés"] };
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {kinds.map((k) => <li key={k} className="rounded-full bg-kelp-soft px-2.5 py-0.5 text-sm font-semibold text-kelp">{label[k]?.[fr ? 1 : 0]}</li>)}
+    </ul>
   );
 }

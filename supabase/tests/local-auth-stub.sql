@@ -48,3 +48,9 @@ grant usage on schema extensions to anon, authenticated, service_role;
 grant usage on schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
+-- As on Supabase, the API roles get every table in public by default when it's created; RLS and
+-- later migrations (revokes, column grants) narrow that. Tests must not re-grant afterwards, or
+-- they'd undo those migrations.
+grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;

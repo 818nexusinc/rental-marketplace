@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -11,6 +13,9 @@ import { submitReview } from "@/modules/reviews/reviews";
 import { addInspectionPhoto } from "@/modules/booking/inspections";
 import { frMessage } from "@/lib/i18n";
 import { reviewSchema } from "@/modules/reviews/schema";
+import { requestSaleReturn, withdrawSaleReturn } from "@/modules/booking/sale-returns";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { runAutomations } from "@/modules/vendors/automations";
 
 /** The claimer can't pick up a giveaway after all: give it back so someone else can claim it. */
 export async function cancelClaimAction(form: FormData): Promise<void> {
@@ -82,4 +87,27 @@ export async function uploadRenterPhoto(form: FormData): Promise<{ ok: true; url
   if (!/^[0-9a-f-]{36}$/.test(bookingId) || !(file instanceof Blob)) return { ok: false, error: frMessage("Choose a photo.", user.locale) };
   const r = await addInspectionPhoto(user.id, bookingId, stage, new Uint8Array(await file.arrayBuffer()), "renter");
   return r.ok ? r : { ok: false, error: frMessage(r.error, user.locale) };
+}
+
+export async function requestReturnAction(form: FormData): Promise<void> {
+  const order = String(form.get("order") ?? "");
+  if (!ORDER.test(order)) redirect("/orders");
+  await requireUser(`/orders/${order}`);
+  const reason = String(form.get("reason") ?? "").trim().slice(0, 1000);
+  if (await refuseContact([reason], true, "return")) redirect(`/orders/${order}?return=contact_blocked`);
+  const error = await requestSaleReturn(order, reason);
+  if (!error) {
+    const { data } = await (await createSupabaseServerClient()).from("orders").select("id").eq("order_number", order).maybeSingle();
+    if (data?.id) await runAutomations(data.id as string, "sale_return_requested");
+  }
+  redirect(`/orders/${order}?return=${error ?? "requested"}`);
+}
+
+export async function withdrawReturnAction(form: FormData): Promise<void> {
+  const order = String(form.get("order") ?? "");
+  const id = String(form.get("requestId") ?? "");
+  if (!ORDER.test(order) || !/^[0-9a-f-]{36}$/.test(id)) redirect("/orders");
+  await requireUser(`/orders/${order}`);
+  const error = await withdrawSaleReturn(id);
+  redirect(`/orders/${order}?return=${error ?? "withdrawn"}`);
 }

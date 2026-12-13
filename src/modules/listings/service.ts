@@ -45,6 +45,8 @@ export interface MyListing {
   share_code: string;
   photo_paths: string[];
   updated_at: string;
+  ex_rental?: boolean;
+  sku?: string | null;
   category: { slug: string; name_en: string; name_fr: string } | null;
   offers: {
     offer_type: "rent" | "sale";
@@ -54,14 +56,18 @@ export interface MyListing {
     deposit_cents: number;
     min_rental_days: number;
     booking_mode: "instant" | "request";
+    monthly_rate_cents: number | null;
+    duration_discounts: { min_days: number; percent: number }[] | null;
+    buffer_days: number | null;
+    late_fee_per_day_cents: number | null;
     sale_price_cents: number | null;
   }[];
   pools: { quantity_on_hand: number }[];
 }
 
-const LISTING_COLUMNS = `id, title, description, condition, brand, model, status, share_code, photo_paths, updated_at,
+const LISTING_COLUMNS = `id, title, description, condition, brand, model, status, share_code, photo_paths, updated_at, ex_rental, sku,
   category:categories(slug, name_en, name_fr),
-  offers:product_offers(offer_type, is_active, daily_rate_cents, weekly_rate_cents, deposit_cents, min_rental_days, booking_mode, sale_price_cents),
+  offers:product_offers(offer_type, is_active, daily_rate_cents, weekly_rate_cents, deposit_cents, min_rental_days, booking_mode, sale_price_cents, monthly_rate_cents, duration_discounts, buffer_days, late_fee_per_day_cents),
   pools:inventory_pools(quantity_on_hand)`;
 
 /** A store's listings, newest first (archived ones left out). RLS limits this to members. */

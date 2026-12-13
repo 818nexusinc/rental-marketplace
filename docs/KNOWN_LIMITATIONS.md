@@ -19,6 +19,21 @@
 - The item's deposit stands in for its replacement value in the ID threshold; listings don't record a replacement value yet. Address is only verified through the ID check.
 - Stripe Identity for Canada-based businesses is in public beta; live mode needs Stripe's approval.
 - Deposit card holds expire after about 7 days; longer rentals need re-authorization (not built). Capturing a deposit for damage needs the staff console (not built); for now problems open a case in `exception_items`.
-- One item per checkout; request-to-book items can't be booked online yet.
+- The cart takes pick-up, instant-book items only; delivery and request-to-book items are booked one at a time from their page. Purchases keep list prices (quotes are for rentals only).
 - Refunds after the vendor has been paid need a transfer reversal, which isn't built; staff see a message instead.
-- Staff roles are granted with SQL (`staff_roles` table); there's no screen for it yet.
+- Staff roles are managed at `/admin/staff` (super admins). The first super admin still has to be added with SQL.
+- Orders paid together from a cart store `<payment intent>/<order number>` as their payment reference; code that calls Stripe with a stored reference must use `stripePaymentIntentId()`.
+- Retention clean-up is built but every policy is off until a super admin approves it after a privacy review; photos in storage are not covered yet.
+- AI agents are off by default and can only suggest or prepare (autonomy 2). Of the spec's 23 agents, 4 are built (concierge, catalogue, pricing, vendor success); the rest are registered as "not built".
+- Shipping and customer insurance have no provider adapters: stores can prepare boxes and measurements, and staff can record corporate policies, but nothing ships and no order is insured.
+- Offline bookings recorded on the calendar aren't paid, held or protected through the platform; their amounts are for the store's own records.
+- The production build can't run in Claude's sandbox (Google Fonts is blocked there); Vercel builds every push.
+- Facebook import reads the person's own Facebook download or pasted text; it can't pull listings from their Facebook account (no API exists) and doesn't take listings down on Facebook. The download's exact layout isn't documented by Facebook, so the reader looks for listing-shaped records anywhere in the Marketplace files; if Facebook changes the layout, pasting still works.
+- Contact blocking catches written details (numbers, emails, links, app names, spelled-out digits, "text me", outside payment). Details hidden in photos or heavily disguised can still get through; repeated attempts open a trust case.
+- The content security policy allows inline scripts (needed with partial prerendering).
+- Not built on purpose: hourly rentals, cash on delivery, installments, multi-currency charging, other payment gateways, accounting sync (e.g. Xero), SMS. Each conflicts with in-app-only payments or needs a paid account.
+- Store plan billing and paid featured listings are off: nothing is charged. Reward points can't be spent yet.
+- There is no wishlist, so there is no "most wished-for" report.
+- Store agreements are each store's own text and haven't had legal review; the platform's template isn't marked legal-approved.
+- Barcode scanning uses the browser's built-in detector (Chrome/Android, recent Safari); elsewhere people type the code.
+- Map tiles come from OpenStreetMap's public servers, which suit light use only; heavier traffic needs a paid tile provider.

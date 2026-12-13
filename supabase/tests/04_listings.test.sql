@@ -7,7 +7,7 @@ insert into auth.users (id, email) values
 
 -- Supabase grants table privileges to signed-in users and leaves the rest to RLS; do the same here.
 grant usage on schema public, auth, storage to authenticated;
-grant all on all tables in schema public to authenticated;
+-- table grants come from the Supabase-like defaults in local-auth-stub.sql
 grant all on storage.objects to authenticated;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', false);

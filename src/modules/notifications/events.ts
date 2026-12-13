@@ -1,4 +1,5 @@
 import "server-only";
+import { runAutomations } from "@/modules/vendors/automations";
 import { siteUrl } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { coverageLabel } from "@/modules/protection/insurance-schema";
@@ -60,6 +61,7 @@ export function notifyOrderConfirmed(orderId: string) {
       await sendEmail({ dedupeKey: `${orderId}:confirmed:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
         email: { template: "order_confirmed_store", order: ctx.facts, url: storeOrdersUrl(ctx.orgId) } });
     }
+    await runAutomations(orderId, "order_confirmed");
   });
 }
 
@@ -71,6 +73,7 @@ export function notifyRequestReceived(orderId: string) {
       await sendEmail({ dedupeKey: `${orderId}:request:store:${s.profile_id}`, to: s, relatedType: "order", relatedId: orderId,
         email: { template: "request_received_store", order: ctx.facts, url: storeOrdersUrl(ctx.orgId) } });
     }
+    await runAutomations(orderId, "booking_request_received");
   });
 }
 
@@ -198,4 +201,18 @@ export function notifyNewMessage(vendorOrderId: string, fromSide: "customer" | "
         email: { template: "new_message", order: ctx.facts, url: `${orderUrl(ctx.facts.orderNumber)}#messages`, toStore: false, preview: text } });
     }
   });
+}
+
+/** Carts left untouched for a day get one reminder email (carts_to_remind marks them). */
+export async function notifyAbandonedCarts(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("carts_to_remind");
+  if (error) { console.error("cart reminders failed", error.message); return 0; }
+  const carts = (data ?? []) as { cart_id: string; profile_id: string; items: number }[];
+  for (const c of carts) {
+    await safely("cart_reminder", async () => {
+      const to = await customer(c.profile_id);
+      if (to) await sendEmail({ dedupeKey: `cart_reminder:${c.cart_id}`, to, email: { template: "cart_reminder", items: c.items, url: `${siteUrl()}/cart` }, relatedType: "cart", relatedId: c.cart_id });
+    });
+  }
+  return carts.length;
 }

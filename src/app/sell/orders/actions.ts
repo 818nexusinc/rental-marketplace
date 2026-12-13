@@ -1,5 +1,7 @@
 "use server";
 
+import { refuseContact } from "@/modules/messages/guard";
+
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { checkIn, handOver, respondToRequest } from "@/modules/booking/handover";
@@ -19,7 +21,7 @@ export async function handOverAction(form: FormData): Promise<void> {
   const store = String(form.get("store") ?? "");
   const bookingId = String(form.get("bookingId") ?? "");
   if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
-  const r = await handOver(user.id, bookingId);
+  const r = await handOver(user.id, bookingId, checklistFrom(form));
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
 }
 
@@ -30,7 +32,8 @@ export async function checkInAction(form: FormData): Promise<void> {
   const condition = form.get("condition") === "problem" ? "problem" : "ok";
   const note = String(form.get("note") ?? "");
   if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
-  const r = await checkIn(user.id, bookingId, condition, note);
+  if (await refuseContact([note], true, "inspection")) redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=contact_blocked`);
+  const r = await checkIn(user.id, bookingId, condition, note, checklistFrom(form));
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
 }
 
@@ -90,6 +93,7 @@ export async function rateCustomerAction(form: FormData): Promise<void> {
   const rating = Number(form.get("rating"));
   const note = String(form.get("note") ?? "").slice(0, 500);
   if (!UUID.test(store) || !/^RM-[0-9A-F]{10}$/.test(order)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
+  if (await refuseContact([note], true, "rating")) redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=contact_blocked`);
   const problem = await rateCustomer(store, order, rating, note);
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${problem ? (problem === "invalid_rating" ? "rating_missing" : "rating_failed") : "rated"}`);
 }
@@ -104,4 +108,11 @@ export async function storeRefundAction(form: FormData): Promise<void> {
     ? "store_refund_too_much"
     : await startStoreRefund(user.id, store, order, cents, String(form.get("reason") ?? "").slice(0, 400));
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${notice}`);
+}
+
+/** Which checklist lines were ticked ("check_<n>" = on), by line number. */
+function checklistFrom(form: FormData): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (let i = 0; i < 20; i++) out[String(i)] = form.get(`check_${i}`) === "on";
+  return out;
 }

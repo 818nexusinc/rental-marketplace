@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-08. A feature is done only when UI, backend, data, permissions, errors,
+Last updated: 2026-12-10. A feature is done only when UI, backend, data, permissions, errors,
 audit, integration status, tests and docs are all in place (spec §111).
 
 ## Phase 0: Foundation (in review)
@@ -139,7 +139,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `/sell/orders` shows sales waiting for pick-up; "Customer picked it up" completes the sale and transfers the vendor's share (price minus 10%)
 - [x] Customer order page and staff order page show purchases; staff refunds work before pick-up
 - [ ] Shipping and local delivery for purchases (Freightcom deferred)
-- [ ] Returns policy for purchases (refunds after pick-up need transfer reversals)
+- [x] Returns policy for purchases (see the returns slice below)
 
 ## Phase 1 slice: giveaways (in review)
 
@@ -196,7 +196,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] Google Geocoding (server key, off until set): store pick-up addresses are placed on the map at onboarding or on the next dashboard visit; street-level matches with the right postal code count as validated, others ask the store to check the address
 - [x] Browse: "Near" a postal code or town (geocoded, cached a week), "Use my location" (browser, rounded to ~1 km), radius 5 to 100 km, nearest first with approximate distance on each card
 - [ ] Address autocomplete while typing (Places Autocomplete; needs a browser key)
-- [ ] Delivery zones (distance check against the store's delivery radius at checkout)
+- [x] Delivery zones: `delivery_quote` checks the store's radius once both addresses are on the map (towns list until then)
 - [ ] Re-geocoding when a store edits its address (no address editing yet)
 
 ## Phase 1 slice: AI listing assistant (in review)
@@ -270,7 +270,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 - `/account/privacy`: what we keep in plain words, "Download my data" (JSON of every table tied to the account, logged, 5 a day) and "Ask to close my account" (staff case due in 30 days, can be withdrawn).
 - `docs/PRIVACY_MODEL.md`: data inventory, who sees what, proposed retention, open questions. Draft for privacy/legal review.
 - Migration 0034 (`privacy_requests`, `log_data_export`, `request_account_closure`, `withdraw_account_closure`); test `29_privacy_requests`.
-- Not yet: automated closure/anonymisation, retention clean-up jobs, privacy policy text.
+- Closure and retention: see the privacy follow-up slice below. Not yet: privacy policy text (needs a lawyer).
 
 ## Phase 1 slice: risk rules at checkout (in review)
 
@@ -284,7 +284,7 @@ audit, integration status, tests and docs are all in place (spec §111).
 
 - [x] `0036`: `refund_split` (one place for how a refund divides: HST, each store's share, commission), `record_refund` takes `p_after_payout` (default keeps the old "vendor already paid" guard), `transfer_reversals` table and `record_transfer_reversal` (idempotent per Stripe reversal; never more than the store's share of that refund or what's left of its transfer). Ledger: the refund leaves the paid store owing its share; the reversal clears it
 - [x] `/admin/orders/[number]`: Refund is offered after payout too; the store's share is reversed from its Stripe transfer. Any share that can't be reversed opens a critical "Recover ... from the store" case
-- Not yet: returns policy for purchases (when a customer may ask for a refund after pick-up).
+- Returns policy for purchases: done (returns slice below).
 
 ## Phase 1 slice: French for the everyday pages
 
@@ -367,3 +367,158 @@ audit, integration status, tests and docs are all in place (spec §111).
 - [x] `0045`: `record_refund` now accepts the owner of the order's only store as approver (`app.can_approve_refund`), not only finance/admin staff; `refunds.approved_by_store` records which store refunded; `store_refundable` tells the owner what is left to refund per order
 - [x] `/sell/orders`: "Refund the customer" on paid orders (owner only): amount up to what's left, reason shown to the customer; same money path as staff refunds (before payout the store's share comes off what it's owed, after payout it's reversed from the transfer; failures open a critical staff case)
 - Not yet: emailing the customer about the refund, managers refunding, refunds on orders with several stores (staff only)
+
+
+## Build-out of 2026-12-09/10 (all phases, buildable parts)
+
+Founder asked to "complete the entire build" of everything buildable. Each item below has a
+migration with database invariant tests (`supabase/tests/41`-`53`), English and French screens,
+audit events, and passes lint, typecheck, unit tests and DB tests; every push built on Vercel.
+**Migrations `0046`-`0058` must be applied to the Supabase project (`supabase db push`) before
+these screens work on the preview.**
+
+### Phase 1 completion
+- [x] Store teams (`0046`, `/sell/team`, `/join/[token]`): owners invite by email with a role, single-use 14-day links (hash stored), matching confirmed account only; change roles, remove, leave; ownership never moves this way
+- [x] Staff roles screen (`0047`, `/admin/staff`): super admins grant/revoke; last super admin protected
+- [x] Returns for purchases (`0048`, `/sell/returns`, order page): per-store window (none/7/14/30 days) copied onto each order; buyer asks, store accepts/declines (decline opens a case), refund closes the return; policy shown in the Buy box
+- [x] Message safety (`0049`): off-platform payment requests and shared contact details get a note; payment requests open one staff case per conversation
+- [x] Account closure and retention (`0050`, `/admin/privacy`): closure blocked while anything is open; removes personal details, hides stores, blocks sign-in. Retention policies start **off** until a super admin approves each
+- [x] Store details (`0051`, `/sell/settings`): name, bio, pick-up address with re-geocoding; logo upload (`0055`)
+- [x] AI listing drafts in the vendor's language (Canadian French for French-speaking vendors)
+- [ ] Demo seed data, address autocomplete (needs a browser Maps key), lighter giver dashboard
+
+### Phase 4: Vendor Business OS
+- [x] Calendar and blocks (`0052`, `/sell/calendar`): block dates for offline bookings, maintenance, own use; blocks are pool reservations so they can't overlap bookings
+- [x] Insights (`0053`, `/sell/insights`): 12-month totals, monthly chart with table view, per-item earnings, booked share of unit-days, visits
+- [x] Cart (`0054`, `/cart`): rentals and purchases from any stores in one Stripe Checkout; one order per item through the same functions; payment reference `<pi>/<order>` per grouped order; pick-up and instant-book only
+- [x] Storefront extras (`0055`): store policies on the store page, logo, embeddable item card (`/embed/l/[code]`)
+- [ ] Procurement, QuickBooks sync, custom domains (need outside accounts)
+
+### Phase 5: AI workforce
+- [x] Agent registry (`0056`, `/admin/ai`): 23 agents, all off, autonomy capped at 2 (prepare), daily limits, runs logged
+- [x] Concierge on `/browse`: description to filters; search stays deterministic
+- [x] Pricing proposals and store summary on `/sell/insights`: owner/manager applies each; refused if out of range or the price moved
+- [x] Automatic messages (`/sell/automations`): trigger to message, once per rule and order, versioned
+- [ ] The other 19 agents (registered, marked "not built"); visual workflow builder with branches/delays
+
+### Phase 6: advanced commerce
+- [x] Rental quotes (`0057`, `/quotes`, `/sell/quotes`): customer asks, store quotes a total and deposit, customer pays through the normal rental path within 7 days
+- [x] Ex-rental sales: flag plus "rented N times here" from completed rentals
+- [ ] Bundles, subscriptions (deferred); rent-to-own and international (blocked on legal approval)
+
+### Phases 2 and 3 (providers still off)
+- [x] Shipping prep (`0058`, `/sell/shipping`): packaging profiles, per-item box and weight, readiness list; shipment and tracking-event tables; provider interface for rates, labels, tracking
+- [x] Corporate insurance register (`/admin/corporate-insurance`); insurance provider interface for quote, bind, claims
+- [ ] Freightcom adapter (needs account and permission); insurance adapter (needs a licensed partner); claims centre
+
+## 2026-12-10: founder requests
+
+- [x] Backend pages: seller, admin and account pages show a banner when the database is behind the
+      code (`EXPECTED_SCHEMA_VERSION` vs `public.schema_version()`), and an error panel with retry
+      instead of a blank page. **Run `npx supabase db push` to apply migrations 0046 to 0062**; pages
+      such as the calendar need them.
+- [x] Dashboard pages use the full width.
+- [x] Give away hero photo: a neighbour handing a box to another.
+- [x] Import from Facebook Marketplace (`/sell/import`): Facebook's "Download your information"
+      ZIP/JSON (read in the browser, photos included) or a pasted listing become drafts.
+- [x] Contact details and outside payment refused everywhere people write (0059; see PRIVACY_MODEL).
+- [x] Privacy hardening (0060): direct profile/store writes removed, private store columns hidden,
+      signed-out access to personal tables removed, order-address reduction (retention kind, off
+      until approved), security headers.
+- [x] Snap and post (`/post`, migration 0063): photos, then one short screen (way, price, title,
+      category, condition), then Publish. The first listing creates a personal store from just a
+      postal code and town ("First L.", no street needed). Header and phone "List" buttons, the
+      home page and Give away all start here; the full form and business onboarding stay available.
+      The AI writes the draft when `ANTHROPIC_API_KEY` is set and AI is switched on; otherwise the
+      title, price and category guess are filled from what the person types. A "similar items
+      here" price range comes from published listings in the same category.
+
+## Rental software feature set and industry challenges (2026-12-13, migrations 0064–0071)
+
+Built from the founder's request for a full rental-software feature set and measures for common
+rental-business problems. Payments stay in-app only, support staff get a read-only view, and paid
+features are built but switched off.
+
+- [x] Pricing (0064): monthly rates, longer-rental discounts, seasonal and date-range prices, closed
+      days and dates (not charged, not bookable as start/end), bulk discounts on sales (checked by the
+      database), a cleaning/turnaround buffer between rentals, late-return fees (2-hour grace, taken
+      through a staff case, never automatically), and each store's own cancellation cutoff (24–72 h).
+- [x] Add-ons, agreements, checklists (0065): optional extras priced per rental; each store's rental
+      agreement, versioned, signed at checkout by typed name, and stored append-only with its hash;
+      pick-up and return checklists recorded at handover; printable invoices at `/invoice/[number]`.
+- [x] Licences and permits (0066): stores upload documents to private storage; staff approve; approved
+      ones show as "verified" on the store page.
+- [x] Catalog (0067): SKUs and barcodes, scanning with the phone camera (`/sell/scan`), QR labels
+      (`/sell/labels`), listing files (manuals, spec sheets), low-stock alerts, a shared catalog stores
+      can copy from or ask staff to add to, and category filters with values on each listing.
+- [x] Search (0068): price range, available dates, category filters, sorting, grid/list/map view
+      (approximate points only), compare up to 4 listings.
+- [x] Content and SEO (0069): pages, blog, FAQ, collections, homepage banners, seasonal theme,
+      header/footer links, social accounts, Product/Organization/WebSite structured data, sitemap, robots.
+- [x] Promotions (0070): store promo codes (checked by the database at checkout), reward points earned
+      on completed live orders (spending is off), featured listings with view/click counting (no
+      charging), "rented together" suggestions, abandoned-cart reminders, editable email wording.
+- [x] Admin tools (0071): approval queue for listings and new stores with switches to check every
+      listing or every new store; at most 3 new stores per person per day (adjustable); commission by
+      store plan or category; store plans (billing off, enforced in the database); custom store sign-up
+      questions; account suspension (blocks orders and publishing); read-only support view that needs a
+      reason and is shown to the store; sales, product, refund, store, customer and inventory reports.
+
+How this addresses common rental-business problems: double bookings (database exclusion constraints
+plus buffers), damage and late returns (checklists, deposits held, late fees through staff cases),
+pricing complexity (rules above, all computed by deterministic code and frozen on the order), manual
+paperwork (signed agreements, invoices, documents), inventory tracking (SKU/barcode, scan, low stock),
+customer trust (verified documents, reviews, in-app-only messages and payments), discoverability (SEO,
+collections, featured listings), and oversight (approvals, suspensions, reports, audited support view).
+
+## "Looking for" requests (2026-12-13, migration 0072)
+
+- [x] Anyone signed in can ask for an item at `/requests/new`: what it is, rent/buy/free (any mix),
+      optional details, category, budget and dates, town and postal code. Only the first name and
+      last initial, the town and the first three postal characters are shown. NB only; 5 open
+      requests per person; they stay open 30 days and can be reopened.
+- [x] `/requests` lists open requests with search and filters; the home page shows the newest
+      ("Wanted nearby"); the header, footer, account page and empty search results link to it.
+- [x] People who have the item answer with a listing: "List it now" opens snap-and-post filled in
+      from the request and sends the new listing to the asker when it goes live; store owners and
+      managers can also send one of their live listings with a short note. The asker gets an email.
+- [x] The asker sees the answers as listing cards, can decline one, mark the request found or close
+      it. Deals then happen through the normal listing checkout, so payments and messages stay in-app.
+- [x] Store dashboards show open requests in the categories they list in.
+- [x] Contact details are refused in requests and notes (database and app). Staff can take a
+      request down from Admin → Approvals (logged).
+
+## Polish pass (2026-12-13)
+
+- [x] Database: migrations 0046–0072 applied to the Supabase project (via the connector) and checked
+      function-for-function against the tested local copy; the migration history now uses the
+      file numbers, so `scripts/db-push.sh` sees everything as applied.
+- [x] Listing photos are never cropped: shown whole in their frame, with a soft blurred fill
+      (`src/components/fit-image.tsx`) on cards, the listing gallery, browse list, compare, and the
+      seller's own previews.
+- [x] Home hero slider keeps running under the pointer; back, pause/play and forward buttons.
+      Reduced-motion devices start paused (play still works).
+- [x] "Open a store" button removed from the header (and the home empty state now points to
+      "Post an item"). The footer link and account menu entry remain for businesses.
+- [x] Dropdowns: one drawn chevron set in from the border for every select, and the same chevron on
+      every expandable section, turning when open.
+- [x] One page width everywhere: header, footer, home sections and all inner pages are full width
+      with the dashboards' side padding (`.page-x`, `.site-main > main`). Sign-in/up keep a small card.
+- [x] Multi-step forms with a step list beside the form on wide screens and auto-save
+      (`src/components/form-draft.tsx`): drafts are kept in the browser only, offered back with
+      "Start over", cleared when sent; passwords, files and hidden fields are never kept. Stepped:
+      store set-up, listing editor, insurance certificate, ask for an item, promo codes, store
+      pricing rules, store details, staff page/blog editor, corporate insurance register.
+      Auto-save without steps: store rental terms, site settings.
+- [x] Fixed: the cart's promo code box was inside each item's Remove form, so codes never reached
+      checkout. The cart now has a checkout panel beside the items.
+
+## Home page sections (2026-12-13)
+
+- [x] Hero runs edge to edge again (the home page opts out of the page padding with `data-bleed`).
+- [x] Under the hero, one band each for Rent, Buy, Give away and Wanted (`src/app/home-modes.tsx`):
+      a sliding featured picture (cross-fade, keeps going under the pointer, runs only on screen,
+      still for reduced motion) beside a 3-across carousel of what's available (2 on tablets, 1 and a
+      peek on phones), each with "Show all" to /browse?mode=… or /requests. Sides alternate. Empty
+      sections invite people to post. Wanted has its own colour (violet, `--color-want`).
+- [x] The mixed "New near you" shelf and the separate "Wanted nearby" strip were replaced by these.

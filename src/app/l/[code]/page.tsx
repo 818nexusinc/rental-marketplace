@@ -2,6 +2,12 @@ import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/json-ld";
+import { CompareBar, CompareToggle } from "@/components/compare-tray";
+import { listingAttachments } from "@/modules/listings/catalog";
+import { relatedCodes } from "@/modules/content/featured";
+import { listingCardsByCodes } from "@/modules/catalogue/browse";
+import { ListingCard } from "@/components/listing-card";
 import { TrackRecord, RatingBadge } from "@/components/store-reviews";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
@@ -13,6 +19,8 @@ import { getPublicListing, type PublicListing } from "@/modules/sharing/queries"
 import { BuyBox } from "./buy-box";
 import { GiveawayBox } from "./giveaway-box";
 import { RentalDates } from "./rental-dates";
+import { QuoteBox } from "./quote-box";
+import { ListingHistory } from "./listing-history";
 import { Gallery } from "./gallery";
 
 type Props = {
@@ -94,7 +102,7 @@ async function ListingView({ params, searchParams }: Props) {
   const kindLabel = giveaway ? (fr ? "Gratuit" : "Free") : canRent ? (fr ? "Location" : "Renting") : (fr ? "Achat" : "Buying");
 
   return (
-    <article className={`relative isolate mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 ${theme}`}>
+    <article className={`page-x relative isolate py-6 sm:py-8 ${theme}`}>
       <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-accent-soft to-transparent sm:h-56 xl:-inset-x-24 xl:rounded-b-[40px]" />
       <nav aria-label={fr ? "Fil d'Ariane" : "Breadcrumb"} className="mb-4 flex flex-wrap items-center text-sm text-zinc-600">
         <span className="mr-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 font-semibold text-white"><span aria-hidden="true" className="mark bg-white" />{kindLabel}</span>
@@ -113,6 +121,8 @@ async function ListingView({ params, searchParams }: Props) {
               <p className="max-w-[70ch] whitespace-pre-line leading-relaxed text-zinc-700">{listing.description}</p>
             </section>
           ) : null}
+          <Suspense fallback={null}><ListingFiles code={listing.share_code} fr={fr} /></Suspense>
+          <Suspense fallback={null}><RentedTogether code={listing.share_code} locale={fr ? "fr-CA" : "en-CA"} /></Suspense>
           <div className="hidden lg:block">{vendor}</div>
         </div>
 
@@ -122,6 +132,21 @@ async function ListingView({ params, searchParams }: Props) {
               {pills.map((p) => <li key={p.label} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`mark ${p.cls}`} />{p.label}</li>)}
             </ul>
             <h1 className="text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">{listing.title}</h1>
+            <CompareToggle code={listing.share_code} fr={fr} />
+            <JsonLd data={{
+              "@context": "https://schema.org", "@type": "Product", name: listing.title, description: listing.description || undefined,
+              image: listing.photo_paths.slice(0, 5).map((p) => publicStorageUrl(p)),
+              itemCondition: `https://schema.org/${listing.condition === "new" ? "NewCondition" : "UsedCondition"}`,
+              brand: undefined,
+              offers: [
+                ...(listing.daily_rate_cents != null ? [{ "@type": "Offer", price: (listing.daily_rate_cents / 100).toFixed(2), priceCurrency: "CAD", availability: "https://schema.org/InStock",
+                  priceSpecification: { "@type": "UnitPriceSpecification", price: (listing.daily_rate_cents / 100).toFixed(2), priceCurrency: "CAD", unitCode: "DAY" },
+                  seller: { "@type": "Organization", name: listing.vendor_name }, businessFunction: "http://purl.org/goodrelations/v1#LeaseOut" }] : []),
+                ...(listing.sale_price_cents != null ? [{ "@type": "Offer", price: (listing.sale_price_cents / 100).toFixed(2), priceCurrency: "CAD", availability: "https://schema.org/InStock",
+                  seller: { "@type": "Organization", name: listing.vendor_name } }] : []),
+              ],
+            }} />
+            <CompareBar fr={fr} />
             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {canRent ? (
                 <span className="text-2xl font-semibold text-ink tabular-nums">{whole(listing.daily_rate_cents!)}<span className="text-base font-normal text-zinc-600">{fr ? " /jour" : " /day"}</span></span>
@@ -136,6 +161,7 @@ async function ListingView({ params, searchParams }: Props) {
               ) : null}
               {giveaway ? <span className="text-2xl font-semibold text-give">{fr ? "Gratuit" : "Free"}</span> : null}
             </p>
+            {canBuy ? <Suspense fallback={null}><ListingHistory code={listing.share_code} fr={fr} /></Suspense> : null}
             {canRent && listing.deposit_cents ? (
               <p className="flex items-start gap-2 rounded-xl bg-rent-soft px-4 py-3 text-sm text-ink">
                 <svg viewBox="0 0 20 20" className="mt-0.5 h-4 w-4 shrink-0 text-rent" aria-hidden="true"><path d="M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
@@ -155,6 +181,7 @@ async function ListingView({ params, searchParams }: Props) {
                 lang={fr ? "fr" : null} />
             </Suspense>
           ) : null}
+          {canRent ? <QuoteBox listing={listing} locale={locale} lang={fr ? "fr" : null} error={typeof sp.quote_error === "string" ? sp.quote_error : undefined} /> : null}
           {giveaway ? (
             <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl border border-line bg-white" />}>
               <GiveawayBox listing={listing} locale={locale} lang={fr ? "fr" : null}
@@ -193,8 +220,36 @@ async function ListingView({ params, searchParams }: Props) {
 
 export default function ListingPage(props: Props) {
   return (
-    <Suspense fallback={<div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.4fr_1fr]"><div className="aspect-[4/3] animate-pulse rounded-2xl bg-fog" /><div className="h-80 animate-pulse rounded-2xl bg-fog" /></div>}>
+    <Suspense fallback={<div className="page-x grid gap-8 py-12 lg:grid-cols-[1.4fr_1fr]"><div className="aspect-[4/3] animate-pulse rounded-2xl bg-fog" /><div className="h-80 animate-pulse rounded-2xl bg-fog" /></div>}>
       <ListingView {...props} />
     </Suspense>
+  );
+}
+
+async function ListingFiles({ code, fr }: { code: string; fr: boolean }) {
+  const files = await listingAttachments(code);
+  if (!files.length) return null;
+  return (
+    <section aria-labelledby="files" className="flex flex-col gap-2">
+      <h2 id="files" className="text-xl font-semibold text-ink">{fr ? "Documents" : "Documents"}</h2>
+      <ul className="flex flex-col gap-1">
+        {files.map((f) => (
+          <li key={f.id}><a href={publicStorageUrl(f.path, "listing-files")} target="_blank" rel="noreferrer" className="font-medium text-rent underline">{f.title}</a>
+            <span className="text-sm text-zinc-500"> · {Math.max(1, Math.round(f.bytes / 1024))} KB</span></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+async function RentedTogether({ code, locale }: { code: string; locale: "en-CA" | "fr-CA" }) {
+  const cards = await listingCardsByCodes(await relatedCodes(code));
+  if (!cards.length) return null;
+  const fr = locale === "fr-CA";
+  return (
+    <section aria-labelledby="together" className="flex flex-col gap-3">
+      <h2 id="together" className="text-xl font-semibold text-ink">{fr ? "Souvent loués ensemble" : "Often rented together"}</h2>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">{cards.slice(0, 6).map((l) => <li key={l.share_code}><ListingCard listing={l} locale={locale} /></li>)}</ul>
+    </section>
   );
 }

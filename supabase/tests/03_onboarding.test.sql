@@ -16,8 +16,7 @@ do $$ begin
 end $$;
 
 grant usage on schema public, auth to authenticated;
-grant select, update on public.organizations to authenticated;
-grant select on public.fulfilment_locations, public.addresses, public.organization_members to authenticated;
+-- table grants come from the Supabase-like defaults in local-auth-stub.sql
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false);
 
@@ -49,8 +48,13 @@ begin
   exception when raise_exception then if sqlerrm <> 'legal_name_required' then raise; end if;
   end;
 
-  -- Vendors can edit their bio but not platform-controlled fields
-  update public.organizations set bio = 'Tools for every job' where id = v_org;
+  -- Browsers can't write stores directly (0060): details change through update_store_details,
+  -- and platform-controlled fields not at all.
+  begin
+    update public.organizations set bio = 'Tools for every job' where id = v_org;
+    raise exception 'expected direct update refused';
+  exception when insufficient_privilege then null;
+  end;
   begin
     update public.organizations set payouts_enabled = true where id = v_org;
     raise exception 'expected protected_field';
@@ -60,10 +64,16 @@ end $$;
 
 -- Another user cannot edit this vendor
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
-update public.organizations set bio = 'hijacked' where handle = 'dieppe-tools';
+do $$ begin
+  begin
+    update public.organizations set bio = 'hijacked' where handle = 'dieppe-tools';
+    raise exception 'expected refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 reset role;
 do $$ begin
-  assert (select bio from public.organizations where handle = 'dieppe-tools') = 'Tools for every job', 'other user cannot edit';
+  assert (select bio from public.organizations where handle = 'dieppe-tools') is distinct from 'hijacked', 'other user cannot edit';
 end $$;
 
 \echo 'onboarding invariants passed'

@@ -18,7 +18,7 @@ const SYSTEM = `You help people in New Brunswick, Canada list items on a local r
 From the photos and the owner's notes, draft a listing the owner will review and edit.
 - Describe only what the photos show or the notes say. Don't invent specifications, accessories, ages or history; if something matters and is unknown, put it in check_before_publishing.
 - Never say or imply the item, the rental or the renter is insured, protected or guaranteed, and don't mention warranties.
-- Write plain, friendly English (French if the notes are in French). No emojis, no ALL CAPS, no hype.
+- Write in the language you're told to use. Plain and friendly; no emojis, no ALL CAPS, no hype.
 - Prices are in Canadian dollars and are only suggestions: base daily rates on typical local rental shops and peer rentals, deposits on the cost of likely damage, sale prices on fair used value. Use null when an offer type doesn't fit.
 - Pick the single best category from the list given.`;
 
@@ -28,7 +28,16 @@ export type DraftResult = { ok: true; draft: ListingDraft } | { ok: false; error
  * Drafts a listing from the store's uploaded photos and notes with Claude. The caller has
  * checked the person may manage this store's listings.
  */
-export async function draftListing(input: { userId: string; organizationId: string; photoPaths: string[]; notes: string }): Promise<DraftResult> {
+/** Write in the vendor's language unless their notes are clearly in the other one. */
+export function draftLanguage(locale: string, notes: string): "English" | "Canadian French" {
+  const frenchWords = (notes.match(/\b(le|la|les|un|une|des|et|avec|pour|est|très|bon|état|neuf|usagé|à|vendre|louer)\b/gi) ?? []).length;
+  const englishWords = (notes.match(/\b(the|a|an|and|with|for|is|very|good|condition|new|used|sell|rent)\b/gi) ?? []).length;
+  if (frenchWords >= 3 && frenchWords > englishWords) return "Canadian French";
+  if (englishWords >= 3 && englishWords > frenchWords) return "English";
+  return locale === "fr-CA" ? "Canadian French" : "English";
+}
+
+export async function draftListing(input: { userId: string; organizationId: string; photoPaths: string[]; notes: string; locale?: string }): Promise<DraftResult> {
   if (!assistantEnabled()) return { ok: false, error: "The listing assistant isn't switched on yet." };
   const notes = input.notes.trim().slice(0, 1000);
   const paths = input.photoPaths.filter((p) => p.startsWith(`${input.organizationId}/`) && /^[0-9a-f-]+\/[0-9a-f-]+\.(webp|jpg|jpeg|png)$/.test(p)).slice(0, MAX_DRAFT_PHOTOS);
@@ -68,7 +77,7 @@ export async function draftListing(input: { userId: string; organizationId: stri
         role: "user",
         content: [
           ...images,
-          { type: "text", text: `Categories:\n${categoryList}\n\nOwner's notes: ${notes || "(none)"}` },
+          { type: "text", text: `Write the title, description and check list in ${draftLanguage(input.locale ?? "en-CA", notes)}.\n\nCategories:\n${categoryList}\n\nOwner's notes: ${notes || "(none)"}` },
         ],
       }],
     });

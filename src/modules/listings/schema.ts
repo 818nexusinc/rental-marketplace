@@ -1,3 +1,4 @@
+import { noContact, PUBLIC_TEXT_RULE } from "@/modules/messages/safety";
 import { z } from "zod";
 
 export const CONDITIONS = [
@@ -43,8 +44,8 @@ export const listingSchema = z
     organizationId: z.uuid(),
     productId: z.uuid().optional(),
     category: z.string().min(1, "Choose a category"),
-    title: z.string().trim().min(3, "Give your item a short name").max(120),
-    description: z.string().trim().max(4000).default(""),
+    title: z.string().trim().min(3, "Give your item a short name").max(120).refine(noContact(false), PUBLIC_TEXT_RULE),
+    description: z.string().trim().max(4000).refine(noContact(false), PUBLIC_TEXT_RULE).default(""),
     condition: z.enum(["new", "like_new", "good", "fair", "refurbished"]),
     brand: z.string().trim().max(60).default(""),
     model: z.string().trim().max(60).default(""),
@@ -123,7 +124,9 @@ export const LISTING_ERRORS: Record<string, { field?: keyof ListingInput; messag
   title_required: { field: "title", message: "Give your item a short name" },
   quantity_invalid: { field: "quantity", message: "Enter a number from 1 to 999" },
   quantity_below_reserved: { field: "quantity", message: "Some units are already booked. Keep at least that many." },
-  store_not_active: { message: "Your store isn't active, so listings can't go live yet." },
+  store_not_active: { message: "Your store isn't active yet. New stores may need a quick check by our team before listings go live." },
+  plan_listing_limit: { message: "Your plan's listing limit is reached. Pause another listing first." },
+  account_suspended: { message: "Your account is suspended, so listings can't go live." },
   location_required: { message: "Add a pickup location to your store first." },
   listing_locked: { message: "This listing can no longer be changed." },
   listing_not_found: { message: "We couldn't find that listing." },

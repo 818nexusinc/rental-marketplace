@@ -15,7 +15,10 @@ async function Orders() {
   const [orders, unread] = await Promise.all([listMyOrders(user.id), unreadByOrder()]);
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? "Vos commandes" : "Your orders"}</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? "Vos commandes" : "Your orders"}</h1>
+        <p className="flex gap-4 text-sm"><Link href="/quotes" className="underline">{fr ? "Vos soumissions" : "Your quotes"}</Link><Link href="/cart" className="underline">{fr ? "Panier" : "Cart"}</Link></p>
+      </div>
       {orders.length === 0 ? (
         <p className="text-zinc-600">{fr ? "Aucune commande pour l'instant." : "No orders yet."} <Link href="/browse" className="text-emerald-800 underline">{fr ? "Parcourir" : "Browse items"}</Link></p>
       ) : (

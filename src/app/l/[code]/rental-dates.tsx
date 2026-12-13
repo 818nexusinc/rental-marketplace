@@ -5,13 +5,16 @@ import { availableForRange, getAvailability, type DayAvailability } from "@/modu
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import type { PublicListing } from "@/modules/sharing/queries";
 import { modeFromEnv } from "@/modules/integrations/registry";
-import { bookRental } from "./actions";
+import { addToCartAction, bookRental } from "./actions";
 import { taxEnabled } from "@/modules/payments/tax";
+import { getListingPricing } from "@/modules/pricing/extras";
+import { getListingAddons, getListingAgreement } from "@/modules/booking/rental-extras";
 import { DeliveryOption } from "./delivery-option";
 
 const CALENDAR_DAYS = 56;
 
 const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
+  cart_full: { en: "Your cart is full (10 items). Check out or remove something first.", fr: "Votre panier est plein (10 articles). Payez ou retirez un article d'abord." },
   email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
   insufficient_inventory: { en: "Someone just booked those dates. Try other dates.", fr: "Ces dates viennent d'être réservées. Essayez d'autres dates." },
   vendor_not_payable: { en: "This store can't take online bookings yet.", fr: "Cette boutique n'accepte pas encore les réservations en ligne." },
@@ -27,6 +30,12 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   no_delivery: { en: "This store doesn't deliver. Choose pick-up.", fr: "Cette boutique ne livre pas. Choisissez la prise en charge." },
   outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
   invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },
+  closed_day: { en: "The store is closed on your pick-up or return day. Choose other days.", fr: "La boutique est fermée le jour de prise en charge ou de retour. Choisissez d'autres jours." },
+  promo_invalid: { en: "That promo code doesn't apply here (wrong store, expired, already used or below its minimum).", fr: "Ce code promo ne s'applique pas ici (autre boutique, expiré, déjà utilisé ou sous le minimum)." },
+  invalid_addons: { en: "Those add-ons changed. Choose them again.", fr: "Ces options ont changé. Choisissez-les de nouveau." },
+  agreement_required: { en: "Tick the box and type your name to sign the store's rental terms.", fr: "Cochez la case et tapez votre nom pour signer les conditions de la boutique." },
+  agreement_changed: { en: "The store just updated its rental terms. Read them and sign again.", fr: "La boutique vient de modifier ses conditions. Relisez-les et signez de nouveau." },
+  price_changed: { en: "The price just changed. Check it and try again.", fr: "Le prix vient de changer. Vérifiez-le et réessayez." },
   failed: { en: "Something went wrong starting checkout. Please try again.", fr: "Un problème est survenu. Veuillez réessayer." },
 };
 
@@ -36,6 +45,7 @@ const ERRORS: Record<Exclude<DateCheck, { kind: "none" | "quote" }>["code"], { e
   too_far: { en: "Bookings open up to a year ahead.", fr: "Les réservations sont possibles jusqu'à un an à l'avance." },
   below_minimum: { en: "This item has a minimum rental period.", fr: "Cet article a une durée de location minimale." },
   above_maximum: { en: "That's longer than this item can be rented for.", fr: "C'est plus long que la durée maximale de location." },
+  closed_day: { en: "The store is closed on your pick-up or return day. Choose other days.", fr: "La boutique est fermée le jour de prise en charge ou de retour. Choisissez d'autres jours." },
 };
 
 function Calendar({ days, locale, start, end }: { days: DayAvailability[]; locale: Locale; start?: string; end?: string }) {
@@ -78,7 +88,8 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
   const fr = locale === "fr-CA";
   await io(); // "today" is per request, never part of the cached shell
   const today = todayInMoncton();
-  const check = checkRentalDates(listing, start, end, today);
+  const [pricing, addons, agreement] = await Promise.all([getListingPricing(listing.share_code), getListingAddons(listing.share_code), getListingAgreement(listing.share_code)]);
+  const check = checkRentalDates(listing, start, end, today, pricing);
   const calendar = await getAvailability(listing.share_code, today, CALENDAR_DAYS);
 
   let free: number | null = null;
@@ -112,6 +123,10 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
         <button type="submit" className={`${buttonClass} col-span-2`}>{fr ? "Voir le prix" : "See price"}</button>
       </form>
 
+      {pricing.durationDiscounts?.length ? (
+        <p className="text-sm text-kelp">{pricing.durationDiscounts.map((t) => fr ? `${t.minDays} jours et plus : -${t.percent} %` : `${t.minDays}+ days: ${t.percent}% off`).join(" · ")}</p>
+      ) : null}
+      {pricing.monthlyRateCents ? <p className="text-sm text-zinc-600">{fr ? `Au mois : ${money(pricing.monthlyRateCents)} (30 jours)` : `Monthly: ${money(pricing.monthlyRateCents)} (30 days)`}</p> : null}
       {listing.min_rental_days && listing.min_rental_days > 1 ? (
         <p className="text-xs text-zinc-500">{fr ? `Minimum ${listing.min_rental_days} jours.` : `Minimum ${listing.min_rental_days} days.`}</p>
       ) : null}
@@ -130,12 +145,12 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
                 : (fr ? "Déjà réservé à ces dates. Essayez d'autres dates." : "Already booked for those dates. Try other dates.")}
           </p>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-zinc-600">
-              {check.quote.weeks > 0
-                ? (fr ? `${check.quote.weeks} sem. + ${check.quote.extraDays} j` : `${check.quote.weeks} wk + ${check.quote.extraDays} day${check.quote.extraDays === 1 ? "" : "s"}`)
-                : (fr ? `${check.quote.rentalDays} jours` : `${check.quote.rentalDays} day${check.quote.rentalDays === 1 ? "" : "s"}`)}
-            </dt>
-            <dd className="text-right tabular-nums">{money(check.quote.rentalChargeCents)}</dd>
+            {check.quote.lines.map((line) => (
+              <div key={line.label} className="contents">
+                <dt className="text-zinc-600">{fr ? line.fr : line.label}</dt>
+                <dd className="text-right tabular-nums">{line.cents ? money(line.cents) : ""}</dd>
+              </div>
+            ))}
             {check.quote.cleaningFeeCents ? (<>
               <dt className="text-zinc-600">{fr ? "Frais de nettoyage" : "Cleaning fee"}</dt>
               <dd className="text-right tabular-nums">{money(check.quote.cleaningFeeCents)}</dd>
@@ -164,11 +179,46 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
           <input type="hidden" name="end" value={check.end} />
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
           <DeliveryOption shareCode={listing.share_code} locale={locale} kind="rental" />
+          {addons.length ? (
+            <fieldset className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
+              <legend className="px-1 font-semibold text-ink">{fr ? "Options (facultatif)" : "Add-ons (optional)"}</legend>
+              {addons.map((a) => (
+                <label key={a.id} className="flex items-center justify-between gap-3">
+                  <span>{a.name} <span className="text-zinc-500">{money(a.price_cents)}{a.per_day ? (fr ? " / jour" : " / day") : ""}</span></span>
+                  <select name={`addon_${a.id}`} defaultValue="0" className={`${inputClass} w-20`} aria-label={a.name}>
+                    {Array.from({ length: a.max_quantity + 1 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+                  </select>
+                </label>
+              ))}
+              <p className="text-xs text-zinc-500">{fr ? "Ajoutées au total au paiement." : "Added to the total at checkout."}</p>
+            </fieldset>
+          ) : null}
+          <label className="flex items-center gap-2 text-sm"><span className="shrink-0 text-zinc-600">{fr ? "Code promo" : "Promo code"}</span>
+            <input name="promo" maxLength={20} autoCapitalize="characters" className={`${inputClass} h-10 w-40 uppercase`} /></label>
+          {agreement ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
+              <details>
+                <summary className="cursor-pointer font-semibold text-ink">{fr ? `Conditions de location de ${agreement.store_name}` : `${agreement.store_name}'s rental terms`} (v{agreement.version})</summary>
+                <div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg bg-fog p-3 text-zinc-700">{agreement.body}</div>
+              </details>
+              <input type="hidden" name="agreementSha" value={agreement.body_sha256} />
+              <label className="flex items-start gap-2"><input type="checkbox" name="agree" required className="mt-1" />
+                <span>{fr ? "J'ai lu et j'accepte ces conditions." : "I've read and agree to these terms."}</span></label>
+              <label className="flex flex-col gap-1">{fr ? "Votre nom complet (signature)" : "Your full name (signature)"}
+                <input name="signedName" required minLength={2} maxLength={120} autoComplete="name" className={inputClass} /></label>
+              <p className="text-xs text-zinc-500">{fr ? "Rédigées par la boutique. Une copie est jointe à votre commande." : "Written by the store. A copy is kept with your order."}</p>
+            </div>
+          ) : null}
           <button type="submit" className={`${buttonClass} min-h-13 text-base`}>
             {onRequest
               ? (fr ? "Demander à réserver" : "Request to book")
               : fr ? `Réserver et payer ${money(check.quote.subtotalCents)}${taxOn ? " + TVH" : ""}` : `Book and pay ${money(check.quote.subtotalCents)}${taxOn ? " + HST" : ""}`}
           </button>
+          {!onRequest ? (
+            <button type="submit" formAction={addToCartAction} name="kind" value="rent" className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold text-ink hover:border-ink">
+              {fr ? "Ajouter au panier (pour payer avec d'autres articles)" : "Add to cart (pay together with other items)"}
+            </button>
+          ) : null}
           <p className="text-xs text-zinc-500">
             {onRequest
               ? (fr

@@ -77,8 +77,6 @@ reset role;
 
 -- A vendor (non-staff, non-superuser) publishing into a review category is held for review
 grant usage on schema public, auth to authenticated;
-grant select, insert, update on public.products, public.product_offers to authenticated;
-grant select on public.categories, public.organizations to authenticated;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
 insert into public.products (id, organization_id, category_id, title, photo_paths)

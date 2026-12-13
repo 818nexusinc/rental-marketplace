@@ -1,3 +1,4 @@
+import { noContact, PUBLIC_TEXT_RULE } from "@/modules/messages/safety";
 import { z } from "zod";
 import { toHandle } from "@/modules/sharing/links";
 
@@ -7,7 +8,7 @@ const POSTAL = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$
 export const onboardingSchema = z
   .object({
     kind: z.enum(["individual", "sole_proprietor", "incorporated"]),
-    displayName: z.string().trim().min(2, "Enter a store name").max(80),
+    displayName: z.string().trim().min(2, "Enter a store name").max(80).refine(noContact(false), PUBLIC_TEXT_RULE),
     legalName: z.string().trim().max(160).optional().default(""),
     handle: z.string().trim().transform((v, ctx) => {
       const h = toHandle(v);
@@ -46,6 +47,8 @@ export const ONBOARDING_ERRORS: Record<string, { field?: keyof OnboardingInput; 
   region_not_open: { field: "province", message: "The pilot is open in New Brunswick only." },
   legal_name_required: { field: "legalName", message: "Enter the registered business name" },
   display_name_required: { field: "displayName", message: "Enter a store name" },
+  too_many_stores: { message: "You've started the most new stores allowed in one day. Try again tomorrow." },
+  account_suspended: { message: "Your account is suspended. Contact support from your account page." },
   too_many_organizations: { message: "You can own up to 3 stores during the pilot." },
   not_authenticated: { message: "Please sign in again." },
 };

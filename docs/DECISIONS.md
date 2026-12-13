@@ -101,3 +101,33 @@ The founder found Buoy and Tide too childish and approved a calmer, conventional
 marketplace look (prototype https://claude.ai/artifact/HCy9aGFfLZRb1WB2vBQtJi): search-first header,
 Rent / Buy / Give away always visible, real photos, a phone tab bar. See DESIGN.md. Marketing photos
 come from Unsplash under its free licence. No business rules changed.
+
+
+## 2026-12-10: Build-out defaults (Claude default)
+
+Choices made while completing the buildable parts of every phase; each can be changed.
+
+- **Cart pays several orders at once, without changing the money engine.** Each cart item stays its own order (same tested order, refund, payout and ledger functions); one Stripe Checkout pays them all. Each grouped order's payment reference is `<payment intent>/<order number>` so ledger postings and store balances stay per order.
+- **Returns are the store's choice.** None, 7, 14 or 30 days, copied onto each order when placed, so later changes never apply to past orders. Declines need a note and open a low-severity case.
+- **AI never acts alone.** Agents are off until staff switch them on, capped at "prepare". Price proposals stay within half and double today's price, are applied only by the store's owner or a manager, and are refused if the price changed meanwhile.
+- **Retention is opt-in per data kind.** Proposed periods stay off until a super admin approves each one (recorded), because periods need a privacy review.
+- **Team invitations can't hand over ownership**, and only the matching confirmed email can accept.
+- **Quotes are for rentals only.** Sales keep list prices, so the database's price check on sales stays intact.
+- **Blocks are reservations.** Offline bookings, maintenance and own-use blocks go through `app.reserve_pool`, so the same constraint that prevents double-booking applies.
+- **Facebook import uses the person's own download, not their account.** Facebook has no API for a person's Marketplace listings; signing in or scraping for them would break Facebook's terms and need their password. People bring the "Download your information" file or paste a listing; everything lands as a draft.
+- **Contact blocking is enforced in the database** (triggers on every table people write to each other or the public), with the app mirroring the rules for clear messages. Conversations use a strict rule (also blocks "text me", messaging apps, spelled-out numbers); public text uses a looser one so product names like "WhatsApp-compatible" still work.
+- **Organizations use column grants** (0060). New columns aren't readable from the browser until granted; test 55 fails if a column is in neither the public nor the private list.
+- **Order-address reduction is a retention kind**, off until a super admin approves it, proposed at 120 days so card disputes still have the address.
+- **CSP without nonces**: nonces would turn off partial prerendering; inline scripts stay allowed, everything else is limited to this site.
+- **Listing first, setup later.** A personal store is created from a postal code and town on the first listing; the public name is "First L."; the street address and payouts are asked for when they matter (payouts before taking money; the street only for map precision). Quick listings default to 1 item, rentals ask before booking, no deposit; the full form has the rest.
+
+### 2026-12-13 rental software feature set
+
+- **Payments stay in-app only.** No cash on delivery, installments or outside gateways; one Stripe flow keeps deposits, refunds and contact blocking intact.
+- **Paid features are built switched off.** Store plans set commission and listing limits but `store_plans_billing` can only be "off" (the database refuses anything else); featured listings count views and clicks but nothing is charged. Turning billing on needs the founder and a connected payment account.
+- **Commission order:** store plan rate, else category rate (`categories.commission_bps`, default 10%), applied when the order is placed and frozen on it.
+- **Support staff see, never act.** The store view needs a written reason, is logged append-only, lasts 2 hours per reason, and every visit shows in the store's settings.
+- **Late fees and damage go through staff cases**, never automatic captures, matching how deposits already work.
+- **Reward points are earned but can't be spent yet**, because spending them changes order totals and needs a ledger account the founder should agree to.
+- **Map view shows approximate points** (2 decimal places, about 1 km), never a store's street address.
+- **Requests are answered with listings, not messages.** A reply is always a real listing (new or existing), so price, availability, payment and protection go through the same checked path, and no private chat or contact swap is needed. Requests go live without review; staff can take them down.

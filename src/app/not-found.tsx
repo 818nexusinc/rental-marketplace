@@ -3,7 +3,7 @@ import Link from "next/link";
 /** Shown for any page or listing that doesn't exist (or was taken down). */
 export default function NotFound() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-5 px-4 py-24 text-center">
+    <main data-narrow className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-5 px-4 py-24 text-center">
       <p className="text-6xl font-semibold tracking-tight text-zinc-300">404</p>
       <h1 className="text-3xl font-semibold sm:text-4xl">
         We couldn&apos;t find that page

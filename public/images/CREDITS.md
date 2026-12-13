@@ -5,9 +5,9 @@ All photos in this folder come from Unsplash (https://unsplash.com) under the Un
 
 | File | Unsplash photo |
 | --- | --- |
-| hero-rent.webp | photo-1478131143081-80f7f84ca84d |
-| hero-buy.webp | photo-1556228453-efd6c1ff04f6 |
-| hero-give.webp | photo-1490481651871-ab68de25d43d |
+| hero-rent.webp | photo-1534880606858-29b0e8a24e8d |
+| hero-buy.webp | photo-1780849327862-fc62c0cc7620 |
+| hero-give.webp | photo-1566576721346-d4a3b4eaeb55 (RoseBox, unsplash.com/photos/BFdSCxmqvYc), cropped to the hand-over |
 | sell-store.webp | photo-1528698827591-e19ccd7bc23d |
 | cat-tools-diy.webp | photo-1572981779307-38b8cabb2407 |
 | cat-camping-outdoor.webp | photo-1504280390367-361c6d9f38f4 |
@@ -25,3 +25,9 @@ All photos in this folder come from Unsplash (https://unsplash.com) under the Un
 | cat-moving-handling.webp | photo-1523987355523-c7b5b0dd90a7 |
 | cat-arts-crafts.webp | photo-1526170375885-4d8ecf77b99f |
 | cat-education-training.webp | photo-1513475382585-d06e58bcb0e0 |
+
+Featured images for the home page sections (same Unsplash photos as the category images above, at 1600×1200):
+feature-tools-diy, feature-party-event, feature-photo-video, feature-furniture, feature-electronics,
+feature-fashion-accessories, feature-baby-kids, feature-home-garden, feature-arts-crafts,
+feature-moving-handling, feature-kitchen-catering, feature-sports-fitness, feature-audio-dj-lighting
+(.webp), each matching the cat-*.webp photo of the same name.

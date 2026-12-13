@@ -68,11 +68,6 @@ Do not merely create a marketplace website.
 Build the underlying operating infrastructure that powers the entire commerce lifecycle.
 2. REFERENCE PLATFORMS AND ORIGINALITY REQUIREMENTS
 Use the following resources for functional research:
-Yo!Rent
-https://www.yo-rent.com/rental-software-features.html
-https://mvdemo.yo-rent.com/
-https://mvdemo.yo-rent.com/admin
-https://mvdemo.yo-rent.com/seller
 Freightcom
 https://www.freightcom.com/shipping-api
 https://developer.freightcom.com/

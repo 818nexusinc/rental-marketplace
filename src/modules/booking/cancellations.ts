@@ -1,4 +1,5 @@
 import "server-only";
+import { stripePaymentIntentId } from "@/modules/payments/reference";
 import { notifyOrderCancelled } from "@/modules/notifications/events";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { stripeConnect } from "@/modules/payments/stripe-client";
@@ -7,7 +8,7 @@ import { authorize, transferVendorShare } from "./handover";
 
 /**
  * Cancellation policy (founder decision 2026-12-09), computed in the database by
- * cancellation_quote: renter 48 h+ before pick-up = full refund, later = 50%, none once picked
+ * cancellation_quote: renter before the store's cutoff (24-72 h, default 48; 0064) = full refund, later = 50%, none once picked
  * up; vendor = always full; purchases before pick-up = full.
  */
 export type CancelRule = "early_full" | "late_half" | "vendor_full" | "purchase_full" | "picked_up" | "not_cancellable" | "not_paid";
@@ -34,7 +35,8 @@ async function cancelOrder(orderId: string, by: "customer" | "vendor", actor: st
     payments: { stripe_payment_intent_id: string | null; status: string }[];
     vendor_orders: { id: string; organizations: { stripe_account_id: string | null } | null }[] };
   const order = o as unknown as R;
-  const pi = order.payments.find((p) => p.status === "succeeded")?.stripe_payment_intent_id;
+  const ref = order.payments.find((p) => p.status === "succeeded")?.stripe_payment_intent_id;
+  const pi = ref ? stripePaymentIntentId(ref) : undefined;
   const { stripe, sandbox } = stripeConnect();
   if (!pi || sandbox !== order.is_sandbox) return { ok: false, error: "not_cancellable" };
 

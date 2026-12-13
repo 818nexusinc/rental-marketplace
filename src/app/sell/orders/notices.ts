@@ -3,10 +3,11 @@ import type { SaleNotice } from "@/modules/booking/sales";
 import type { RequestNotice } from "@/modules/booking/handover";
 
 export type CancelNotice = "vendor_cancelled" | "cancel_failed";
-export type RatingNotice = "rated" | "rating_missing" | "rating_failed";
+export type RatingNotice = "rated" | "rating_missing" | "rating_failed" | "contact_blocked";
 import type { StoreRefundNotice } from "@/modules/booking/store-refunds";
 
 export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | CancelNotice | RatingNotice | StoreRefundNotice, string> = {
+  contact_blocked: "Not saved: remove phone numbers, emails, links, other apps and payment outside the app. All contact stays in the app.",
   not_allowed: "Only the store's team can do this.",
   not_waiting: "This booking isn't waiting for pick-up.",
   no_card: "No saved card for the deposit. Don't hand the item over; contact support.",
@@ -18,6 +19,7 @@ export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | Cance
   problem_reported: "Thanks. The deposit stays on hold and our team will follow up with you and the customer.",
   payout_manual: "Return recorded. Your payout needs a manual check; we'll take care of it.",
   returned_paid: "Return recorded and deposit released. Your payout is on its way.",
+  returned_late: "Return recorded. It came back late, so the deposit stays held while our team collects the late fee from it. Your payout is on its way.",
   payout_delayed: "Return recorded and deposit released. Your payout is delayed; we'll take care of it.",
   request_approved: "Request accepted. The renter has 24 hours to pay; we'll show it under Rentals once paid.",
   request_declined: "Request declined. The dates are free again.",
@@ -43,6 +45,7 @@ export const NOTICES: Record<HandoverNotice | SaleNotice | RequestNotice | Cance
 };
 
 export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
+  contact_blocked: "Non enregistré : retirez les numéros, courriels, liens, autres applications et paiements hors de l'application. Tous les échanges restent dans l'application.",
   not_allowed: "Seule l'équipe de la boutique peut faire ceci.",
   not_waiting: "Cette réservation n'attend pas de cueillette.",
   no_card: "Aucune carte enregistrée pour le dépôt. Ne remettez pas l'article; communiquez avec le soutien.",
@@ -54,6 +57,7 @@ export const NOTICES_FR: Record<keyof typeof NOTICES, string> = {
   problem_reported: "Merci. Le dépôt reste retenu et notre équipe fera le suivi avec vous et le client.",
   payout_manual: "Retour enregistré. Votre versement doit être vérifié manuellement; nous nous en occupons.",
   returned_paid: "Retour enregistré et dépôt libéré. Votre versement est en route.",
+  returned_late: "Retour enregistré. L'article est revenu en retard : le dépôt reste retenu pendant que notre équipe y prélève les frais de retard. Votre versement est en route.",
   payout_delayed: "Retour enregistré et dépôt libéré. Votre versement est retardé; nous nous en occupons.",
   request_approved: "Demande acceptée. Le locataire a 24 heures pour payer; elle apparaîtra sous Locations une fois payée.",
   request_declined: "Demande refusée. Les dates sont de nouveau libres.",

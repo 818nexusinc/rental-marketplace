@@ -14,7 +14,7 @@ export function SignUpForm({ next, fr }: { next: string; fr: boolean }) {
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="ui" value={fr ? "fr" : "en"} />
       <FormMessage error={state.error} />
-      <FormSteps fr={fr} errorFields={Object.keys(state.fieldErrors ?? {})}
+      <FormSteps compact fr={fr} errorFields={Object.keys(state.fieldErrors ?? {})}
         steps={[
           { title: fr ? "Vos coordonnées" : "Your details", hint: fr ? "Votre nom est montré aux boutiques quand vous commandez." : "Stores see your name when you order." },
           { title: fr ? "Dernière étape" : "Last step", hint: fr ? "Votre langue et les conditions du projet pilote." : "Your language and the pilot terms." },

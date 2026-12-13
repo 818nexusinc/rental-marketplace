@@ -21,7 +21,7 @@ export function TabBarView({ fr, path }: { fr: boolean; path: string }) {
   const tabs = [
     { href: "/", key: "home", label: fr ? "Accueil" : "Home", active: path === "/" },
     { href: "/browse", key: "browse", label: fr ? "Parcourir" : "Browse", active: path.startsWith("/browse") },
-    { href: "/sell/listings/new", key: "list", label: fr ? "Publier" : "List", active: path.startsWith("/sell/listings/new") },
+    { href: "/post", key: "list", label: fr ? "Publier" : "List", active: path.startsWith("/post") || path.startsWith("/sell/listings/new") },
     { href: "/orders", key: "orders", label: fr ? "Commandes" : "Orders", active: path.startsWith("/orders") },
     { href: "/account", key: "account", label: fr ? "Compte" : "Account", active: path.startsWith("/account") || (path.startsWith("/sell") && !path.startsWith("/sell/listings/new")) },
   ] as const;

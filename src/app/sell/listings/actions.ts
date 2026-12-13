@@ -1,7 +1,9 @@
 "use server";
 
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
 import { redirect } from "next/navigation";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -9,6 +11,8 @@ import { MAX_PHOTO_BYTES, sniffPhotoType } from "@/modules/listings/photos";
 import { listingSchema } from "@/modules/listings/schema";
 import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
+import { tiersFromForm } from "@/modules/pricing/store-pricing";
+import { refuseContact } from "@/modules/messages/guard";
 import { draftListing, type DraftResult } from "@/modules/listings/assistant";
 import { frFieldErrors, frMessage } from "@/lib/i18n";
 
@@ -105,6 +109,138 @@ export async function listingStatusAction(form: FormData): Promise<void> {
 export async function draftListingAction(organizationId: string, photoPaths: string[], notes: string): Promise<DraftResult> {
   const user = await requireUser("/sell/listings");
   if (!(await managedStore(user.id, organizationId))) return { ok: false, error: frMessage("Only the store's owner or a manager can use the assistant.", user.locale) };
-  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? "") });
+  const r = await draftListing({ userId: user.id, organizationId, photoPaths: photoPaths.slice(0, 10).map(String), notes: String(notes ?? ""), locale: user.locale });
   return r.ok ? r : { ok: false, error: frMessage(r.error, user.locale) };
+}
+
+
+/** Marks a listing the store sells as ex-rental (shown to buyers with how often it was rented). */
+export async function setExRentalAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const productId = String(form.get("productId") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(productId)) return;
+  const { error } = await (await createSupabaseServerClient()).rpc("set_ex_rental", { p_product: productId, p_value: form.get("value") === "1" });
+  if (error) console.error("ex-rental flag failed", error.message);
+  const code = String(form.get("code") ?? "");
+  if (/^[A-Za-z0-9]{8}$/.test(code)) updateTag(`listing:${code}`);
+  revalidatePath(`/sell/listings/${productId}`);
+  void user;
+}
+
+/** Monthly price, longer-rental discounts, cleaning days and late fee (migration 0064). */
+export async function rentalExtrasAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!store || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const cents = (k: string) => { const v = String(form.get(k) ?? "").replace(/[$\s,]/g, ""); if (!v) return null; const n = Math.round(Number(v) * 100); return Number.isFinite(n) && n >= 0 && n <= 10_000_000 ? n : NaN; };
+  const monthly = cents("monthlyRate");
+  const late = cents("lateFee");
+  const buffer = Math.trunc(Number(form.get("bufferDays") ?? 0));
+  if (Number.isNaN(monthly) || Number.isNaN(late) || !(buffer >= 0 && buffer <= 14)) back("extras_invalid");
+  const { error } = await (await createSupabaseServerClient()).rpc("set_listing_rental_extras", {
+    p_product: productId, p_monthly_cents: monthly, p_duration_discounts: tiersFromForm(form, "dur", "min_days"),
+    p_buffer_days: buffer, p_late_fee_cents: late ?? 0,
+  });
+  if (error) { console.error("rental extras", error.message); back(error.code === "42501" ? "not_allowed" : "extras_invalid"); }
+  const listing = await getMyListing(organizationId, productId);
+  if (listing) refreshPublicPages(listing.share_code, store!.handle);
+  back("extras_saved");
+}
+
+/** Replaces a rental listing's add-ons (accessories, services, consumables), up to 6. */
+export async function addonsAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!store || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const addons: { name: string; price_cents: number; per_day: boolean; max_quantity: number }[] = [];
+  for (let i = 0; i < 6; i++) {
+    const name = String(form.get(`addonName${i}`) ?? "").trim().slice(0, 60);
+    const price = String(form.get(`addonPrice${i}`) ?? "").replace(/[$\s,]/g, "");
+    if (!name && !price) continue;
+    const cents = Math.round(Number(price) * 100);
+    const max = Math.trunc(Number(form.get(`addonMax${i}`) ?? 1));
+    if (name.length < 2 || !Number.isFinite(cents) || cents < 0 || cents > 1_000_000 || !(max >= 1 && max <= 10)) back("addons_invalid");
+    addons.push({ name, price_cents: cents, per_day: form.get(`addonPerDay${i}`) === "on", max_quantity: max });
+  }
+  if (await refuseContact(addons.map((a) => a.name), false, "listing")) back("contact_blocked");
+  const { error } = await (await createSupabaseServerClient()).rpc("save_listing_addons", { p_product: productId, p_addons: addons });
+  if (error) { console.error("addons", error.message); back(error.code === "42501" ? "not_allowed" : "addons_invalid"); }
+  const listing = await getMyListing(organizationId, productId);
+  if (listing) refreshPublicPages(listing.share_code, store!.handle);
+  back("addons_saved");
+}
+
+/** SKU, barcode and low-stock alert level (migration 0067). */
+export async function codesAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!(await managedStore(user.id, organizationId)) || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const sku = String(form.get("sku") ?? "").trim();
+  const barcode = String(form.get("barcode") ?? "").replace(/\s/g, "");
+  const lowRaw = String(form.get("lowStock") ?? "").trim();
+  const low = lowRaw === "" ? null : Math.trunc(Number(lowRaw));
+  if ((sku && !/^[A-Za-z0-9._/-]{1,40}$/.test(sku)) || (barcode && !/^[A-Za-z0-9-]{4,48}$/.test(barcode)) || (low != null && !(low >= 0 && low <= 1000))) back("codes_invalid");
+  const { error } = await (await createSupabaseServerClient()).rpc("set_listing_codes", { p_product: productId, p_sku: sku, p_barcode: barcode, p_low_stock: low });
+  if (error) back(error.code === "23505" ? "sku_taken" : error.code === "42501" ? "not_allowed" : "codes_invalid");
+  back("codes_saved");
+}
+
+/** Filter values for the listing's category (only known options are kept, by the database). */
+export async function attributesAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!store || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const values: Record<string, string> = {};
+  for (const [k, v] of form) { const m = /^attr_([a-z][a-z0-9_]{1,30})$/.exec(k); if (m && String(v)) values[m[1]] = String(v).slice(0, 60); }
+  const { error } = await (await createSupabaseServerClient()).rpc("set_listing_attributes", { p_product: productId, p_values: values });
+  if (error) back("error");
+  const listing = await getMyListing(organizationId, productId);
+  if (listing) refreshPublicPages(listing.share_code, store!.handle);
+  back("attributes_saved");
+}
+
+const MAX_ATTACHMENT_BYTES = 2_500_000;
+/** Manuals, size charts, guides: PDF or image, up to 5 per listing. */
+export async function attachmentAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!store || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const db = await createSupabaseServerClient();
+  const removeId = String(form.get("remove") ?? "");
+  if (/^[0-9a-f-]{36}$/.test(removeId)) {
+    const { data: path } = await db.rpc("remove_listing_attachment", { p_id: removeId });
+    if (typeof path === "string" && path) await db.storage.from("listing-files").remove([path]);
+  } else {
+    const file = form.get("file");
+    const title = String(form.get("title") ?? "").trim().slice(0, 80);
+    if (!(file instanceof File) || file.size === 0 || file.size > MAX_ATTACHMENT_BYTES || title.length < 2) back("file_invalid");
+    const bytes = new Uint8Array(await (file as File).arrayBuffer());
+    const pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+    const type = pdf ? "pdf" : sniffPhotoType(bytes);
+    if (!type) back("file_invalid");
+    if (await refuseContact([title], false, "listing")) back("contact_blocked");
+    const path = `${organizationId}/${productId}/${crypto.randomUUID()}.${type}`;
+    const mime = type === "pdf" ? "application/pdf" : type === "jpg" ? "image/jpeg" : `image/${type}`;
+    const { error: upErr } = await db.storage.from("listing-files").upload(path, bytes, { contentType: mime, upsert: false });
+    if (upErr) back("file_invalid");
+    const { error } = await db.rpc("add_listing_attachment", { p_product: productId, p_title: title, p_path: path, p_bytes: bytes.byteLength });
+    if (error) { await db.storage.from("listing-files").remove([path]); back(error.message.includes("too_many_files") ? "too_many_files" : "file_invalid"); }
+  }
+  const listing = await getMyListing(organizationId, productId);
+  if (listing) refreshPublicPages(listing.share_code, store!.handle);
+  back("files_saved");
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FitImage } from "@/components/fit-image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
@@ -12,6 +13,7 @@ import { localTitle } from "@/lib/page-title";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import { getActiveStore, getShareStats } from "@/modules/vendors/service";
+import { requestsForStore } from "@/modules/requests/service";
 import { locateStore } from "@/modules/geo/stores";
 import { myConversations } from "@/modules/messages/messages";
 import { listBookingRequests, listVendorBookings } from "@/modules/booking/handover";
@@ -196,6 +198,8 @@ async function Overview({ searchParams }: { searchParams: SP }) {
         </div>
       </header>
 
+      <Suspense fallback={null}><StoreRequests orgId={org.id} fr={fr} /></Suspense>
+
       {welcome ? (
         <p role="status" className="enter rounded-xl bg-kelp-soft px-4 py-3 text-ink">
           {t("Your store is live. Share your link below so your followers can find you.", "Votre boutique est en ligne. Partagez votre lien ci-dessous pour que vos abonnés vous trouvent.")}
@@ -328,8 +332,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
                   <li key={l.id}>
                     <Link href={`/sell/listings/${l.id}?${q}`} className="flex items-center gap-3 rounded-lg hover:bg-fog">
                       {l.photo_paths[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL
-                        <img src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                        <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                       ) : <span className="h-12 w-12 shrink-0 rounded-lg bg-fog" aria-hidden="true" />}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-ink">{l.title}</span>
@@ -467,5 +470,28 @@ export default function SellPage(props: { searchParams: SP }) {
         <Overview searchParams={props.searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+/** Open "looking for" requests in this store's categories that it hasn't answered yet. */
+async function StoreRequests({ orgId, fr }: { orgId: string; fr: boolean }) {
+  const items = await requestsForStore(orgId, 4);
+  if (!items.length) return null;
+  return (
+    <section className="rounded-2xl border border-line bg-white p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">{fr ? "Des gens cherchent ce que vous avez peut-être" : "People are looking for things you may have"}</h2>
+        <Link href="/requests" className="text-sm font-semibold text-rent hover:underline">{fr ? "Toutes les demandes" : "All requests"}</Link>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {items.map((r) => (
+          <li key={r.id}>
+            <Link href={`/requests/${r.id}`} className="press flex items-center justify-between gap-3 rounded-xl bg-fog px-3 py-2">
+              <span className="font-medium">{r.title}</span><span className="text-sm text-zinc-500">{r.city}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
