@@ -517,8 +517,9 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 
 - [x] Hero runs edge to edge again (the home page opts out of the page padding with `data-bleed`).
 - [x] Under the hero, one band each for Rent, Buy, Give away and Wanted (`src/app/home-modes.tsx`):
-      a sliding featured picture (cross-fade, keeps going under the pointer, runs only on screen,
-      still for reduced motion) beside a 3-across carousel of what's available (2 on tablets, 1 and a
-      peek on phones), each with "Show all" to /browse?mode=… or /requests. Sides alternate. Empty
+      a story panel on the left in the section's colour (sliding photos, each with a short caption
+      on a solid white tag; title and line on solid colour; three numbered "how it works" steps;
+      "Show all" and an action button), beside a 3-across carousel of what's available (2 on tablets, 1 and a
+      peek on phones), each with "Show all" to /browse?mode=… or /requests. Empty
       sections invite people to post. Wanted has its own colour (violet, `--color-want`).
 - [x] The mixed "New near you" shelf and the separate "Wanted nearby" strip were replaced by these.

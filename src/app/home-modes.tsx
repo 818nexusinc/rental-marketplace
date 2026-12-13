@@ -20,14 +20,25 @@ interface Band {
   emptyCta: Text;
   emptyHref: string;
   href: string;
-  images: { src: string; alt: Text }[];
+  images: { src: string; alt: Text; caption: Text }[];
+  steps: [Text, Text, Text];
+  action: Text;
+  actionHref: string;
   chip: string;
   button: string;
+  panel: string;
+  ink: string;
 }
 
 const BANDS: Band[] = [
   {
-    mode: "rent", chip: "bg-rent", button: "bg-rent hover:bg-rent-dark",
+    mode: "rent", chip: "bg-rent", button: "bg-rent hover:bg-rent-dark", panel: "bg-rent", ink: "text-rent",
+    steps: [
+      { en: "Find it nearby", fr: "Trouvez-le près de chez vous" },
+      { en: "Pick your dates and pay in the app", fr: "Choisissez vos dates et payez dans l'application" },
+      { en: "Pick it up, use it, bring it back", fr: "Passez le prendre, utilisez-le, rapportez-le" },
+    ],
+    action: { en: "Rent yours out", fr: "Louez le vôtre" }, actionHref: "/post?mode=rent",
     label: { en: "Rent", fr: "Louer" },
     title: { en: "Rent it, don't buy it", fr: "Louez-le au lieu de l'acheter" },
     line: { en: "Tools, gear and party kit from people and shops nearby, by the day or the week.", fr: "Outils, équipement et matériel de fête de gens et de boutiques près de chez vous, au jour ou à la semaine." },
@@ -36,15 +47,21 @@ const BANDS: Band[] = [
     emptyCta: { en: "Rent something out", fr: "Mettre en location" }, emptyHref: "/post?mode=rent",
     href: "/browse?mode=rent",
     images: [
-      { src: "/images/hero-rent.webp", alt: { en: "A tent set up in the woods", fr: "Une tente montée en forêt" } },
-      { src: "/images/feature-tools-diy.webp", alt: { en: "A cordless drill", fr: "Une perceuse sans fil" } },
-      { src: "/images/feature-party-event.webp", alt: { en: "A party speaker", fr: "Une enceinte de fête" } },
-      { src: "/images/feature-photo-video.webp", alt: { en: "A camera", fr: "Un appareil photo" } },
-      { src: "/images/feature-moving-handling.webp", alt: { en: "A camper trailer at dusk", fr: "Une roulotte au crépuscule" } },
+      { src: "/images/hero-rent.webp", alt: { en: "A tent set up in the woods", fr: "Une tente montée en forêt" }, caption: { en: "Camping this weekend? Rent the tent.", fr: "Camping ce week-end? Louez la tente." } },
+      { src: "/images/feature-tools-diy.webp", alt: { en: "A cordless drill", fr: "Une perceuse sans fil" }, caption: { en: "One shelf to hang? Borrow a drill for a day.", fr: "Une étagère à poser? Louez une perceuse pour la journée." } },
+      { src: "/images/feature-party-event.webp", alt: { en: "A party speaker", fr: "Une enceinte de fête" }, caption: { en: "Party on Saturday? Rent the sound.", fr: "Fête samedi? Louez le son." } },
+      { src: "/images/feature-photo-video.webp", alt: { en: "A camera", fr: "Un appareil photo" }, caption: { en: "Big day coming? Rent a real camera.", fr: "Grand jour à venir? Louez un vrai appareil photo." } },
+      { src: "/images/feature-moving-handling.webp", alt: { en: "A camper trailer at dusk", fr: "Une roulotte au crépuscule" }, caption: { en: "Road trip? Rent the camper, not the payments.", fr: "Road trip? Louez la roulotte, sans les mensualités." } },
     ],
   },
   {
-    mode: "buy", chip: "bg-buy", button: "bg-buy hover:bg-buy-dark",
+    mode: "buy", chip: "bg-buy", button: "bg-buy hover:bg-buy-dark", panel: "bg-buy", ink: "text-buy",
+    steps: [
+      { en: "Find it nearby", fr: "Trouvez-le près de chez vous" },
+      { en: "Pay safely in the app", fr: "Payez en sécurité dans l'application" },
+      { en: "Pick it up from the seller", fr: "Récupérez-le chez le vendeur" },
+    ],
+    action: { en: "Sell something", fr: "Vendre un article" }, actionHref: "/post?mode=sell",
     label: { en: "Buy", fr: "Acheter" },
     title: { en: "Buy from neighbours", fr: "Achetez à vos voisins" },
     line: { en: "Pre-loved and new things from local sellers, paid safely in the app.", fr: "Des articles neufs ou usagés de vendeurs locaux, payés en toute sécurité dans l'application." },
@@ -53,14 +70,20 @@ const BANDS: Band[] = [
     emptyCta: { en: "Sell something", fr: "Vendre un article" }, emptyHref: "/post?mode=sell",
     href: "/browse?mode=buy",
     images: [
-      { src: "/images/hero-buy.webp", alt: { en: "Items for sale", fr: "Articles à vendre" } },
-      { src: "/images/feature-furniture.webp", alt: { en: "A green sofa", fr: "Un canapé vert" } },
-      { src: "/images/feature-electronics.webp", alt: { en: "Headphones", fr: "Un casque d'écoute" } },
-      { src: "/images/feature-fashion-accessories.webp", alt: { en: "A handbag", fr: "Un sac à main" } },
+      { src: "/images/hero-buy.webp", alt: { en: "Items for sale", fr: "Articles à vendre" }, caption: { en: "Treasures from your neighbours, close to home.", fr: "Des trouvailles de vos voisins, près de chez vous." } },
+      { src: "/images/feature-furniture.webp", alt: { en: "A green sofa", fr: "Un canapé vert" }, caption: { en: "Moving in? Furnish it for less.", fr: "Vous emménagez? Meublez pour moins cher." } },
+      { src: "/images/feature-electronics.webp", alt: { en: "Headphones", fr: "Un casque d'écoute" }, caption: { en: "Good tech, second-hand prices.", fr: "De la bonne techno à prix d'occasion." } },
+      { src: "/images/feature-fashion-accessories.webp", alt: { en: "A handbag", fr: "Un sac à main" }, caption: { en: "Pre-loved style, picked up today.", fr: "Du style seconde main, récupéré aujourd'hui." } },
     ],
   },
   {
-    mode: "free", chip: "bg-give", button: "bg-give hover:bg-give-dark",
+    mode: "free", chip: "bg-give", button: "bg-give hover:bg-give-dark", panel: "bg-give", ink: "text-give",
+    steps: [
+      { en: "Spot something free", fr: "Repérez un article gratuit" },
+      { en: "Ask for it in the app", fr: "Demandez-le dans l'application" },
+      { en: "Pick it up, nothing to pay", fr: "Passez le prendre, rien à payer" },
+    ],
+    action: { en: "Give something away", fr: "Donner un article" }, actionHref: "/post?mode=give",
     label: { en: "Give away", fr: "Donner" },
     title: { en: "Free to a good home", fr: "Gratuit pour une bonne maison" },
     line: { en: "Things people are giving away. Ask, pick up, enjoy.", fr: "Des choses que les gens donnent. Demandez, passez prendre, profitez." },
@@ -69,14 +92,20 @@ const BANDS: Band[] = [
     emptyCta: { en: "Give something away", fr: "Donner un article" }, emptyHref: "/post?mode=give",
     href: "/browse?mode=free",
     images: [
-      { src: "/images/hero-give.webp", alt: { en: "A box handed from one person to another", fr: "Une boîte remise d'une personne à une autre" } },
-      { src: "/images/feature-baby-kids.webp", alt: { en: "A child playing with a toy", fr: "Un enfant qui joue avec un jouet" } },
-      { src: "/images/feature-home-garden.webp", alt: { en: "A garden trowel and soil", fr: "Une truelle et du terreau" } },
-      { src: "/images/feature-arts-crafts.webp", alt: { en: "An instant camera", fr: "Un appareil photo instantané" } },
+      { src: "/images/hero-give.webp", alt: { en: "A box handed from one person to another", fr: "Une boîte remise d'une personne à une autre" }, caption: { en: "Too good to throw out? Pass it on.", fr: "Trop beau pour jeter? Donnez-le." } },
+      { src: "/images/feature-baby-kids.webp", alt: { en: "A child playing with a toy", fr: "Un enfant qui joue avec un jouet" }, caption: { en: "Kids outgrew it? Another family needs it.", fr: "Les enfants l'ont dépassé? Une autre famille en a besoin." } },
+      { src: "/images/feature-home-garden.webp", alt: { en: "A garden trowel and soil", fr: "Une truelle et du terreau" }, caption: { en: "Spring clean-out? Free to a good home.", fr: "Grand ménage? Gratuit pour une bonne maison." } },
+      { src: "/images/feature-arts-crafts.webp", alt: { en: "An instant camera", fr: "Un appareil photo instantané" }, caption: { en: "One person's clutter, another's find.", fr: "Le surplus des uns fait le bonheur des autres." } },
     ],
   },
   {
-    mode: "want", chip: "bg-want", button: "bg-want hover:bg-want-dark",
+    mode: "want", chip: "bg-want", button: "bg-want hover:bg-want-dark", panel: "bg-want", ink: "text-want",
+    steps: [
+      { en: "Ask for what you need", fr: "Demandez ce qu'il vous faut" },
+      { en: "Neighbours answer with a listing", fr: "Vos voisins répondent avec une annonce" },
+      { en: "Rent it, buy it or get it free", fr: "Louez-le, achetez-le ou obtenez-le gratuitement" },
+    ],
+    action: { en: "Ask for an item", fr: "Demander un article" }, actionHref: "/requests/new",
     label: { en: "Wanted", fr: "Recherché" },
     title: { en: "Wanted by neighbours", fr: "Recherché par vos voisins" },
     line: { en: "People nearby are looking for these. Have one? Rent it out, sell it or give it away.", fr: "Des gens près de chez vous cherchent ces articles. Vous en avez un? Louez-le, vendez-le ou donnez-le." },
@@ -85,9 +114,9 @@ const BANDS: Band[] = [
     emptyCta: { en: "Ask for an item", fr: "Demander un article" }, emptyHref: "/requests/new",
     href: "/requests",
     images: [
-      { src: "/images/feature-sports-fitness.webp", alt: { en: "A mountain biker on a trail", fr: "Un cycliste de montagne sur un sentier" } },
-      { src: "/images/feature-audio-dj-lighting.webp", alt: { en: "A portable speaker", fr: "Une enceinte portative" } },
-      { src: "/images/feature-kitchen-catering.webp", alt: { en: "A bright kitchen", fr: "Une cuisine lumineuse" } },
+      { src: "/images/feature-sports-fitness.webp", alt: { en: "A mountain biker on a trail", fr: "Un cycliste de montagne sur un sentier" }, caption: { en: "Need a bike for the summer? Ask for it.", fr: "Besoin d'un vélo pour l'été? Demandez-le." } },
+      { src: "/images/feature-audio-dj-lighting.webp", alt: { en: "A portable speaker", fr: "Une enceinte portative" }, caption: { en: "Someone nearby has exactly what you need.", fr: "Quelqu'un près de chez vous a exactement ce qu'il vous faut." } },
+      { src: "/images/feature-kitchen-catering.webp", alt: { en: "A bright kitchen", fr: "Une cuisine lumineuse" }, caption: { en: "Say what you need; neighbours answer.", fr: "Dites ce qu'il vous faut; vos voisins répondent." } },
     ],
   },
 ];
@@ -118,58 +147,72 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
         const showAll = withLang(b.href);
         const id = `band-${b.mode}`;
         return (
-          <section key={b.mode} aria-labelledby={id} className={`page-x py-12 sm:py-16 ${i > 0 ? "border-t border-line" : ""}`}>
-            <div className="grid items-stretch gap-6 lg:grid-cols-12 lg:gap-10">
-              {/* Featured picture, alternating sides. */}
-              <div className={`lg:col-span-5 ${i % 2 ? "lg:order-last" : ""}`}>
-                <FeatureSlides label={t(b.title)} images={b.images.map((img) => ({ src: img.src, alt: t(img.alt) }))}>
-                  <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-white ${b.chip}`}>{t(b.label)}</span>
-                  <h2 id={id} className="max-w-md text-3xl font-bold leading-tight sm:text-4xl">{t(b.title)}</h2>
-                  <p className="max-w-md text-white/85 sm:text-lg">{t(b.line)}</p>
-                  <Link href={showAll} className="press inline-flex h-11 w-fit items-center gap-2 rounded-full bg-white pl-5 pr-2 font-semibold text-ink hover:bg-zinc-100">
-                    {fr ? "Tout voir" : "Show all"}
-                    <span aria-hidden="true" className={`grid size-7 place-items-center rounded-full text-white ${b.chip}`}>
-                      <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
-                    </span>
-                  </Link>
-                </FeatureSlides>
-              </div>
+          <section key={b.mode} aria-labelledby={id} className={`page-x py-10 sm:py-14 ${i > 0 ? "border-t border-line" : ""}`}>
+            <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
+              {/* The story panel: always on the left, in the section's own colour. */}
+              <article className={`flex flex-col overflow-hidden rounded-3xl text-white shadow-card lg:col-span-5 ${b.panel}`}>
+                <FeatureSlides label={t(b.title)} images={b.images.map((img) => ({ src: img.src, alt: t(img.alt), caption: t(img.caption) }))} />
+                <div className="flex flex-col gap-5 p-6 sm:p-8">
+                  <div className="flex flex-col gap-2">
+                    <span className="inline-flex w-fit items-center rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">{t(b.label)}</span>
+                    <h2 id={id} className="text-3xl font-bold leading-tight sm:text-[2.1rem]">{t(b.title)}</h2>
+                    <p className="text-[17px] leading-relaxed text-white/90">{t(b.line)}</p>
+                  </div>
+                  <ol className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3" aria-label={fr ? "Comment ça marche" : "How it works"}>
+                    {b.steps.map((step, n) => (
+                      <li key={n} className="flex items-start gap-3 rounded-2xl bg-white/12 p-3 xl:flex-col xl:gap-2">
+                        <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold ${b.ink}`}>{n + 1}</span>
+                        <span className="text-[15px] font-medium leading-snug">{t(step)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="flex flex-wrap gap-3">
+                    <Link href={showAll} className={`press inline-flex h-12 items-center gap-2 rounded-full bg-white pl-5 pr-2 font-semibold hover:bg-zinc-100 ${b.ink}`}>
+                      {fr ? "Tout voir" : "Show all"}{d.total ? <span className="text-sm font-medium opacity-80">({d.total})</span> : null}
+                      <span aria-hidden="true" className={`grid size-8 place-items-center rounded-full text-white ${b.chip}`}>
+                        <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
+                      </span>
+                    </Link>
+                    <Link href={b.actionHref} className="press inline-flex h-12 items-center rounded-full border-2 border-white/70 px-5 font-semibold text-white hover:border-white hover:bg-white/10">
+                      {t(b.action)}
+                    </Link>
+                  </div>
+                </div>
+              </article>
 
-              {/* Three-across carousel of what's available. */}
-              <div className="flex min-w-0 flex-col justify-center gap-5 lg:col-span-7">
+              {/* What's available, three across. */}
+              <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
                 {count ? (
                   <CardCarousel fr={fr} label={t(b.shelf)}
                     header={
                       <div>
-                        <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+                        <p className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${b.ink}`}>
                           <span aria-hidden="true" className={`size-2 rounded-full ${b.chip}`} />{t(b.label)}
                         </p>
                         <h3 className="text-2xl font-bold">{t(b.shelf)}
                           {d.total > count ? <span className="ml-2 text-base font-medium text-zinc-500">{fr ? `${d.total} au total` : `${d.total} in all`}</span> : null}
                         </h3>
                       </div>
+                    }
+                    footer={
+                      <Link href={showAll} className={`inline-flex items-center gap-1.5 font-semibold hover:underline ${b.ink}`}>
+                        {fr ? "Tout voir" : `See all ${b.mode === "want" ? "requests" : b.mode === "free" ? "free items" : b.mode === "buy" ? "items for sale" : "rentals"}`}
+                        <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
+                      </Link>
                     }>
                     {d.listings
                       ? d.listings.map((x) => <ListingCard key={x.share_code} listing={x} locale={locale} />)
                       : d.requests!.map((r) => <RequestCard key={r.id} r={r} fr={fr} />)}
                   </CardCarousel>
                 ) : (
-                  <div className="flex flex-col items-start gap-3 rounded-3xl border border-dashed border-line-strong p-8">
-                    <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+                  <div className="flex flex-col items-start gap-3 rounded-3xl border-2 border-dashed border-line-strong p-8">
+                    <p className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${b.ink}`}>
                       <span aria-hidden="true" className={`size-2 rounded-full ${b.chip}`} />{t(b.shelf)}
                     </p>
                     <p className="max-w-lg text-lg text-zinc-700">{t(b.empty)}</p>
                     <Link href={b.emptyHref} className={`press inline-flex h-11 items-center rounded-lg px-5 font-semibold text-white ${b.button}`}>{t(b.emptyCta)}</Link>
                   </div>
                 )}
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link href={showAll} className={`press inline-flex h-11 items-center gap-2 rounded-lg px-5 font-semibold text-white ${b.button}`}>
-                    {fr ? `Tout voir : ${t(b.label).toLowerCase()}` : `Show all ${b.mode === "want" ? "requests" : b.mode === "free" ? "free items" : b.mode === "buy" ? "items for sale" : "rentals"}`}
-                  </Link>
-                  {b.mode === "want" ? (
-                    <Link href="/requests/new" className="press inline-flex h-11 items-center rounded-lg border border-line-strong px-5 font-semibold hover:border-ink">{fr ? "Demander un article" : "Ask for an item"}</Link>
-                  ) : null}
-                </div>
               </div>
             </div>
           </section>

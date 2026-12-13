@@ -6,8 +6,8 @@ import { Children, useEffect, useRef, useState, type ReactNode } from "react";
  * Cards in a row that slide: three at a time on wide screens, two on tablets, one and a peek on
  * phones. Swipe or use the arrows; the row snaps to whole cards. `header` sits left of the arrows.
  */
-export function CardCarousel({ children, header, label, fr = false }: {
-  children: ReactNode; header?: ReactNode; label: string; fr?: boolean;
+export function CardCarousel({ children, header, footer, label, fr = false }: {
+  children: ReactNode; header?: ReactNode; footer?: ReactNode; label: string; fr?: boolean;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -56,6 +56,7 @@ export function CardCarousel({ children, header, label, fr = false }: {
           </li>
         ))}
       </ul>
+      {footer ? <div>{footer}</div> : null}
     </div>
   );
 }
