@@ -8,6 +8,7 @@ import { modeFromEnv } from "@/modules/integrations/registry";
 import { addToCartAction, bookRental } from "./actions";
 import { taxEnabled } from "@/modules/payments/tax";
 import { getListingPricing } from "@/modules/pricing/extras";
+import { getListingAddons, getListingAgreement } from "@/modules/booking/rental-extras";
 import { DeliveryOption } from "./delivery-option";
 
 const CALENDAR_DAYS = 56;
@@ -30,6 +31,9 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
   invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },
   closed_day: { en: "The store is closed on your pick-up or return day. Choose other days.", fr: "La boutique est fermée le jour de prise en charge ou de retour. Choisissez d'autres jours." },
+  invalid_addons: { en: "Those add-ons changed. Choose them again.", fr: "Ces options ont changé. Choisissez-les de nouveau." },
+  agreement_required: { en: "Tick the box and type your name to sign the store's rental terms.", fr: "Cochez la case et tapez votre nom pour signer les conditions de la boutique." },
+  agreement_changed: { en: "The store just updated its rental terms. Read them and sign again.", fr: "La boutique vient de modifier ses conditions. Relisez-les et signez de nouveau." },
   price_changed: { en: "The price just changed. Check it and try again.", fr: "Le prix vient de changer. Vérifiez-le et réessayez." },
   failed: { en: "Something went wrong starting checkout. Please try again.", fr: "Un problème est survenu. Veuillez réessayer." },
 };
@@ -83,7 +87,7 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
   const fr = locale === "fr-CA";
   await io(); // "today" is per request, never part of the cached shell
   const today = todayInMoncton();
-  const pricing = await getListingPricing(listing.share_code);
+  const [pricing, addons, agreement] = await Promise.all([getListingPricing(listing.share_code), getListingAddons(listing.share_code), getListingAgreement(listing.share_code)]);
   const check = checkRentalDates(listing, start, end, today, pricing);
   const calendar = await getAvailability(listing.share_code, today, CALENDAR_DAYS);
 
@@ -174,6 +178,34 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
           <input type="hidden" name="end" value={check.end} />
           {lang ? <input type="hidden" name="lang" value={lang} /> : null}
           <DeliveryOption shareCode={listing.share_code} locale={locale} kind="rental" />
+          {addons.length ? (
+            <fieldset className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
+              <legend className="px-1 font-semibold text-ink">{fr ? "Options (facultatif)" : "Add-ons (optional)"}</legend>
+              {addons.map((a) => (
+                <label key={a.id} className="flex items-center justify-between gap-3">
+                  <span>{a.name} <span className="text-zinc-500">{money(a.price_cents)}{a.per_day ? (fr ? " / jour" : " / day") : ""}</span></span>
+                  <select name={`addon_${a.id}`} defaultValue="0" className={`${inputClass} w-20`} aria-label={a.name}>
+                    {Array.from({ length: a.max_quantity + 1 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+                  </select>
+                </label>
+              ))}
+              <p className="text-xs text-zinc-500">{fr ? "Ajoutées au total au paiement." : "Added to the total at checkout."}</p>
+            </fieldset>
+          ) : null}
+          {agreement ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
+              <details>
+                <summary className="cursor-pointer font-semibold text-ink">{fr ? `Conditions de location de ${agreement.store_name}` : `${agreement.store_name}'s rental terms`} (v{agreement.version})</summary>
+                <div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg bg-fog p-3 text-zinc-700">{agreement.body}</div>
+              </details>
+              <input type="hidden" name="agreementSha" value={agreement.body_sha256} />
+              <label className="flex items-start gap-2"><input type="checkbox" name="agree" required className="mt-1" />
+                <span>{fr ? "J'ai lu et j'accepte ces conditions." : "I've read and agree to these terms."}</span></label>
+              <label className="flex flex-col gap-1">{fr ? "Votre nom complet (signature)" : "Your full name (signature)"}
+                <input name="signedName" required minLength={2} maxLength={120} autoComplete="name" className={inputClass} /></label>
+              <p className="text-xs text-zinc-500">{fr ? "Rédigées par la boutique. Une copie est jointe à votre commande." : "Written by the store. A copy is kept with your order."}</p>
+            </div>
+          ) : null}
           <button type="submit" className={`${buttonClass} min-h-13 text-base`}>
             {onRequest
               ? (fr ? "Demander à réserver" : "Request to book")

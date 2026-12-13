@@ -1,4 +1,6 @@
 import { getListingPricing } from "@/modules/pricing/extras";
+import { priceAddons } from "@/modules/pricing/addons";
+import { getListingAddons, getListingAgreement } from "./rental-extras";
 import { bulkDiscount } from "@/modules/pricing/bulk";
 import "server-only";
 import { checkoutRisk } from "@/modules/trust/risk-check";
@@ -39,7 +41,7 @@ async function addDelivery(orderId: string, d: Delivery | null): Promise<{ ok: t
 }
 
 export const CHECKOUT_ERRORS = [
-  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day",
+  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day", "invalid_addons", "agreement_required", "agreement_changed",
   "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "id_required", "under_review",
   "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved",
   "no_delivery", "outside_delivery_area", "invalid_address", "failed",
@@ -81,6 +83,12 @@ export async function startRentalCheckout(input: RentalInput): Promise<{ ok: tru
 type RentalInput = {
   customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; start: string; end: string;
   delivery?: DeliveryAddress | null;
+  /** Add-ons the customer picked: priced from the store's list here, never from the browser. */
+  addons?: { id: string; qty: number }[];
+  /** Name the customer typed to sign the store's rental agreement (when the store has one). */
+  signedName?: string | null;
+  /** Hash of the agreement text the customer saw; must match the current version. */
+  agreementSha?: string | null;
 };
 type SaleInput = {
   customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; quantity: number;
@@ -106,7 +114,15 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
   if (check.kind === "error") return { ok: false, error: check.code };
 
   const { quote } = check;
-  const split = orderSplit(quote.subtotalCents);
+  const [addonList, agreement] = await Promise.all([getListingAddons(input.shareCode), getListingAgreement(input.shareCode)]);
+  const addons = priceAddons(addonList, input.addons ?? [], quote.rentalDays);
+  if ("error" in addons) return { ok: false, error: "invalid_addons" };
+  if (agreement) {
+    if (!input.signedName || input.signedName.trim().length < 2) return { ok: false, error: "agreement_required" };
+    if (input.agreementSha && input.agreementSha !== agreement.body_sha256) return { ok: false, error: "agreement_changed" };
+  }
+  const rentalSubtotal = quote.subtotalCents + addons.cents;
+  const split = orderSplit(rentalSubtotal);
   const db = createSupabaseAdminClient();
 
   // Trust rules (src/modules/trust/levels.ts): renting needs phone + address, and ID above the
@@ -130,7 +146,7 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
 
   let tax: TaxResult;
   try {
-    tax = await calculateRentalTax(stripe, input.shareCode, quote.subtotalCents + deliveryFee + split.customerFeeCents);
+    tax = await calculateRentalTax(stripe, input.shareCode, rentalSubtotal + deliveryFee + split.customerFeeCents);
   } catch (e) {
     console.error("tax calculation failed", e);
     return { ok: false, error: "failed" };
@@ -141,9 +157,10 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
     p_start: check.start,
     p_end: check.end,
     p_quantity: 1,
-    p_price_snapshot: { ...quote, request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
+    p_price_snapshot: { ...quote, subtotalCents: rentalSubtotal, ...(addons.lines.length ? { addons: addons.lines, addonsCents: addons.cents } : {}),
+      ...(agreement ? { agreementVersion: agreement.version } : {}), request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
       ...(priced.delivery ? { deliveryFeeCents: deliveryFee, deliveryCity: priced.delivery.address.city } : {}) },
-    p_subtotal_cents: quote.subtotalCents,
+    p_subtotal_cents: rentalSubtotal,
     p_deposit_cents: quote.depositCents,
     p_commission_cents: split.commissionCents,
     p_customer_fee_cents: split.customerFeeCents,
@@ -156,6 +173,14 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
   const added = await addDelivery(data.order_id, priced.delivery);
   if (!added.ok) return added;
+  if (agreement) {
+    const { error: signError } = await db.rpc("record_agreement_signature", { p_order: data.order_id, p_agreement: agreement.id,
+      p_customer: input.customerId, p_name: input.signedName!.trim().slice(0, 120), p_sha: agreement.body_sha256 });
+    if (signError) {
+      await db.rpc("cancel_unpaid_order", { p_order_id: data.order_id, p_reason: "agreement signature failed" });
+      return { ok: false, error: "agreement_changed" };
+    }
+  }
 
   const fr = input.locale === "fr-CA";
   return { ok: true, order: {

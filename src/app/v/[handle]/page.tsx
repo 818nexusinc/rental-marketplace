@@ -9,6 +9,7 @@ import { VisitTracker } from "@/components/visit-tracker";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels } from "@/modules/sharing/format";
+import { verifiedDocumentKinds } from "@/modules/vendors/documents";
 import { ListingCard } from "@/components/listing-card";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
@@ -69,6 +70,7 @@ async function StorefrontView({ params, searchParams }: Props) {
               ) : null}
             </div>
             <TrackRecord handle={store.handle} fr={fr} />
+            <Suspense fallback={null}><VerifiedDocuments handle={store.handle} fr={fr} /></Suspense>
             {badges.length ? (
               <ul className="flex flex-wrap gap-2">
                 {badges.map((b) => (
@@ -131,5 +133,17 @@ export default function StorefrontPage(props: Props) {
     <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-6 py-10"><div className="h-40 animate-pulse rounded-2xl bg-fog" /></div>}>
       <StorefrontView {...props} />
     </Suspense>
+  );
+}
+
+async function VerifiedDocuments({ handle, fr }: { handle: string; fr: boolean }) {
+  const kinds = await verifiedDocumentKinds(handle);
+  if (!kinds.length) return null;
+  const label: Record<string, [string, string]> = { business_licence: ["Business licence verified", "Licence d'entreprise vérifiée"], permit: ["Permit verified", "Permis vérifié"],
+    registration: ["Business registration verified", "Immatriculation vérifiée"], other: ["Documents verified", "Documents vérifiés"] };
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {kinds.map((k) => <li key={k} className="rounded-full bg-kelp-soft px-2.5 py-0.5 text-sm font-semibold text-kelp">{label[k]?.[fr ? 1 : 0]}</li>)}
+    </ul>
   );
 }

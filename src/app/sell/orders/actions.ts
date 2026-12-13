@@ -21,7 +21,7 @@ export async function handOverAction(form: FormData): Promise<void> {
   const store = String(form.get("store") ?? "");
   const bookingId = String(form.get("bookingId") ?? "");
   if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
-  const r = await handOver(user.id, bookingId);
+  const r = await handOver(user.id, bookingId, checklistFrom(form));
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
 }
 
@@ -33,7 +33,7 @@ export async function checkInAction(form: FormData): Promise<void> {
   const note = String(form.get("note") ?? "");
   if (!UUID.test(bookingId)) redirect(`/sell/orders?store=${encodeURIComponent(store)}`);
   if (await refuseContact([note], true, "inspection")) redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=contact_blocked`);
-  const r = await checkIn(user.id, bookingId, condition, note);
+  const r = await checkIn(user.id, bookingId, condition, note, checklistFrom(form));
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${r.ok ? r.message : r.error}`);
 }
 
@@ -108,4 +108,11 @@ export async function storeRefundAction(form: FormData): Promise<void> {
     ? "store_refund_too_much"
     : await startStoreRefund(user.id, store, order, cents, String(form.get("reason") ?? "").slice(0, 400));
   redirect(`/sell/orders?store=${encodeURIComponent(store)}&notice=${notice}`);
+}
+
+/** Which checklist lines were ticked ("check_<n>" = on), by line number. */
+function checklistFrom(form: FormData): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (let i = 0; i < 20; i++) out[String(i)] = form.get(`check_${i}`) === "on";
+  return out;
 }

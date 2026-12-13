@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
-import { rentalExtrasAction, setExRentalAction } from "../actions";
+import { addonsAction, rentalExtrasAction, setExRentalAction } from "../actions";
+import { getListingAddonsForEdit } from "@/modules/booking/store-terms";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
@@ -34,7 +35,7 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const listing = await getMyListing(store.id, id);
   if (!listing) notFound();
-  const categories = await listCategories();
+  const [categories, addons] = await Promise.all([listCategories(), getListingAddonsForEdit(listing.id)]);
   const canEdit = canManageListings(store.role);
 
   const rent = listing.offers.find((o) => o.offer_type === "rent");
@@ -137,6 +138,23 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
           </div>
           <p className="text-zinc-500">{t("Seasonal prices and closed days are set for the whole store under Pricing and schedule.", "Les prix saisonniers et jours de fermeture se règlent pour toute la boutique dans Prix et horaire.")}</p>
           <button type="submit" className="w-fit rounded-lg bg-ink px-4 py-2 font-semibold text-white">{t("Save rental options", "Enregistrer les options")}</button>
+        </form>
+      ) : null}
+
+      {canEdit && !locked && rent?.is_active ? (
+        <form action={addonsAction} className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-sm">
+          <input type="hidden" name="organizationId" value={store.id} />
+          <input type="hidden" name="productId" value={listing.id} />
+          <h2 className="text-lg font-semibold">{t("Add-ons", "Options")}</h2>
+          <p className="text-zinc-600">{t("Extras renters can add: accessories, services (set-up, delivery help) or consumables. Add-ons aren't insurance.", "Extras que les locataires peuvent ajouter : accessoires, services (installation) ou consommables. Les options ne sont pas une assurance.")}</p>
+          {Array.from({ length: 6 }, (_, i) => { const a = addons[i]; return (
+            <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto_auto] sm:items-center">
+              <input name={`addonName${i}`} defaultValue={a?.name ?? ""} maxLength={60} placeholder={i === 0 ? t("e.g. Extra battery", "p. ex. Batterie de rechange") : ""} className={inputClass} aria-label={t("Add-on name", "Nom de l'option")} />
+              <input name={`addonPrice${i}`} defaultValue={a ? centsToDollars(a.price_cents) : ""} inputMode="decimal" placeholder="$" className={inputClass} aria-label={t("Price", "Prix")} />
+              <label className="flex items-center gap-1.5"><input type="checkbox" name={`addonPerDay${i}`} defaultChecked={a?.per_day} />{t("per day", "par jour")}</label>
+              <label className="flex items-center gap-1.5">{t("max", "max")}<input name={`addonMax${i}`} type="number" min={1} max={10} defaultValue={a?.max_quantity ?? 1} className={`${inputClass} w-16`} /></label>
+            </div>); })}
+          <button type="submit" className="w-fit rounded-lg bg-ink px-4 py-2 font-semibold text-white">{t("Save add-ons", "Enregistrer les options")}</button>
         </form>
       ) : null}
 

@@ -13,10 +13,11 @@ export async function removeAction(form: FormData): Promise<void> {
   redirect("/cart");
 }
 
-export async function checkoutAction(): Promise<void> {
+export async function checkoutAction(form: FormData): Promise<void> {
   const user = await requireUser("/cart");
   if (!user.emailConfirmed) redirect("/cart?notice=email_unconfirmed");
-  const r = await startCartCheckout({ customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: user.locale });
+  const signedName = form.get("agree") === "on" ? String(form.get("signedName") ?? "").slice(0, 120) : null;
+  const r = await startCartCheckout({ customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: user.locale, signedName });
   if (!r.ok && (r.error === "verification_required" || r.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent("/cart")}${r.error === "id_required" ? "&need=id" : ""}`);
   if (!r.ok) redirect(`/cart?notice=${r.error}${r.item ? `&item=${encodeURIComponent(r.item.slice(0, 80))}` : ""}`);
   redirect(r.url);

@@ -111,7 +111,7 @@ export function stripeFor(ctx: BookingContext): Stripe {
  * Pick-up: hold the refundable deposit on the customer's saved card first. If the hold fails the
  * item must not be handed over, and the booking stays confirmed.
  */
-export async function handOver(userId: string, bookingId: string): Promise<HandoverResult> {
+export async function handOver(userId: string, bookingId: string, ticked?: Record<string, boolean>): Promise<HandoverResult> {
   const ctx = await authorize(userId, bookingId);
   if (!ctx) return { ok: false, error: "not_allowed" };
   if (ctx.status !== "confirmed") return { ok: false, error: "not_waiting" };
@@ -135,6 +135,7 @@ export async function handOver(userId: string, bookingId: string): Promise<Hando
   }
   const { error } = await db.rpc("advance_rental_booking", { p_booking_id: bookingId, p_to: "active", p_actor: userId });
   if (error) return { ok: false, error: "update_failed" };
+  await recordChecklist(ctx.organizationId, bookingId, "pickup", userId, ticked);
   return { ok: true, message: dep ? "picked_up_deposit" : "picked_up" };
 }
 
@@ -142,11 +143,12 @@ export async function handOver(userId: string, bookingId: string): Promise<Hando
  * Return. "Good condition" releases the deposit and pays the vendor's share. "Problem" keeps
  * the deposit held and opens a case for staff (capturing a deposit needs staff approval).
  */
-export async function checkIn(userId: string, bookingId: string, condition: "ok" | "problem", note: string): Promise<HandoverResult> {
+export async function checkIn(userId: string, bookingId: string, condition: "ok" | "problem", note: string, ticked?: Record<string, boolean>): Promise<HandoverResult> {
   const ctx = await authorize(userId, bookingId);
   if (!ctx) return { ok: false, error: "not_allowed" };
   if (ctx.status !== "active") return { ok: false, error: "not_out" };
   const db = createSupabaseAdminClient();
+  await recordChecklist(ctx.organizationId, bookingId, "return", userId, ticked);
 
   if (condition === "problem") {
     await db.rpc("advance_rental_booking", { p_booking_id: bookingId, p_to: "returned", p_actor: userId, p_note: "returned with a reported problem" });
@@ -275,4 +277,19 @@ export async function respondToRequest(userId: string, bookingId: string, approv
   if (error) return error.message.includes("invalid_transition") ? "request_expired" : "update_failed";
   if (data === "approved" || data === "declined") await notifyRequestAnswered(ctx.orderId, data === "approved", note.slice(0, 500) || null);
   return data === "approved" ? "request_approved" : data === "declined" ? "request_declined" : "request_expired";
+}
+
+/** Saves the store's checklist as ticked at pick-up or return, as an inspection record. */
+async function recordChecklist(organizationId: string, bookingId: string, stage: "pickup" | "return", userId: string, ticked?: Record<string, boolean>) {
+  if (!ticked) return;
+  const db = createSupabaseAdminClient();
+  const { data } = await db.from("store_checklists").select("items").eq("organization_id", organizationId).eq("stage", stage).maybeSingle();
+  const items = (data?.items as string[] | undefined) ?? [];
+  if (!items.length) return;
+  const checklist = Object.fromEntries(items.map((item, i) => [item, Boolean(ticked[String(i)])]));
+  const { error } = await db.from("inspections").insert({
+    rental_booking_id: bookingId, stage: stage === "pickup" ? "customer_receipt" : "return", checklist,
+    confirmed_by_profile_id: userId, confirmed_at: new Date().toISOString(),
+  });
+  if (error) console.error("checklist record failed", error.message);
 }

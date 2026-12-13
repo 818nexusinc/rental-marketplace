@@ -10,6 +10,7 @@ const NAV: DashNavProps = {
   items: [
     { key: "overview", href: "/admin", label: "Overview", icon: "overview", exact: true },
     { key: "insurance", href: "/admin/insurance", label: "Insurance certificates", icon: "insurance", section: "Review queues" },
+    { key: "documents", href: "/admin/documents", label: "Licences and permits", icon: "quote", section: "Review queues" },
     { key: "reviews", href: "/admin/reviews", label: "Store reviews", icon: "reviews", section: "Review queues" },
     { key: "ratings", href: "/admin/ratings", label: "Customer ratings", icon: "ratings", section: "Review queues" },
     { key: "privacy", href: "/admin/privacy", label: "Privacy requests", icon: "privacy", section: "Review queues" },

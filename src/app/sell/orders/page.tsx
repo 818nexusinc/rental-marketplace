@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getStoreChecklists, type Checklists } from "@/modules/booking/store-terms";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
@@ -153,7 +154,7 @@ function RefundForm({ r, store, locale }: { r?: StoreRefundable; store: string; 
   );
 }
 
-function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate, refund, refundable }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund; refundable?: StoreRefundable }) {
+function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated, canRate, refund, refundable, checklists }: { b: VendorBooking; store: string; canAct: boolean; photos?: InspectionSet; unread?: number; passport?: CustomerPassport; locale: Locale; rated?: number; canRate?: boolean; refund?: StoreOrderRefund; refundable?: StoreRefundable; checklists?: Checklists }) {
   const fr = locale === "fr-CA";
   const t = translator(locale);
   const ours = (k: "customer_receipt" | "return") => (photos?.[k] ?? []).filter((p) => p.takenBy === "store").map((p) => p.url);
@@ -165,7 +166,7 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated
         <span className="font-medium text-zinc-900">{b.title}</span>
         <span className="text-sm text-zinc-600">{STATUS[b.booking_status]?.[fr ? 1 : 0] ?? b.booking_status}</span>
       </div>
-      <p className="text-sm text-zinc-700">{day(b.starts_at, locale)} {t("to", "au")} {day(b.ends_at, locale)} · {t("Order", "Commande")} {b.order_number} · <MessagesLink order={b.order_number} unread={unread} fr={fr} /></p>
+      <p className="text-sm text-zinc-700">{day(b.starts_at, locale)} {t("to", "au")} {day(b.ends_at, locale)} · {t("Order", "Commande")} {b.order_number} · <MessagesLink order={b.order_number} unread={unread} fr={fr} /> · <Link href={`/invoice/${b.order_number}`} className="underline">{t("Invoice", "Facture")}</Link></p>
       <CustomerLine p={passport} fr={fr} />
       <DeliveryLine delivery={b.delivery} rental locale={locale} />
       <p className="flex flex-wrap gap-x-4 text-sm text-zinc-600">
@@ -185,9 +186,15 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated
           label={b.booking_status === "active" ? t("Condition at return: take photos when it comes back", "État au retour : prenez des photos à son retour") : t("Condition at return", "État au retour")} />
       ) : null}
       {canAct && b.booking_status === "confirmed" ? (
-        <form action={handOverAction}>
+        <form action={handOverAction} className="flex flex-col gap-2">
           <input type="hidden" name="store" value={store} />
           <input type="hidden" name="bookingId" value={b.booking_id} />
+          {checklists?.pickup.length ? (
+            <fieldset className="flex flex-col gap-1 text-sm">
+              <legend className="font-medium text-zinc-900">{t("Before handing over", "Avant de remettre")}</legend>
+              {checklists.pickup.map((item, i) => <label key={i} className="flex items-center gap-2"><input type="checkbox" name={`check_${i}`} required /> {item}</label>)}
+            </fieldset>
+          ) : null}
           <button type="submit" className={buttonClass}>{b.deposit ? t("Hold deposit and hand over", "Retenir le dépôt et remettre") : b.delivery ? t("Mark as delivered", "Marquer comme livré") : t("Mark as picked up", "Marquer comme récupéré")}</button>
         </form>
       ) : null}
@@ -209,6 +216,12 @@ function BookingCard({ b, store, canAct, photos, unread, passport, locale, rated
         <form action={checkInAction} className="flex flex-col gap-2">
           <input type="hidden" name="store" value={store} />
           <input type="hidden" name="bookingId" value={b.booking_id} />
+          {checklists?.return.length ? (
+            <fieldset className="flex flex-col gap-1 text-sm">
+              <legend className="font-medium text-zinc-900">{t("Return checklist", "Liste au retour")}</legend>
+              {checklists.return.map((item, i) => <label key={i} className="flex items-center gap-2"><input type="checkbox" name={`check_${i}`} /> {item}</label>)}
+            </fieldset>
+          ) : null}
           <fieldset className="flex flex-col gap-1 text-sm">
             <legend className="font-medium text-zinc-900">{t("Item returned", "Article retourné")}</legend>
             <label className="flex items-center gap-2"><input type="radio" name="condition" value="ok" defaultChecked /> {t("In good condition", "En bon état")}</label>
@@ -268,7 +281,7 @@ function SaleCard({ s, store, canAct, unread, passport, locale, rated, canRate, 
         <span className="font-medium text-zinc-900">{s.title}{s.quantity > 1 ? ` × ${s.quantity}` : ""}</span>
         <span className="text-sm text-zinc-600">{SALE_STATUS[s.sale_status]?.[fr ? 1 : 0] ?? s.sale_status}</span>
       </div>
-      <p className="text-sm text-zinc-700">{s.giveaway ? t("Claimed", "Réclamé le") : t("Sold", "Vendu le")} {day(s.ordered_at, locale)} · {t("Order", "Commande")} {s.order_number} · <MessagesLink order={s.order_number} unread={unread} fr={fr} /></p>
+      <p className="text-sm text-zinc-700">{s.giveaway ? t("Claimed", "Réclamé le") : t("Sold", "Vendu le")} {day(s.ordered_at, locale)} · {t("Order", "Commande")} {s.order_number} · <MessagesLink order={s.order_number} unread={unread} fr={fr} /> · <Link href={`/invoice/${s.order_number}`} className="underline">{t("Invoice", "Facture")}</Link></p>
       <CustomerLine p={passport} fr={fr} />
       <DeliveryLine delivery={s.delivery} rental={false} locale={locale} />
       <RefundLine r={refund} locale={locale} />
@@ -306,7 +319,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
   await expireStaleRequests();
-  const [bookings, sales, requests, unread, ratings] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id), storeRatingsByOrder(store.id)]);
+  const [bookings, sales, requests, unread, ratings, checklists] = await Promise.all([listVendorBookings(store.id), listVendorSales(store.id), listBookingRequests(store.id), unreadByOrder(store.id), storeRatingsByOrder(store.id), getStoreChecklists(store.id)]);
   const orderNumbers = [...bookings, ...sales].map((x) => x.order_number);
   const [passports, refunds, refundables] = await Promise.all([
     customerPassports(store.id, [...bookings, ...sales, ...requests].map((x) => x.order_number)),
@@ -357,7 +370,7 @@ async function Bookings({ searchParams }: { searchParams: SP }) {
           "À la cueillette, nous retenons le dépôt remboursable sur la carte du client avant que vous remettiez l'article. S'il revient en bon état, le dépôt est libéré et votre part (après la commission de 10 %) est versée dans votre compte de versement.")}
       </p>
       {upcoming.length === 0 ? <p className="text-zinc-600">{t("No current bookings.", "Aucune réservation en cours.")}</p> : (
-        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} refundable={refundables.get(b.order_number)} />)}</ul>
+        <ul className="flex flex-col gap-3">{upcoming.map((b) => <BookingCard key={b.booking_id} b={b} store={store.id} canAct={canAct} photos={photos.get(b.booking_id)} unread={unread.get(b.order_number)} passport={passports.get(b.order_number)} locale={locale} rated={ratings.get(b.order_number)} canRate={canHandleBookings(store.role)} refund={refunds.get(b.order_number)} refundable={refundables.get(b.order_number)} checklists={checklists} />)}</ul>
       )}
       {past.length || pastSales.length ? (
         <section className="flex flex-col gap-3">

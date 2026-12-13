@@ -12,6 +12,7 @@ import { listingSchema } from "@/modules/listings/schema";
 import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 import { tiersFromForm } from "@/modules/pricing/store-pricing";
+import { refuseContact } from "@/modules/messages/guard";
 import { draftListing, type DraftResult } from "@/modules/listings/assistant";
 import { frFieldErrors, frMessage } from "@/lib/i18n";
 
@@ -147,4 +148,30 @@ export async function rentalExtrasAction(form: FormData): Promise<void> {
   const listing = await getMyListing(organizationId, productId);
   if (listing) refreshPublicPages(listing.share_code, store!.handle);
   back("extras_saved");
+}
+
+/** Replaces a rental listing's add-ons (accessories, services, consumables), up to 6. */
+export async function addonsAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  const back = (n: string) => redirect(`/sell/listings/${productId}?store=${organizationId}&saved=${n}`);
+  if (!store || !/^[0-9a-f-]{36}$/.test(productId)) back("not_allowed");
+  const addons: { name: string; price_cents: number; per_day: boolean; max_quantity: number }[] = [];
+  for (let i = 0; i < 6; i++) {
+    const name = String(form.get(`addonName${i}`) ?? "").trim().slice(0, 60);
+    const price = String(form.get(`addonPrice${i}`) ?? "").replace(/[$\s,]/g, "");
+    if (!name && !price) continue;
+    const cents = Math.round(Number(price) * 100);
+    const max = Math.trunc(Number(form.get(`addonMax${i}`) ?? 1));
+    if (name.length < 2 || !Number.isFinite(cents) || cents < 0 || cents > 1_000_000 || !(max >= 1 && max <= 10)) back("addons_invalid");
+    addons.push({ name, price_cents: cents, per_day: form.get(`addonPerDay${i}`) === "on", max_quantity: max });
+  }
+  if (await refuseContact(addons.map((a) => a.name), false, "listing")) back("contact_blocked");
+  const { error } = await (await createSupabaseServerClient()).rpc("save_listing_addons", { p_product: productId, p_addons: addons });
+  if (error) { console.error("addons", error.message); back(error.code === "42501" ? "not_allowed" : "addons_invalid"); }
+  const listing = await getMyListing(organizationId, productId);
+  if (listing) refreshPublicPages(listing.share_code, store!.handle);
+  back("addons_saved");
 }

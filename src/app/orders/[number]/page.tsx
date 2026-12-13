@@ -80,6 +80,7 @@ async function OrderView({ params, searchParams }: Props) {
       <header className="flex flex-col gap-2">
         <p className="text-sm text-zinc-500"><Link href="/orders" className="underline">{fr ? "Vos commandes" : "Your orders"}</Link></p>
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{fr ? `Commande ${order.order_number}` : `Order ${order.order_number}`}</h1>
+        {order.status !== "pending_payment" ? <Link href={`/invoice/${order.order_number}`} className="w-fit text-sm font-semibold text-rent underline">{fr ? "Voir la facture" : "View invoice"}</Link> : null}
         <span className={`w-fit rounded-full px-3 py-1 text-sm ${s?.tone ?? ""}`}>{s ? (fr ? s.fr : s.en) : order.status}</span>
       </header>
 

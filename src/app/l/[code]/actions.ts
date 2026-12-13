@@ -1,5 +1,7 @@
 "use server";
 
+import { addonChoices } from "@/modules/booking/rental-extras";
+
 import { refuseContact } from "@/modules/messages/guard";
 
 import { redirect } from "next/navigation";
@@ -30,6 +32,9 @@ export async function bookRental(form: FormData): Promise<void> {
   const result = await startRentalCheckout({
     customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, start, end,
     delivery: choice.method === "delivery" ? choice.address : null,
+    addons: addonChoices(form),
+    signedName: form.get("agree") === "on" ? String(form.get("signedName") ?? "").slice(0, 120) : null,
+    agreementSha: String(form.get("agreementSha") ?? "") || null,
   });
   if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ booking_error: result.error }));
