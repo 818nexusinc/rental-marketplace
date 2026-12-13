@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FormSteps } from "@/components/form-steps";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
@@ -51,40 +52,49 @@ async function Pricing({ searchParams }: { searchParams: SP }) {
       </header>
       {notice && NOTICES[notice] ? <p role="status" className="rounded-lg bg-zinc-50 p-3 text-sm">{fr ? NOTICES[notice][1] : NOTICES[notice][0]}</p> : null}
 
-      <form action={saveStorePricingAction} className={card}>
+      <form action={saveStorePricingAction}>
         <input type="hidden" name="organizationId" value={store.id} />
-        <h2 className="text-lg font-semibold">{t("Opening days and rules", "Jours d'ouverture et règles")}</h2>
-        <fieldset disabled={!can} className="flex flex-col gap-4">
-          <div>
-            <legend className="mb-2 font-medium">{t("Closed every week on", "Fermé chaque semaine le")}</legend>
-            <div className="flex flex-wrap gap-3">
-              {WEEKDAYS.map(([n, en, f]) => (
-                <label key={n} className="flex items-center gap-1.5"><input type="checkbox" name="closedWeekday" value={n} defaultChecked={p.closedWeekdays.includes(n)} />{fr ? f : en}</label>
-              ))}
-            </div>
-            <p className="mt-1 text-zinc-500">{t("Customers can't pick up or return on closed days.", "Les clients ne peuvent pas prendre ou rapporter un article les jours de fermeture.")}</p>
-          </div>
-          <label className="flex items-center gap-2"><input type="checkbox" name="skipClosedDays" defaultChecked={p.skipClosedDays} />
-            {t("Don't charge rentals for days I'm closed", "Ne pas facturer les locations pour les jours de fermeture")}</label>
-          <label className="flex flex-col gap-1 font-medium sm:max-w-sm">{t("Full refund if a renter cancels at least", "Remboursement complet si le locataire annule au moins")}
-            <select name="lateCancelHours" defaultValue={String(p.lateCancelHours)} className={inputClass}>
-              {[24, 48, 72].map((h) => <option key={h} value={h}>{t(`${h} hours before pick-up`, `${h} heures avant la prise en charge`)}</option>)}
-            </select>
-            <span className="font-normal text-zinc-500">{t("Later cancellations get 50% back; you keep your share of the rest.", "Les annulations plus tardives sont remboursées à 50 %; vous gardez votre part du reste.")}</span>
-          </label>
-          <div>
-            <p className="mb-2 font-medium">{t("Bulk discounts on purchases", "Rabais de quantité sur les achats")}</p>
-            <div className="flex flex-col gap-2">
-              {bulkRows.map((row, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
-                  {t("Buy", "Acheter")} <input name={`bulkMin${i}`} type="number" min={2} max={365} defaultValue={row?.minQty ?? ""} className={`${inputClass} w-20`} aria-label={t("Minimum quantity", "Quantité minimale")} />
-                  {t("or more:", "ou plus :")} <input name={`bulkPct${i}`} type="number" min={1} max={50} defaultValue={row?.percent ?? ""} className={`${inputClass} w-20`} aria-label={t("Percent off", "Pourcentage de rabais")} /> % {t("off", "de rabais")}
-                </div>
-              ))}
-            </div>
-          </div>
-        </fieldset>
-        {can ? <button type="submit" className={`${buttonClass} self-start`}>{t("Save", "Enregistrer")}</button> : null}
+        <FormSteps fr={fr} accent="ink" saveKey={`store-pricing:${store.id}`}
+          steps={[
+            { title: t("Closed days", "Jours de fermeture"), hint: t("Customers can't pick up or return on closed days.", "Les clients ne peuvent pas prendre ou rapporter un article les jours de fermeture.") },
+            { title: t("Cancellations", "Annulations"), hint: t("How early a renter must cancel to get everything back.", "Combien de temps à l'avance un locataire doit annuler pour tout récupérer.") },
+            { title: t("Bulk discounts", "Rabais de quantité"), hint: t("Money off when someone buys several of the same item.", "Un rabais quand quelqu'un achète plusieurs fois le même article.") },
+          ]}
+          submit={can ? <button type="submit" className={buttonClass}>{t("Save rules", "Enregistrer les règles")}</button> : <span className="text-sm text-zinc-500">{t("Only the owner or a manager can change these.", "Seuls le propriétaire ou un gestionnaire peuvent les modifier.")}</span>}>
+          <fieldset disabled={!can} className="flex min-w-0 flex-col gap-4">
+            <fieldset>
+              <legend className="mb-2 font-medium">{t("Closed every week on", "Fermé chaque semaine le")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {WEEKDAYS.map(([n, en, f]) => (
+                  <label key={n} className="cursor-pointer">
+                    <input type="checkbox" name="closedWeekday" value={n} defaultChecked={p.closedWeekdays.includes(n)} className="peer sr-only" />
+                    <span className="press inline-block min-w-14 rounded-xl border border-line px-3 py-2 text-center text-sm font-semibold peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2">{fr ? f : en}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="flex items-center gap-2"><input type="checkbox" name="skipClosedDays" defaultChecked={p.skipClosedDays} className="size-4" />
+              {t("Don't charge rentals for days I'm closed", "Ne pas facturer les locations pour les jours de fermeture")}</label>
+            <p className="text-sm text-zinc-500">{t("Holidays and one-off closed days are set below.", "Les congés et fermetures ponctuelles se règlent plus bas.")}</p>
+          </fieldset>
+          <fieldset disabled={!can} className="flex min-w-0 flex-col gap-4">
+            <label className="flex flex-col gap-1 font-medium sm:max-w-sm">{t("Full refund if a renter cancels at least", "Remboursement complet si le locataire annule au moins")}
+              <select name="lateCancelHours" defaultValue={String(p.lateCancelHours)} className={inputClass}>
+                {[24, 48, 72].map((h) => <option key={h} value={h}>{t(`${h} hours before pick-up`, `${h} heures avant la prise en charge`)}</option>)}
+              </select>
+              <span className="font-normal text-zinc-500">{t("Later cancellations get 50% back; you keep your share of the rest.", "Les annulations plus tardives sont remboursées à 50 %; vous gardez votre part du reste.")}</span>
+            </label>
+          </fieldset>
+          <fieldset disabled={!can} className="flex min-w-0 flex-col gap-3">
+            {bulkRows.map((row, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-2">
+                {t("Buy", "Acheter")} <input name={`bulkMin${i}`} type="number" min={2} max={365} defaultValue={row?.minQty ?? ""} className={`${inputClass} w-24`} aria-label={t("Minimum quantity", "Quantité minimale")} />
+                {t("or more:", "ou plus :")} <input name={`bulkPct${i}`} type="number" min={1} max={50} defaultValue={row?.percent ?? ""} className={`${inputClass} w-24`} aria-label={t("Percent off", "Pourcentage de rabais")} /> % {t("off", "de rabais")}
+              </div>
+            ))}
+            <p className="text-sm text-zinc-500">{t("Leave a row empty if you don't need it. The biggest tier reached applies.", "Laissez une ligne vide si inutile. Le palier le plus élevé atteint s'applique.")}</p>
+          </fieldset>
+        </FormSteps>
       </form>
 
       <section className={card} aria-labelledby="closed">

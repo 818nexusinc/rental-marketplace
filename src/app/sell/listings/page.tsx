@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FitImage } from "@/components/fit-image";
 import { lowStock } from "@/modules/listings/catalog";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -72,8 +73,7 @@ async function Listings({ searchParams }: { searchParams: SP }) {
               <li key={l.id}>
                 <Link href={`/sell/listings/${l.id}?store=${store.id}`} className="flex items-center gap-4 p-4 hover:bg-zinc-50">
                   {l.photo_paths[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL
-                    <img src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+                    <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-16 w-16 shrink-0 rounded-lg" />
                   ) : (
                     <div className="h-16 w-16 shrink-0 rounded-lg bg-zinc-100" aria-hidden="true" />
                   )}

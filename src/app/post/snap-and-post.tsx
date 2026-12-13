@@ -1,5 +1,6 @@
 "use client";
 
+import { FitImage } from "@/components/fit-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buttonClass, inputClass } from "@/components/form";
@@ -217,8 +218,7 @@ export function SnapAndPost(props: {
           <ul className="flex flex-wrap gap-2" aria-label={t("Your photos", "Vos photos")}>
             {photos.map((p, i) => (
               <li key={p.path} className="relative size-20 overflow-hidden rounded-xl bg-fog">
-                {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photo */}
-                <img src={p.url} alt={t(`Photo ${i + 1}`, `Photo ${i + 1}`)} className="size-full object-cover" />
+                <FitImage src={p.url} alt={t(`Photo ${i + 1}`, `Photo ${i + 1}`)} className="size-full" loading="eager" />
                 <button type="button" onClick={() => setPhotos((ps) => ps.filter((x) => x.path !== p.path))} aria-label={t("Remove photo", "Retirer la photo")}
                   className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-xs text-white">✕</button>
               </li>
@@ -303,8 +303,7 @@ export function SnapAndPost(props: {
         <ul className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {photos.map((p) => (
             <li key={p.path} className="size-20 shrink-0 overflow-hidden rounded-xl bg-fog">
-              {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photo */}
-              <img src={p.url} alt="" className="size-full object-cover" />
+              <FitImage src={p.url} alt="" className="size-full" loading="eager" />
             </li>
           ))}
           <li className="shrink-0">

@@ -19,9 +19,9 @@ export function OnboardingForm({ siteUrl, fr }: { siteUrl: string; fr: boolean }
   const shownHandle = handle || toHandle(name) || (fr ? "votre-boutique" : "your-store");
 
   return (
-    <form action={action} className="flex flex-col gap-6 rounded-2xl border border-line bg-white p-5 sm:p-8">
+    <form action={action} className="flex flex-col gap-6">
       <FormMessage error={state.error} />
-      <FormSteps fr={fr} errorFields={Object.keys(e)}
+      <FormSteps fr={fr} errorFields={Object.keys(e)} saveKey="store-setup"
         steps={[
           { title: t("Who is selling?", "Qui vend?"), hint: t("This decides which checks we do and what badge customers see.", "Cela détermine nos vérifications et le badge que voient les clients.") },
           { title: t("Your store", "Votre boutique"), hint: t("The name and link customers will see and share.", "Le nom et le lien que les clients verront et partageront.") },

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FitImage } from "@/components/fit-image";
 import { Suspense } from "react";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { requestLocale } from "@/lib/locale";
@@ -49,8 +50,7 @@ async function Compare({ searchParams }: { searchParams: SP }) {
                   <Link href={`/l/${l.share_code}${fr ? "?lang=fr" : ""}`} className="flex flex-col gap-2">
                     <span className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-fog">
                       {l.photo_paths[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
-                        <img src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-full object-cover" />
+                        <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-full" />
                       ) : null}
                     </span>
                     <span className="font-semibold text-ink underline">{l.title}</span>

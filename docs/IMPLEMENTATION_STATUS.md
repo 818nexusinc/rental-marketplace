@@ -487,3 +487,28 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 - [x] Store dashboards show open requests in the categories they list in.
 - [x] Contact details are refused in requests and notes (database and app). Staff can take a
       request down from Admin → Approvals (logged).
+
+## Polish pass (2026-12-13)
+
+- [x] Database: migrations 0046–0072 applied to the Supabase project (via the connector) and checked
+      function-for-function against the tested local copy; the migration history now uses the
+      file numbers, so `scripts/db-push.sh` sees everything as applied.
+- [x] Listing photos are never cropped: shown whole in their frame, with a soft blurred fill
+      (`src/components/fit-image.tsx`) on cards, the listing gallery, browse list, compare, and the
+      seller's own previews.
+- [x] Home hero slider keeps running under the pointer; back, pause/play and forward buttons.
+      Reduced-motion devices start paused (play still works).
+- [x] "Open a store" button removed from the header (and the home empty state now points to
+      "Post an item"). The footer link and account menu entry remain for businesses.
+- [x] Dropdowns: one drawn chevron set in from the border for every select, and the same chevron on
+      every expandable section, turning when open.
+- [x] One page width everywhere: header, footer, home sections and all inner pages are full width
+      with the dashboards' side padding (`.page-x`, `.site-main > main`). Sign-in/up keep a small card.
+- [x] Multi-step forms with a step list beside the form on wide screens and auto-save
+      (`src/components/form-draft.tsx`): drafts are kept in the browser only, offered back with
+      "Start over", cleared when sent; passwords, files and hidden fields are never kept. Stepped:
+      store set-up, listing editor, insurance certificate, ask for an item, promo codes, store
+      pricing rules, store details, staff page/blog editor, corporate insurance register.
+      Auto-save without steps: store rental terms, site settings.
+- [x] Fixed: the cart's promo code box was inside each item's Remove form, so codes never reached
+      checkout. The cart now has a checkout panel beside the items.

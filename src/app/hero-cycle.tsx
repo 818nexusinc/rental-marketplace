@@ -37,17 +37,17 @@ function subscribeMotion(onChange: () => void) {
 /**
  * One full-width photo, one headline, three words. Choosing a word opens the next photo as a
  * circle that grows out of that word (or out of wherever a swipe ended), while the headline
- * rises in word by word. A hairline over the active word fills while it is on show; turns
- * pause on hover or focus and stop once someone chooses. Reduced motion keeps it still.
+ * rises in word by word. A hairline over the active word fills while it is on show. It keeps
+ * turning under the pointer; back, pause/play and forward buttons give control. Reduced motion
+ * starts it paused (play still works).
  */
 export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
   const [active, setActive] = useState(0);
   const [below, setBelow] = useState<number | null>(null); // the photo the new one opens over
   const [origin, setOrigin] = useState({ x: "50%", y: "100%" });
-  const [stopped, setStopped] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [playing, setPlaying] = useState<boolean | null>(null); // null: the default for this device
   const still = useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCE).matches, () => false);
-  const running = !stopped && !paused && !still;
+  const running = playing ?? !still;
   const stage = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -74,7 +74,7 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
     return () => window.clearTimeout(id);
   }, [active, running]);
 
-  const choose = (i: number, point?: { x: number; y: number }) => { setStopped(true); go(i, point); };
+  const choose = (i: number, point?: { x: number; y: number }) => go(i, point);
   const now = ways[active];
 
   return (
@@ -82,10 +82,6 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
       ref={stage}
       className={`relative isolate h-[560px] w-full touch-pan-y overflow-hidden bg-ink text-white select-none sm:h-[min(86svh,760px)] sm:min-h-[600px] ${THEME[now.mode]}`}
       style={{ "--ox": origin.x, "--oy": origin.y } as React.CSSProperties}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPaused(false); }}
       onKeyDown={(e) => {
         const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
@@ -122,7 +118,7 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
       })}
       <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.6),rgb(0_0_0/0.15)_45%,rgb(0_0_0/0))]" />
 
-      <div className="relative mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-5 sm:px-6 lg:px-8">
+      <div className="page-x relative flex h-full flex-col justify-end">
         <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${now.mode}`} className="max-w-3xl pb-10 sm:pb-14">
           {/* Each word rises out of its own line, one after another. */}
           <h1 id="hero" key={now.mode} aria-label={now.title}
@@ -141,6 +137,19 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
             </span>
           </Link>
+        </div>
+
+        {/* Back, pause/play, forward. */}
+        <div className="mb-4 flex items-center justify-end gap-2 sm:mb-5" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+          <HeroButton label={fr ? "Précédent" : "Previous"} onClick={() => choose(active - 1)}>
+            <path d="M12.5 4.5 7 10l5.5 5.5" />
+          </HeroButton>
+          <HeroButton label={running ? (fr ? "Mettre en pause" : "Pause") : (fr ? "Lecture" : "Play")} pressed={!running} onClick={() => setPlaying(!running)}>
+            {running ? <><path d="M7.5 5v10" /><path d="M12.5 5v10" /></> : <path d="M7 4.8v10.4L15.5 10z" fill="currentColor" />}
+          </HeroButton>
+          <HeroButton label={fr ? "Suivant" : "Next"} onClick={() => choose(active + 1)}>
+            <path d="M7.5 4.5 13 10l-5.5 5.5" />
+          </HeroButton>
         </div>
 
         {/* Three words on a hairline. The hairline over the open word fills while it is on show. */}
@@ -164,5 +173,14 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function HeroButton({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}
+      className="press grid h-11 w-11 place-items-center rounded-full border border-white/35 bg-black/25 text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+      <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+    </button>
   );
 }

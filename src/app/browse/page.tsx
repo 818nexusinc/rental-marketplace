@@ -1,4 +1,5 @@
 import { requestLocale } from "@/lib/locale";
+import { FitImage } from "@/components/fit-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatCad } from "@/modules/sharing/format";
@@ -228,7 +229,6 @@ async function Results({ searchParams }: { searchParams: SP }) {
           <details className="group rounded-xl border border-line bg-white lg:hidden">
             <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 font-semibold text-ink">
               {fr ? "Filtres" : "Filters"}
-              <span aria-hidden="true" className="text-zinc-500 transition-transform group-open:rotate-180">⌄</span>
             </summary>
             <div className="border-t border-line p-4"><Filters id="m" f={f} categories={categories} cities={cities} locale={locale} attrFilters={attrFilters} /></div>
           </details>
@@ -272,8 +272,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
                     <li key={l.share_code} className="flex items-center gap-4 p-3">
                       <Link href={`/l/${l.share_code}${fr ? "?lang=fr" : ""}`} className="size-20 shrink-0 overflow-hidden rounded-xl bg-fog">
                         {l.photo_paths[0] ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
-                          <img src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-full object-cover" loading="lazy" />
+                          <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-full" />
                         ) : null}
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -313,7 +312,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
 
 export default function BrowsePage(props: { searchParams: SP }) {
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+    <main className="page-x py-8 lg:py-10">
       <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
         <Results searchParams={props.searchParams} />
       </Suspense>

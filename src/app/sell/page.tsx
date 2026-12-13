@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FitImage } from "@/components/fit-image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SharePanel } from "@/components/share-panel";
@@ -331,8 +332,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
                   <li key={l.id}>
                     <Link href={`/sell/listings/${l.id}?${q}`} className="flex items-center gap-3 rounded-lg hover:bg-fog">
                       {l.photo_paths[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL
-                        <img src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                        <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                       ) : <span className="h-12 w-12 shrink-0 rounded-lg bg-fog" aria-hidden="true" />}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-ink">{l.title}</span>

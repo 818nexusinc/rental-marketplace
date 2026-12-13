@@ -1,5 +1,6 @@
 "use client";
 
+import { FitImage } from "@/components/fit-image";
 import { useRef, useState } from "react";
 import { MAX_PHOTOS } from "@/modules/listings/schema";
 import { uploadPhoto } from "./actions";
@@ -79,8 +80,7 @@ export function PhotoPicker(props: { organizationId: string; initial: Photo[]; e
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {photos.map((p, i) => (
           <li key={p.path} className="flex flex-col gap-1">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL, already resized */}
-            <img src={p.url} alt={`Photo ${i + 1}`} className="aspect-square w-full rounded-lg object-cover" />
+            <FitImage src={p.url} alt={`Photo ${i + 1}`} className="aspect-square w-full rounded-lg" loading="eager" />
             <div className="flex justify-between text-xs">
               {i === 0 ? <span className="font-medium text-emerald-800">{t("Cover", "Couverture")}</span> : (
                 <button type="button" onClick={() => move(i, 0)} className="text-zinc-700 underline">{t("Make cover", "Mettre en couverture")}</button>

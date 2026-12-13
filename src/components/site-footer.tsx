@@ -13,7 +13,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: 
   const fr = locale === "fr-CA";
   const l = fr ? "&lang=fr" : "";
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-12 text-[15px] sm:px-6 lg:px-8">
+    <div className="page-x py-12 text-[15px]">
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
           <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><BrandMark className="h-7 w-7" />{fr ? "Marché de location" : "Rental Marketplace"}</span>

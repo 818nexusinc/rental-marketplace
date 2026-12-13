@@ -88,7 +88,7 @@ function mixShelf(lists: Card[][], max: number): Card[] {
 
 function Section({ id, title, action, children }: { id: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8">
+    <section aria-labelledby={id} className="page-x pt-16 sm:pt-20">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <h2 id={id} className="text-2xl font-bold sm:text-[28px]">{title}</h2>
         {action}
@@ -110,7 +110,7 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
         <HeroCycle fr={fr}
           ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
         <div className="border-b border-line">
-          <ul className="mx-auto grid w-full max-w-7xl gap-y-2 px-4 py-4 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:text-[15px] lg:px-8">
+          <ul className="page-x grid gap-y-2 py-4 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:text-[15px] lg:px-8">
             {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
           </ul>
         </div>
@@ -165,8 +165,8 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-2xl bg-fog p-8">
             <p className="text-lg font-semibold">{fr ? "Les premiers articles arrivent bientôt." : "The first items are on their way."}</p>
-            <p className="text-zinc-600">{fr ? "Ouvrez votre boutique et soyez parmi les premiers à publier." : "Open your store and be one of the first to list."}</p>
-            <Link href="/sell/onboarding" className="press mt-1 inline-flex h-11 items-center rounded-lg bg-ink px-5 font-semibold text-white">{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
+            <p className="text-zinc-600">{fr ? "Publiez un article en une minute et soyez parmi les premiers." : "Post an item in about a minute and be one of the first."}</p>
+            <Link href="/post" className="press mt-1 inline-flex h-11 items-center rounded-lg bg-ink px-5 font-semibold text-white">{fr ? "Publier un article" : "Post an item"}</Link>
           </div>
         )}
       </Section>
@@ -186,7 +186,7 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
         </dl>
       </Section>
 
-      <section aria-labelledby="sell" className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <section aria-labelledby="sell" className="page-x py-16 sm:py-20">
         <div className="grid overflow-hidden rounded-2xl bg-ink text-white md:grid-cols-2">
           <div className="flex flex-col items-start justify-center gap-4 p-7 sm:p-12">
             <h2 id="sell" className="text-[28px] font-bold leading-tight sm:text-4xl">{fr ? "Des choses à louer ou à vendre?" : "Have things to rent out or sell?"}</h2>

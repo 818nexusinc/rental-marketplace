@@ -33,11 +33,28 @@ async function Post({ searchParams }: { searchParams: SP }) {
         {forRequest ? <p className="rounded-lg bg-fog p-3 text-sm">{t(`Answering a request: "${forRequest.title}". When you publish, we send your listing to the person who asked.`, `Réponse à une demande : « ${forRequest.title} ». À la publication, nous envoyons votre annonce à la personne.`)}</p> : null}
         {store && stores.length > 1 ? <p className="text-sm text-zinc-500">{t(`Posting for ${store.display_name}`, `Publication pour ${store.display_name}`)}</p> : null}
       </header>
-      <SnapAndPost organizationId={store?.id ?? null} categories={categories} assistant={assistantEnabled()} fr={fr} defaultMode={defaultMode} forRequest={forRequest} />
-      <p className="text-sm text-zinc-500">
-        {t("Need more options (deposits, weekly prices, several units)? ", "Besoin de plus d'options (dépôts, prix à la semaine, plusieurs unités)? ")}
-        <Link href={store ? `/sell/listings/new?store=${store.id}` : "/sell/onboarding"} className="underline">{t("Use the full form", "Utiliser le formulaire complet")}</Link>
-      </p>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start">
+        <div className="flex min-w-0 max-w-3xl flex-col gap-6">
+          <SnapAndPost organizationId={store?.id ?? null} categories={categories} assistant={assistantEnabled()} fr={fr} defaultMode={defaultMode} forRequest={forRequest} />
+          <p className="text-sm text-zinc-500">
+            {t("Need more options (deposits, weekly prices, several units)? ", "Besoin de plus d'options (dépôts, prix à la semaine, plusieurs unités)? ")}
+            <Link href={store ? `/sell/listings/new?store=${store.id}` : "/sell/onboarding"} className="underline">{t("Use the full form", "Utiliser le formulaire complet")}</Link>
+          </p>
+        </div>
+        <aside className="flex flex-col gap-4 rounded-2xl bg-fog p-5 text-sm lg:sticky lg:top-6">
+          <h2 className="text-base font-semibold text-ink">{t("Photos that sell", "Des photos qui vendent")}</h2>
+          <ul className="flex list-disc flex-col gap-2 pl-5 text-zinc-700">
+            <li>{t("Daylight near a window beats a flash.", "La lumière du jour près d'une fenêtre vaut mieux qu'un flash.")}</li>
+            <li>{t("Show the whole item first, then close-ups of any wear.", "Montrez d'abord l'article entier, puis les détails d'usure.")}</li>
+            <li>{t("Photos show whole on the site, never cropped, so tall or wide shots are fine.", "Les photos s'affichent en entier, jamais rognées : verticales ou horizontales, c'est parfait.")}</li>
+          </ul>
+          <h2 className="text-base font-semibold text-ink">{t("What happens next", "La suite")}</h2>
+          <ul className="flex list-disc flex-col gap-2 pl-5 text-zinc-700">
+            <li>{t("Your listing goes live for people nearby.", "Votre annonce est visible pour les gens près de chez vous.")}</li>
+            <li>{t("Messages and payment stay in the app; your contact details are never shown.", "Les messages et le paiement restent dans l'application; vos coordonnées ne sont jamais affichées.")}</li>
+          </ul>
+        </aside>
+      </div>
     </>
   );
 }

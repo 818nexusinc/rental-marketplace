@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FitImage } from "@/components/fit-image";
 import { ViewTransition } from "react";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import type { ListingCard as Card } from "@/modules/catalogue/browse";
@@ -38,9 +39,8 @@ export function ListingCard({ listing, locale, href: hrefOverride }: { listing: 
       <div className="relative overflow-hidden rounded-xl bg-fog">
         {listing.photo_paths[0] ? (
           <ViewTransition name={`photo-${listing.share_code}`} share="morph" default="none">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase public storage URL, already resized on upload */}
-            <img src={publicStorageUrl(listing.photo_paths[0])} alt="" loading="lazy"
-              className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+            <FitImage src={publicStorageUrl(listing.photo_paths[0])} alt="" className="aspect-square w-full"
+              imgClassName="transition-transform duration-500 group-hover:scale-[1.04]" />
           </ViewTransition>
         ) : (
           <div className="flex aspect-square w-full items-center justify-center" aria-hidden="true">

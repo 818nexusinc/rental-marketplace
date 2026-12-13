@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FormDraft } from "@/components/form-draft";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
@@ -59,8 +60,9 @@ async function Terms({ searchParams }: { searchParams: SP }) {
             <label className="flex flex-col gap-1 font-medium">{t("Terms", "Conditions")}
               <textarea name="body" required minLength={50} maxLength={20000} rows={10} defaultValue={current?.body ?? ""} className={inputClass}
                 placeholder={t("e.g. Care and use, what counts as damage, cleaning, late returns, who may use the item, liability waiver…", "p. ex. Entretien et usage, ce qui compte comme dommage, nettoyage, retards, qui peut utiliser l'article, renonciation…")} /></label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button type="submit" className={buttonClass}>{current ? t("Publish as a new version", "Publier une nouvelle version") : t("Publish", "Publier")}</button>
+              <FormDraft storageKey={`store-terms:${store.id}`} fr={fr} />
             </div>
           </form>
         ) : <p className="text-zinc-500">{t("Only the owner can change it.", "Seul le propriétaire peut le modifier.")}</p>}

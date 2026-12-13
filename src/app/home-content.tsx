@@ -15,7 +15,7 @@ export async function HomeBanners({ fr }: { fr: boolean }) {
   const banners = (await siteSettings()).banners.slice(0, 3);
   if (!banners.length) return null;
   return (
-    <section aria-label={fr ? "À la une" : "Featured"} className="mx-auto grid w-full max-w-7xl gap-3 px-4 pt-8 sm:px-6 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] lg:px-8">
+    <section aria-label={fr ? "À la une" : "Featured"} className="page-x grid gap-3 pt-8 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] lg:px-8">
       {banners.map((b, i) => {
         const inner = (
           <div className={`flex h-full flex-col gap-1 rounded-2xl p-5 ${TONE[b.tone ?? "ink"] ?? TONE.ink}`}>
@@ -37,7 +37,7 @@ export async function HomeCollections({ locale }: { locale: Locale }) {
   return (
     <>
       {rows.filter((r) => r.cards.length).map(({ c, cards }) => (
-        <section key={c.id} aria-labelledby={`col-${c.slug}`} className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+        <section key={c.id} aria-labelledby={`col-${c.slug}`} className="page-x pt-16">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h2 id={`col-${c.slug}`} className="text-2xl font-bold sm:text-[28px]">{fr ? c.title_fr : c.title_en}</h2>
             <Link href={`/c/${c.slug}${fr ? "?lang=fr" : ""}`} className="text-[15px] font-semibold text-rent hover:underline">{fr ? "Tout voir" : "See all"}</Link>
@@ -58,7 +58,7 @@ export async function HomeFeatured({ locale }: { locale: Locale }) {
   const idFor = new Map(featured.map((f) => [f.share_code, f.id]));
   if (!cards.length) return null;
   return (
-    <section id="featured" aria-labelledby="featured-h" className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+    <section id="featured" aria-labelledby="featured-h" className="page-x pt-16">
       <div className="mb-6 flex items-end gap-3">
         <h2 id="featured-h" className="text-2xl font-bold sm:text-[28px]">{fr ? "En vedette" : "Featured"}</h2>
         <span className="mb-1 rounded-full bg-fog px-2 py-0.5 text-xs font-semibold text-zinc-600">{fr ? "Commandité" : "Sponsored"}</span>
@@ -76,7 +76,7 @@ export async function HomeRequests({ locale }: { locale: Locale }) {
   const fr = locale === "fr-CA";
   const items = await latestRequests(6);
   return (
-    <section aria-labelledby="requests-h" className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+    <section aria-labelledby="requests-h" className="page-x pt-16">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="requests-h" className="text-2xl font-semibold tracking-tight sm:text-3xl">{fr ? "Recherché près de chez vous" : "Wanted nearby"}</h2>

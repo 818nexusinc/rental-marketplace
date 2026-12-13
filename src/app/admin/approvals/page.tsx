@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FitImage } from "@/components/fit-image";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
 import { requireStaff } from "@/modules/admin/staff";
@@ -37,8 +38,7 @@ async function Approvals({ searchParams }: { searchParams: Promise<{ notice?: st
         {listings.map((l) => (
           <div key={l.id} className="flex flex-wrap gap-4 rounded-xl border border-line p-3 text-sm">
             {l.photo_paths[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Supabase public storage
-              <img src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-24 rounded-lg object-cover" />
+              <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-24 shrink-0 rounded-lg" />
             ) : null}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p><strong>{l.title}</strong> · {l.categories?.name_en} · {l.organizations?.handle ? <Link href={`/v/${l.organizations.handle}`} className="underline">{l.organizations.display_name}</Link> : l.organizations?.display_name}</p>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FormSteps } from "@/components/form-steps";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
@@ -66,35 +67,41 @@ async function Settings({ searchParams }: { searchParams: SP }) {
           {org?.logo_path ? <button type="submit" name="remove" value="1" className="rounded-lg px-3 py-2 font-medium text-danger">{t("Remove", "Retirer")}</button> : null}
         </form>
       ) : null}
-      <form action={saveDetailsAction} className="flex flex-col gap-4">
+      <form action={saveDetailsAction}>
         <input type="hidden" name="organizationId" value={store.id} />
-        <fieldset disabled={!can} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-sm font-medium">{t("Store name", "Nom de la boutique")}
-            <input name="displayName" required minLength={2} maxLength={80} defaultValue={org?.display_name ?? ""} className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">{t("About your store (shown on your store page)", "À propos (affiché sur votre page)")}
-            <textarea name="bio" maxLength={500} rows={3} defaultValue={org?.bio ?? ""} className={inputClass} />
-          </label>
-          <h2 className="mt-2 font-semibold">{t("Pick-up address", "Adresse de cueillette")}</h2>
-          <p className="-mt-2 text-sm text-zinc-600">{t("Customers see only your town until they book. Only your distance is shown in search, never the address.",
-            "Les clients ne voient que votre ville avant de réserver. Seule la distance est affichée dans la recherche, jamais l'adresse.")}
-            {a?.validation_status === "validated" ? t(" On the map.", " Sur la carte.") : t(" Not on the map yet.", " Pas encore sur la carte.")}</p>
-          <label className="flex flex-col gap-1 text-sm font-medium">{t("Street address", "Adresse")}
-            <input name="line1" required maxLength={200} defaultValue={a?.line1 ?? ""} autoComplete="address-line1" className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">{t("Unit (optional)", "Unité (facultatif)")}
-            <input name="line2" maxLength={200} defaultValue={a?.line2 ?? ""} autoComplete="address-line2" className={inputClass} />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm font-medium">{t("Town or city", "Ville")}
-              <input name="city" required maxLength={100} defaultValue={a?.city ?? ""} autoComplete="address-level2" className={inputClass} />
+        <FormSteps fr={fr} accent="ink" saveKey={`store-details:${store.id}`}
+          steps={[
+            { title: t("About your store", "À propos de votre boutique"), hint: t("The name and description on your store page.", "Le nom et la description sur votre page.") },
+            { title: t("Pick-up address", "Adresse de cueillette"), hint: t("Customers see only your town until they book; search shows distance, never the address.", "Les clients ne voient que votre ville avant de réserver; la recherche montre la distance, jamais l'adresse.") },
+          ]}
+          submit={can ? <button type="submit" className={buttonClass}>{t("Save", "Enregistrer")}</button> : <span className="text-sm text-zinc-500">{t("Only the owner or a manager can change these.", "Seuls le propriétaire ou un gestionnaire peuvent les modifier.")}</span>}>
+          <fieldset disabled={!can} className="flex min-w-0 flex-col gap-4">
+            <label className="flex flex-col gap-1 text-sm font-medium">{t("Store name", "Nom de la boutique")}
+              <input name="displayName" required minLength={2} maxLength={80} defaultValue={org?.display_name ?? ""} className={inputClass} />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">{t("Postal code", "Code postal")}
-              <input name="postalCode" required maxLength={7} defaultValue={a?.postal_code ?? ""} autoComplete="postal-code" className={inputClass} />
+            <label className="flex flex-col gap-1 text-sm font-medium">{t("About your store (shown on your store page)", "À propos (affiché sur votre page)")}
+              <textarea name="bio" maxLength={500} rows={5} defaultValue={org?.bio ?? ""} className={inputClass} />
+              <span className="text-xs font-normal text-zinc-500">{t("Up to 500 characters. No phone numbers, emails or links.", "Jusqu'à 500 caractères. Sans numéro, courriel ni lien.")}</span>
             </label>
-          </div>
-          {can ? <button type="submit" className={`${buttonClass} self-start`}>{t("Save", "Enregistrer")}</button> : null}
-        </fieldset>
+          </fieldset>
+          <fieldset disabled={!can} className="flex min-w-0 flex-col gap-4">
+            <p className="text-sm text-zinc-600">{a?.validation_status === "validated" ? t("Your address is on the map.", "Votre adresse est sur la carte.") : t("Your address isn't on the map yet.", "Votre adresse n'est pas encore sur la carte.")}</p>
+            <label className="flex flex-col gap-1 text-sm font-medium">{t("Street address", "Adresse")}
+              <input name="line1" required maxLength={200} defaultValue={a?.line1 ?? ""} autoComplete="address-line1" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium">{t("Unit (optional)", "Unité (facultatif)")}
+              <input name="line2" maxLength={200} defaultValue={a?.line2 ?? ""} autoComplete="address-line2" className={inputClass} />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm font-medium">{t("Town or city", "Ville")}
+                <input name="city" required maxLength={100} defaultValue={a?.city ?? ""} autoComplete="address-level2" className={inputClass} />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-medium">{t("Postal code", "Code postal")}
+                <input name="postalCode" required maxLength={7} defaultValue={a?.postal_code ?? ""} autoComplete="postal-code" className={inputClass} />
+              </label>
+            </div>
+          </fieldset>
+        </FormSteps>
       </form>
       <StoreExtras organizationId={store.id} fr={fr} can={can} />
     </div>

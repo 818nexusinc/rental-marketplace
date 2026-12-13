@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FormDraft } from "@/components/form-draft";
+import { FormSteps } from "@/components/form-steps";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
 import { requireStaff } from "@/modules/admin/staff";
@@ -37,19 +39,36 @@ async function Content({ searchParams }: { searchParams: SP }) {
         <ul className="flex flex-col divide-y divide-line rounded-xl border border-line text-sm">
           {pages.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 p-3"><span><strong>{p.title_en}</strong> · {p.kind === "post" ? `/blog/${p.slug}` : `/p/${p.slug}`} {p.is_published ? "" : "· draft"}</span><Link href={`/admin/content?tab=pages&edit=${p.id}`} className="underline">Edit</Link></li>)}
         </ul>
-        <form key={editing?.id ?? "new"} action={savePageAction} className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
-          <h2 className="text-lg font-semibold sm:col-span-2">{editing ? "Edit" : "New page or post"}</h2>
+        <form key={editing?.id ?? "new"} action={savePageAction}>
+          <h2 className="mb-3 text-lg font-semibold">{editing ? `Edit: ${editing.title_en}` : "New page or post"}</h2>
           <input type="hidden" name="id" value={editing?.id ?? ""} />
-          <label className={field}>Type<select name="kind" defaultValue={editing?.kind ?? "page"} className={inputClass}><option value="page">Information page (/p/…)</option><option value="post">Blog post (/blog/…)</option></select></label>
-          <label className={field}>Web address (optional)<input name="slug" defaultValue={editing?.slug ?? ""} placeholder="how-deposits-work" className={inputClass} /></label>
-          <label className={field}>Title (English)<input name="titleEn" required defaultValue={editing?.title_en} className={inputClass} /></label>
-          <label className={field}>Titre (français)<input name="titleFr" required defaultValue={editing?.title_fr} className={inputClass} /></label>
-          <label className={field}>Search description (English, 160)<input name="metaEn" maxLength={160} defaultValue={editing?.meta_description_en ?? ""} className={inputClass} /></label>
-          <label className={field}>Description de recherche (français, 160)<input name="metaFr" maxLength={160} defaultValue={editing?.meta_description_fr ?? ""} className={inputClass} /></label>
-          <label className={field}>Text (English)<textarea name="bodyEn" rows={12} defaultValue={editing?.body_en} className={inputClass} /></label>
-          <label className={field}>Texte (français)<textarea name="bodyFr" rows={12} defaultValue={editing?.body_fr} className={inputClass} /></label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="published" defaultChecked={editing?.is_published} />Published</label>
-          <button type="submit" className={`${buttonClass} w-fit`}>Save</button>
+          <FormSteps accent="ink" saveKey={`site-page:${editing?.id ?? "new"}`}
+            steps={[
+              { title: "Basics", hint: "What it is and where it lives." },
+              { title: "English", hint: "Title and text. Use ## for headings, - for lists, **bold**, [text](link)." },
+              { title: "Français", hint: "Titre et texte. ## pour les titres, - pour les listes." },
+              { title: "Search and publish", hint: "What search engines show, and whether it's live." },
+            ]}
+            submit={<button type="submit" className={buttonClass}>Save</button>}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={field}>Type<select name="kind" defaultValue={editing?.kind ?? "page"} className={inputClass}><option value="page">Information page (/p/…)</option><option value="post">Blog post (/blog/…)</option></select></label>
+              <label className={field}>Web address (optional)<input name="slug" defaultValue={editing?.slug ?? ""} placeholder="how-deposits-work" pattern="[a-z0-9]+(-[a-z0-9]+)*" className={inputClass} />
+                <span className="text-xs font-normal text-zinc-500">Lowercase words joined by dashes. Made from the English title if left empty.</span></label>
+            </div>
+            <div className="flex flex-col gap-4">
+              <label className={field}>Title (English)<input name="titleEn" required minLength={2} maxLength={120} defaultValue={editing?.title_en} className={inputClass} /></label>
+              <label className={field}>Text (English)<textarea name="bodyEn" rows={16} defaultValue={editing?.body_en} className={inputClass} /></label>
+            </div>
+            <div className="flex flex-col gap-4">
+              <label className={field}>Titre (français)<input name="titleFr" required minLength={2} maxLength={120} defaultValue={editing?.title_fr} className={inputClass} /></label>
+              <label className={field}>Texte (français)<textarea name="bodyFr" rows={16} defaultValue={editing?.body_fr} className={inputClass} /></label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={field}>Search description (English, 160)<input name="metaEn" maxLength={160} defaultValue={editing?.meta_description_en ?? ""} className={inputClass} /></label>
+              <label className={field}>Description de recherche (français, 160)<input name="metaFr" maxLength={160} defaultValue={editing?.meta_description_fr ?? ""} className={inputClass} /></label>
+              <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="published" defaultChecked={editing?.is_published} className="size-4" />Published (visible to everyone)</label>
+            </div>
+          </FormSteps>
         </form>
       </>) : null}
 
@@ -99,6 +118,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
 
       {tab === "site" ? (
         <form action={saveSettingsAction} className="flex flex-col gap-6 rounded-xl border border-line p-4">
+          <FormDraft storageKey="site-settings" />
           <fieldset className="flex flex-col gap-2"><legend className="mb-1 text-lg font-semibold">Homepage banners (up to 3)</legend>
             {[0, 1, 2].map((i) => { const b = settings.banners[i]; return (
               <div key={i} className="grid gap-2 sm:grid-cols-3">

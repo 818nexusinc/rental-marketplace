@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           { "@type": "WebSite", url: siteUrl(), name: "Rental Marketplace", inLanguage: ["en-CA", "fr-CA"],
             potentialAction: { "@type": "SearchAction", target: `${siteUrl().replace(/\/$/, "")}/browse?q={search_term_string}`, "query-input": "required name=search_term_string" } },
         ] }} />
-        {children}
+        <div className="site-main flex flex-1 flex-col">{children}</div>
         <SiteFooter />
         <MobileTabs />
       </body>

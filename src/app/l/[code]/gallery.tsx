@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, ViewTransition } from "react";
+import { FitImage } from "@/components/fit-image";
 
 /** The listing's photos: one big, the rest as thumbnails. The first photo morphs in from the card. */
 export function Gallery({ shareCode, urls, title, noPhoto }: { shareCode: string; urls: string[]; title: string; noPhoto: string }) {
@@ -17,9 +18,8 @@ export function Gallery({ shareCode, urls, title, noPhoto }: { shareCode: string
     <div className="flex flex-col gap-3">
       <ViewTransition name={`photo-${shareCode}`} share="morph" default="none">
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Supabase public storage URL, already resized on upload */}
-          <img key={urls[current]} src={urls[current]} alt={current === 0 ? title : `${title} (${current + 1}/${urls.length})`}
-            className="aspect-[4/3] w-full animate-[rise_.35s_ease-out_both] object-cover" />
+          <FitImage key={urls[current]} src={urls[current]} alt={current === 0 ? title : `${title} (${current + 1}/${urls.length})`} loading="eager"
+            className="aspect-[4/3] w-full animate-[rise_.35s_ease-out_both]" />
         </div>
       </ViewTransition>
       {urls.length > 1 ? (
@@ -29,8 +29,7 @@ export function Gallery({ shareCode, urls, title, noPhoto }: { shareCode: string
               <button type="button" onClick={() => setCurrent(i)} aria-pressed={current === i}
                 aria-label={`${i + 1} / ${urls.length}`}
                 className={`block overflow-hidden rounded-xl border-2 transition-colors ${current === i ? "border-ink" : "border-transparent opacity-80 hover:opacity-100"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- Supabase public storage URL */}
-                <img src={u} alt="" loading="lazy" className="h-16 w-20 object-cover sm:h-20 sm:w-24" />
+                <FitImage src={u} alt="" className="h-16 w-20 sm:h-20 sm:w-24" />
               </button>
             </li>
           ))}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FormSteps } from "@/components/form-steps";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
 import { createSupabaseAdminClient, serviceKeyProblem } from "@/lib/supabase/admin";
@@ -47,21 +48,34 @@ async function Register({ searchParams }: { searchParams: SP }) {
           ))}
         </ul>
       )}
-      <form action={savePolicyAction} className="grid gap-3 rounded-xl border border-line p-4 text-sm sm:grid-cols-2">
-        <h2 className="font-semibold sm:col-span-2">Add a policy</h2>
-        <label className="flex flex-col gap-1 font-medium">Insurer<input name="insurer" required className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Broker (optional)<input name="broker" className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Policy number<input name="policy_number" required className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Coverage<select name="coverage" className={inputClass}>{Object.entries(COVERAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="flex flex-col gap-1 font-medium">Starts<input name="starts_on" type="date" required className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Ends<input name="ends_on" type="date" required className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Limit per occurrence, $<input name="limit" inputMode="decimal" className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Aggregate limit, $<input name="aggregate" inputMode="decimal" className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium">Deductible, $<input name="deductible" inputMode="decimal" className={inputClass} /></label>
-        <label className="flex items-center gap-2 font-medium"><input type="checkbox" name="covers_platform_users" /> Wording extends to platform users (confirmed with the broker)</label>
-        <label className="flex flex-col gap-1 font-medium sm:col-span-2">What it covers<textarea name="description" rows={2} maxLength={1000} className={inputClass} /></label>
-        <label className="flex flex-col gap-1 font-medium sm:col-span-2">Notes<textarea name="notes" rows={2} maxLength={2000} className={inputClass} /></label>
-        <button type="submit" className={`${buttonClass} justify-self-start`}>Save policy</button>
+      <form action={savePolicyAction} className="text-sm">
+        <h2 className="mb-3 text-lg font-semibold">Add a policy</h2>
+        <FormSteps accent="ink" saveKey="corporate-policy:new"
+          steps={[
+            { title: "Policy", hint: "Copy these from the policy declarations page." },
+            { title: "Limits and dates", hint: "In dollars. Leave a limit empty if it doesn't apply." },
+            { title: "Coverage notes", hint: "Only tick 'extends to platform users' once the broker has confirmed it in writing." },
+          ]}
+          submit={<button type="submit" className={buttonClass}>Save policy</button>}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 font-medium">Insurer<input name="insurer" required minLength={2} className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Broker (optional)<input name="broker" className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Policy number<input name="policy_number" required className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Coverage<select name="coverage" className={inputClass}>{Object.entries(COVERAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 font-medium">Starts<input name="starts_on" type="date" required className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Ends<input name="ends_on" type="date" required className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Limit per occurrence, $<input name="limit" inputMode="decimal" className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Aggregate limit, $<input name="aggregate" inputMode="decimal" className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Deductible, $<input name="deductible" inputMode="decimal" className={inputClass} /></label>
+          </div>
+          <div className="flex flex-col gap-4">
+            <label className="flex flex-col gap-1 font-medium">What it covers<textarea name="description" rows={4} maxLength={1000} className={inputClass} /></label>
+            <label className="flex flex-col gap-1 font-medium">Notes<textarea name="notes" rows={3} maxLength={2000} className={inputClass} /></label>
+            <label className="flex items-center gap-2 font-medium"><input type="checkbox" name="covers_platform_users" className="size-4" /> Wording extends to platform users (confirmed with the broker)</label>
+          </div>
+        </FormSteps>
       </form>
     </div>
   );

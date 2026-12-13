@@ -107,12 +107,13 @@ export function ListingForm(props: {
   ];
 
   return (
-    <form ref={formRef} action={action} className="flex flex-col gap-6 rounded-2xl border border-line bg-white p-5 sm:p-8">
+    <form ref={formRef} action={action} className="flex flex-col gap-6">
       <FormMessage error={state.error} />
       <input type="hidden" name="organizationId" value={props.organizationId} />
       {d.productId ? <input type="hidden" name="productId" value={d.productId} /> : null}
 
       <FormSteps steps={steps} fr={fr} accent={accent} errorFields={Object.keys(e)}
+        saveKey={`listing:${d.productId ?? `new:${props.organizationId}`}`}
         submit={<>
           {!d.isLive ? (
             <button type="submit" name="intent" value="draft" disabled={pending} className={secondaryButton}>{t("Save as draft", "Enregistrer comme brouillon")}</button>

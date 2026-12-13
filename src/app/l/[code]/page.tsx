@@ -102,7 +102,7 @@ async function ListingView({ params, searchParams }: Props) {
   const kindLabel = giveaway ? (fr ? "Gratuit" : "Free") : canRent ? (fr ? "Location" : "Renting") : (fr ? "Achat" : "Buying");
 
   return (
-    <article className={`relative isolate mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 ${theme}`}>
+    <article className={`page-x relative isolate py-6 sm:py-8 ${theme}`}>
       <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-accent-soft to-transparent sm:h-56 xl:-inset-x-24 xl:rounded-b-[40px]" />
       <nav aria-label={fr ? "Fil d'Ariane" : "Breadcrumb"} className="mb-4 flex flex-wrap items-center text-sm text-zinc-600">
         <span className="mr-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 font-semibold text-white"><span aria-hidden="true" className="mark bg-white" />{kindLabel}</span>
@@ -220,7 +220,7 @@ async function ListingView({ params, searchParams }: Props) {
 
 export default function ListingPage(props: Props) {
   return (
-    <Suspense fallback={<div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.4fr_1fr]"><div className="aspect-[4/3] animate-pulse rounded-2xl bg-fog" /><div className="h-80 animate-pulse rounded-2xl bg-fog" /></div>}>
+    <Suspense fallback={<div className="page-x grid gap-8 py-12 lg:grid-cols-[1.4fr_1fr]"><div className="aspect-[4/3] animate-pulse rounded-2xl bg-fog" /><div className="h-80 animate-pulse rounded-2xl bg-fog" /></div>}>
       <ListingView {...props} />
     </Suspense>
   );

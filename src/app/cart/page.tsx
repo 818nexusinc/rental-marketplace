@@ -52,8 +52,8 @@ async function Cart({ searchParams }: { searchParams: SP }) {
         <p className="text-zinc-600">{t("Nothing here yet. Use “Add to cart” on an item to pay for several things, from any stores, at once.",
           "Rien ici pour l'instant. Utilisez « Ajouter au panier » pour payer plusieurs articles, de n'importe quelles boutiques, en une fois.")} <Link href="/browse" className="underline">{t("Browse", "Parcourir")}</Link></p>
       ) : (
-        <>
-          <ul className="divide-y divide-line rounded-xl border border-line">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:items-start">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
             {lines.map((l) => (
               <li key={l.item_id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
                 <div className="flex flex-col">
@@ -65,14 +65,17 @@ async function Cart({ searchParams }: { searchParams: SP }) {
                 </div>
                 <form action={removeAction}>
                   <input type="hidden" name="itemId" value={l.item_id} />
-                  <label className="flex items-center gap-2 text-sm"><span className="text-zinc-600">{t("Promo code (applies to the store that issued it)", "Code promo (s'applique à la boutique qui l'a émis)")}</span>
-              <input name="promo" maxLength={20} className={`${inputClass} h-10 w-40 uppercase`} /></label>
             <button type="submit" className="rounded-lg px-3 py-1.5 font-medium text-danger hover:bg-danger-soft">{t("Remove", "Retirer")}</button>
                 </form>
               </li>
             ))}
           </ul>
-          <form action={checkoutAction} className="flex flex-col gap-2">
+          <form action={checkoutAction} className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-6">
+            <h2 className="text-lg font-semibold">{t("Check out", "Paiement")}</h2>
+            <label className="flex flex-col gap-1 text-sm font-medium">{t("Promo code (optional)", "Code promo (facultatif)")}
+              <input name="promo" maxLength={20} className={`${inputClass} uppercase`} />
+              <span className="font-normal text-zinc-500">{t("Applies to items from the store that issued it.", "S'applique aux articles de la boutique qui l'a émis.")}</span>
+            </label>
             {agreements.length ? (
               <div className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
                 {agreements.map((a) => (
@@ -87,12 +90,12 @@ async function Cart({ searchParams }: { searchParams: SP }) {
                   <input name="signedName" required minLength={2} maxLength={120} autoComplete="name" className={inputClass} /></label>
               </div>
             ) : null}
-            <button type="submit" className={`${buttonClass} self-start`}>{t(`Check out (${lines.length} item${lines.length > 1 ? "s" : ""})`, `Payer (${lines.length} article${lines.length > 1 ? "s" : ""})`)}</button>
+            <button type="submit" className={`${buttonClass} w-full`}>{t(`Check out (${lines.length} item${lines.length > 1 ? "s" : ""})`, `Payer (${lines.length} article${lines.length > 1 ? "s" : ""})`)}</button>
             <p className="text-sm text-zinc-600">{t(
               `One payment with Stripe. Each item becomes its own order with its store${stores > 1 ? ` (${stores} stores)` : ""}, with its own pick-up, cancellation rules and deposit. Prices, dates and stock are checked again now; HST is added at checkout. Pick-up only: for delivery, book the item from its page.`,
               `Un seul paiement avec Stripe. Chaque article devient sa propre commande avec sa boutique${stores > 1 ? ` (${stores} boutiques)` : ""}, avec sa cueillette, ses règles d'annulation et son dépôt. Les prix, dates et stocks sont revérifiés maintenant; la TVH est ajoutée au paiement. Cueillette seulement : pour la livraison, réservez depuis la page de l'article.`)}</p>
           </form>
-        </>
+        </div>
       )}
     </div>
   );

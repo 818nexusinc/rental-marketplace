@@ -15,7 +15,7 @@ export function CertificateForm({ organizationId, defaultName, fr = false }: { o
     <form action={action} className="flex flex-col gap-4" key={state.done ? "done" : "form"}>
       <input type="hidden" name="organizationId" value={organizationId} />
       <FormMessage error={state.error} message={state.done ? t("Thanks. We'll check your certificate, usually within 2 business days.", "Merci. Nous vérifierons votre certificat, habituellement dans un délai de 2 jours ouvrables.") : undefined} />
-      <FormSteps fr={fr} errorFields={Object.keys(e)}
+      <FormSteps fr={fr} errorFields={Object.keys(e)} saveKey={`insurance-cert:${organizationId}`}
         steps={[
           { title: t("Your policy", "Votre police"), hint: t("Copy these from your certificate of insurance.", "Copiez-les de votre certificat d'assurance.") },
           { title: t("Dates and file", "Dates et fichier"), hint: t("We check the certificate against these details.", "Nous comparons le certificat à ces renseignements.") },

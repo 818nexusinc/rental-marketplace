@@ -86,3 +86,4 @@ periods marked *proposed* are placeholders until that review.
 - Sign-up answers, agreements and promo codes go through the same contact-detail blocking as other public text.
 - Store licences and permits are in a private bucket; only staff and the store see the files, the public sees only "verified".
 - "Looking for" requests (0072) show only a first name and last initial, a town and the first three postal-code characters; the table itself isn't readable by others, only through functions that leave out who asked. Answer notes are visible only to the asker and the store.
+- Form drafts (auto-save) live only in the person's own browser storage, never on the server; passwords, files and hidden fields are excluded, and drafts expire after 14 days or when the form is sent.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FormSteps } from "@/components/form-steps";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass, inputClass } from "@/components/form";
@@ -60,18 +61,44 @@ async function Promotions({ searchParams }: { searchParams: SP }) {
             </li>))}</ul>
         ) : null}
         {can ? (
-          <form action={promoAction} className="grid gap-2 sm:grid-cols-4">
+          <form action={promoAction} className="mt-2">
             <input type="hidden" name="organizationId" value={store.id} />
-            <input name="code" required placeholder="SUMMER10" className={`${inputClass} uppercase`} aria-label={t("Code", "Code")} />
-            <div className="flex gap-1"><input name="value" type="number" step="0.01" min="0" required placeholder="10" className={inputClass} aria-label={t("Amount", "Montant")} />
-              <select name="kind" className={inputClass} aria-label={t("Type", "Type")}><option value="percent">%</option><option value="amount">$</option></select></div>
-            <select name="applies" className={inputClass}><option value="both">{t("Rentals and purchases", "Locations et achats")}</option><option value="rent">{t("Rentals", "Locations")}</option><option value="sale">{t("Purchases", "Achats")}</option></select>
-            <input name="min" type="number" min="0" step="1" placeholder={t("Minimum order $ (optional)", "Minimum $ (facultatif)")} className={inputClass} />
-            <label className="flex flex-col gap-1">{t("From (optional)", "Du (facultatif)")}<input name="starts" type="date" className={inputClass} /></label>
-            <label className="flex flex-col gap-1">{t("Until (optional)", "Au (facultatif)")}<input name="ends" type="date" className={inputClass} /></label>
-            <input name="maxUses" type="number" min="1" placeholder={t("Max uses (optional)", "Utilisations max (facultatif)")} className={`${inputClass} self-end`} />
-            <label className="flex items-center gap-2 self-end"><input type="checkbox" name="once" defaultChecked />{t("Once per customer", "Une fois par client")}</label>
-            <button type="submit" className={`${buttonClass} w-fit`}>{t("Create code", "Créer le code")}</button>
+            <FormSteps fr={fr} accent="ink" saveKey={`promo:${store.id}`}
+              steps={[
+                { title: t("Code and discount", "Code et rabais"), hint: t("What customers type at checkout, and what it takes off.", "Ce que les clients tapent au paiement, et le rabais accordé.") },
+                { title: t("When it works", "Quand il s'applique"), hint: t("Leave these empty to have no limits.", "Laissez vide pour aucune limite.") },
+                { title: t("How often", "Combien de fois"), hint: t("Stop the code after a number of uses, or once per customer.", "Arrêtez le code après un nombre d'utilisations, ou une fois par client.") },
+              ]}
+              submit={<button type="submit" className={buttonClass}>{t("Create code", "Créer le code")}</button>}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 font-medium">{t("Code", "Code")}
+                  <input name="code" required pattern="[A-Za-z0-9]{3,20}" maxLength={20} placeholder="SUMMER10" className={`${inputClass} uppercase`} />
+                  <span className="text-xs font-normal text-zinc-500">{t("3 to 20 letters or numbers.", "3 à 20 lettres ou chiffres.")}</span>
+                </label>
+                <div className="flex flex-col gap-1 font-medium">{t("Discount", "Rabais")}
+                  <div className="flex gap-2">
+                    <input name="value" type="number" step="0.01" min="0.01" required placeholder="10" className={inputClass} aria-label={t("Amount", "Montant")} />
+                    <select name="kind" className={`${inputClass} w-28`} aria-label={t("Type", "Type")}><option value="percent">%</option><option value="amount">$</option></select>
+                  </div>
+                </div>
+                <label className="flex flex-col gap-1 font-medium sm:col-span-2 sm:max-w-sm">{t("Works on", "S'applique aux")}
+                  <select name="applies" className={inputClass}><option value="both">{t("Rentals and purchases", "Locations et achats")}</option><option value="rent">{t("Rentals", "Locations")}</option><option value="sale">{t("Purchases", "Achats")}</option></select>
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 font-medium">{t("Minimum order (optional)", "Commande minimale (facultatif)")}
+                  <input name="min" type="number" min="0" step="1" placeholder="$" className={inputClass} />
+                </label>
+                <label className="flex flex-col gap-1 font-medium">{t("From (optional)", "Du (facultatif)")}<input name="starts" type="date" className={inputClass} /></label>
+                <label className="flex flex-col gap-1 font-medium">{t("Until (optional)", "Au (facultatif)")}<input name="ends" type="date" className={inputClass} /></label>
+              </div>
+              <div className="flex flex-col gap-4">
+                <label className="flex flex-col gap-1 font-medium sm:max-w-xs">{t("Stop after this many uses (optional)", "Arrêter après ce nombre d'utilisations (facultatif)")}
+                  <input name="maxUses" type="number" min="1" className={inputClass} />
+                </label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="once" defaultChecked className="size-4" />{t("Once per customer", "Une fois par client")}</label>
+              </div>
+            </FormSteps>
           </form>
         ) : null}
       </section>

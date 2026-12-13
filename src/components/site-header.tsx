@@ -112,7 +112,6 @@ async function HeaderBody() {
         <Link href="/give" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Donner un article" : "Give something away"}</Link>
         <Link href="/requests" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Recherché" : "Wanted"}</Link>
         {navExtra.map((x) => <Link key={x.href} href={x.href} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? x.label_fr : x.label_en}</Link>)}
-        <Link href="/sell/onboarding" className="ml-auto hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
       </nav>
     </>
   );
@@ -121,7 +120,7 @@ async function HeaderBody() {
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="page-x">
         <Suspense fallback={<div className="h-[118px] lg:h-[124px]" />}>
           <HeaderBody />
         </Suspense>
