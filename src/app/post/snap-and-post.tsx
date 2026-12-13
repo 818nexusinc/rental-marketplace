@@ -29,6 +29,7 @@ const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-CA", { m
 
 export function SnapAndPost(props: {
   organizationId: string | null; categories: CategoryChoice[]; assistant: boolean; fr: boolean; defaultMode?: Mode;
+  forRequest?: { id: string; title: string; category: string | null } | null;
 }) {
   const { fr, categories } = props;
   const t = (en: string, f: string) => (fr ? f : en);
@@ -44,10 +45,12 @@ export function SnapAndPost(props: {
   const [uploading, setUploading] = useState(0);
   const [notes, setNotes] = useState("");
   // details
-  const [title, setTitle] = useState("");
+  const [forRequest, setForRequest] = useState(props.forRequest ?? null);
+  const [title, setTitle] = useState(props.forRequest?.title ?? "");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState(categories[0]?.slug ?? "");
-  const [categoryTouched, setCategoryTouched] = useState(false);
+  const requestCategory = categories.some((c) => c.slug === props.forRequest?.category) ? props.forRequest!.category! : null;
+  const [category, setCategory] = useState(requestCategory ?? categories[0]?.slug ?? "");
+  const [categoryTouched, setCategoryTouched] = useState(Boolean(requestCategory));
   const [condition, setCondition] = useState<Condition>("good");
   const [mode, setMode] = useState<Mode>(props.defaultMode ?? "sell");
   const [price, setPrice] = useState("");
@@ -156,7 +159,7 @@ export function SnapAndPost(props: {
     setError(null);
     setFieldErrors({});
     try {
-      const r = await publishQuickAction({ organizationId: org, photoPaths: photos.map((p) => p.path), title, description, category, condition, mode, price, publish });
+      const r = await publishQuickAction({ organizationId: org, photoPaths: photos.map((p) => p.path), title, description, category, condition, mode, price, publish, requestId: forRequest?.id ?? null });
       if (r.ok) { setResult(r); setStep("done"); window.scrollTo({ top: 0 }); }
       else { setFieldErrors(r.fieldErrors ?? {}); if (r.error) setError(r.error); }
     } catch {
@@ -168,7 +171,7 @@ export function SnapAndPost(props: {
   function reset() {
     setPhotos([]); setNotes(""); setTitle(""); setDescription(""); setPrice(""); setTips([]); setRange(null);
     setAiPrice({ sell: null, rent: null }); setCategoryTouched(false); setCondition("good"); setMode(props.defaultMode ?? "sell");
-    setResult(null); setCopied(false); setError(null); setFieldErrors({}); setStep("photos");
+    setForRequest(null); setResult(null); setCopied(false); setError(null); setFieldErrors({}); setStep("photos");
   }
 
   const errorBox = error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p> : null;
@@ -271,6 +274,14 @@ export function SnapAndPost(props: {
               {copied ? t("Link copied", "Lien copié") : t("Copy link", "Copier le lien")}
             </button>
           </div>
+        ) : null}
+        {result.offered && forRequest ? (
+          <p className="rounded-xl bg-give-soft p-3 text-sm text-give-dark">
+            {t("Sent to the person who asked. ", "Envoyé à la personne qui a demandé. ")}
+            <Link href={`/requests/${forRequest.id}`} className="font-semibold underline">{t("See the request", "Voir la demande")}</Link>
+          </p>
+        ) : forRequest && result.status === "pending_review" ? (
+          <p className="rounded-xl bg-fog p-3 text-sm">{t("Once it's approved, offer it from the request page.", "Une fois approuvée, proposez-la depuis la page de la demande.")}</p>
         ) : null}
         {result.needsPayouts ? (
           <div className="rounded-xl bg-fog p-4 text-sm">

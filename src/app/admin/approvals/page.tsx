@@ -4,7 +4,7 @@ import { buttonClass, inputClass } from "@/components/form";
 import { requireStaff } from "@/modules/admin/staff";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { approvalSettingsAction, decideStoreAction, reviewListingAction } from "./actions";
+import { approvalSettingsAction, decideStoreAction, removeRequestAction, reviewListingAction } from "./actions";
 
 export const metadata = { title: "Approvals", robots: { index: false } };
 const NOTICES: Record<string, string> = { saved: "Saved.", not_allowed: "Your role can't do that (compliance or admin).", failed: "That didn't work (already decided?)." };
@@ -13,11 +13,13 @@ async function Approvals({ searchParams }: { searchParams: Promise<{ notice?: st
   await requireStaff("/admin/approvals");
   const { notice } = await searchParams;
   const db = createSupabaseAdminClient();
-  const [listings, stores, settings] = await Promise.all([
+  const [listings, stores, requests, settings] = await Promise.all([
     db.from("products").select("id, title, description, photo_paths, share_code, organizations(display_name, handle), categories(name_en)").eq("status", "pending_review").order("updated_at").limit(50)
       .then((r) => (r.data ?? []) as unknown as { id: string; title: string; description: string; photo_paths: string[]; organizations: { display_name: string; handle: string | null }; categories: { name_en: string } }[]),
     db.from("organizations").select("id, display_name, kind, created_at, bio").eq("status", "onboarding").order("created_at").limit(50)
       .then((r) => (r.data ?? []) as { id: string; display_name: string; kind: string; created_at: string; bio: string | null }[]),
+    db.from("item_requests").select("id, title, details, city, created_at").eq("status", "open").order("created_at", { ascending: false }).limit(30)
+      .then((r) => (r.data ?? []) as { id: string; title: string; details: string; city: string; created_at: string }[]),
     db.from("platform_settings").select("key, value").then((r) => new Map((r.data ?? []).map((x) => [x.key as string, x.value]))),
   ]);
   return (
@@ -60,6 +62,19 @@ async function Approvals({ searchParams }: { searchParams: Promise<{ notice?: st
             <input name="note" placeholder="Note" className={inputClass} />
             <button type="submit" name="approve" value="1" className={buttonClass}>Approve</button>
             <button type="submit" name="approve" value="0" className="rounded-lg border border-line px-3">Decline</button>
+          </form>
+        ))}
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Newest &quot;looking for&quot; requests</h2>
+        <p className="text-sm text-zinc-600">Requests go live right away. Take down any that break the rules; the reason is logged.</p>
+        {requests.map((q) => (
+          <form key={q.id} action={removeRequestAction} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 text-sm">
+            <input type="hidden" name="id" value={q.id} />
+            <span className="min-w-0 flex-1"><Link href={`/requests/${q.id}`} className="font-semibold underline">{q.title}</Link> · {q.city} · {q.created_at.slice(0, 10)}
+              {q.details ? <span className="block truncate text-zinc-500">{q.details}</span> : null}</span>
+            <input name="reason" required minLength={3} placeholder="Reason" className={`${inputClass} w-48`} />
+            <button className="rounded-lg border border-line px-3 py-2">Take down</button>
           </form>
         ))}
       </section>

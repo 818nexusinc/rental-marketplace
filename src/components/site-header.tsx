@@ -110,6 +110,7 @@ async function HeaderBody() {
         <span className="mx-2 hidden h-5 w-px bg-line lg:block" aria-hidden="true" />
         <Link href={fr ? "/browse?lang=fr" : "/browse"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Toutes les catégories" : "All categories"}</Link>
         <Link href="/give" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Donner un article" : "Give something away"}</Link>
+        <Link href="/requests" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Recherché" : "Wanted"}</Link>
         {navExtra.map((x) => <Link key={x.href} href={x.href} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? x.label_fr : x.label_en}</Link>)}
         <Link href="/sell/onboarding" className="ml-auto hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
       </nav>

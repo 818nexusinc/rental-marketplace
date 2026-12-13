@@ -10,6 +10,7 @@ import { nearbyPriceRange } from "@/modules/listings/price-hint.server";
 import type { PriceRange } from "@/modules/listings/price-hint";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 import { quickStartStore } from "@/modules/vendors/quick-start";
+import { offerListing } from "@/modules/requests/service";
 
 const START_ERRORS: Record<string, [string, string]> = {
   postal_code_invalid: ["Enter a postal code like E1B 2C3.", "Entrez un code postal comme E1B 2C3."],
@@ -43,10 +44,11 @@ const quick = z.object({
   mode: z.enum(["sell", "rent", "give"]),
   price: z.string().max(20),
   publish: z.boolean(),
+  requestId: z.uuid().nullish(),
 });
 export type QuickListing = z.infer<typeof quick>;
 export type QuickResult =
-  | { ok: true; productId: string; shareCode: string; status: string; needsPayouts: boolean }
+  | { ok: true; productId: string; shareCode: string; status: string; needsPayouts: boolean; offered: boolean }
   | { ok: false; error?: string; fieldErrors?: Record<string, string> };
 
 /** One-screen publish: everything not on the screen gets a sensible default (1 item, ask before booking). */
@@ -81,5 +83,7 @@ export async function publishQuickAction(input: QuickListing): Promise<QuickResu
   updateTag(`listing:${saved.shareCode}`);
   updateTag("listings");
   if (store.handle) updateTag(`storefront:${store.handle}`);
-  return { ok: true, productId: saved.productId, shareCode: saved.shareCode, status: saved.status, needsPayouts: v.mode !== "give" && !store.payouts_enabled };
+  // Posted from a request: send it to the person who asked once it's live (or waiting for a check).
+  const offered = Boolean(v.requestId && saved.status === "published" && (await offerListing(v.requestId, saved.productId, "")).ok);
+  return { ok: true, productId: saved.productId, shareCode: saved.shareCode, status: saved.status, needsPayouts: v.mode !== "give" && !store.payouts_enabled, offered };
 }

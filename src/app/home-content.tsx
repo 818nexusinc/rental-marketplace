@@ -5,6 +5,8 @@ import { collectionCodes, publishedCollections, siteSettings } from "@/modules/c
 import { activeFeatured } from "@/modules/content/featured";
 import { FeaturedBeacon } from "@/components/featured-beacon";
 import type { Locale } from "@/modules/sharing/format";
+import { latestRequests } from "@/modules/requests/service";
+import { RequestCard } from "./requests/request-bits";
 
 const TONE: Record<string, string> = { rent: "bg-rent text-white", buy: "bg-buy text-white", give: "bg-give text-white", ink: "bg-ink text-white" };
 
@@ -65,6 +67,31 @@ export async function HomeFeatured({ locale }: { locale: Locale }) {
         {cards.map((l) => <li key={l.share_code}><ListingCard listing={l} locale={locale} href={`/f/${idFor.get(l.share_code)}`} /></li>)}
       </ul>
       <FeaturedBeacon ids={featured.map((f) => f.id)} />
+    </section>
+  );
+}
+
+/** "People nearby are looking for": the newest open requests, with a way to answer or ask. */
+export async function HomeRequests({ locale }: { locale: Locale }) {
+  const fr = locale === "fr-CA";
+  const items = await latestRequests(6);
+  return (
+    <section aria-labelledby="requests-h" className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="requests-h" className="text-2xl font-semibold tracking-tight sm:text-3xl">{fr ? "Recherché près de chez vous" : "Wanted nearby"}</h2>
+          <p className="mt-1 text-zinc-600">{fr ? "Vous avez l'un de ces articles? Louez-le, vendez-le ou donnez-le." : "Have one of these? Rent it out, sell it or give it away."}</p>
+        </div>
+        <div className="flex gap-3 text-sm font-semibold">
+          <Link href="/requests/new" className="text-rent underline">{fr ? "Demander un article" : "Ask for an item"}</Link>
+          {items.length ? <Link href="/requests" className="text-rent underline">{fr ? "Tout voir" : "See all"}</Link> : null}
+        </div>
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line p-6 text-zinc-600">{fr ? "Vous ne trouvez pas ce qu'il vous faut? Demandez-le et les gens qui l'ont vous répondront." : "Can't find what you need? Ask for it and people who have one will answer."}</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((r) => <RequestCard key={r.id} r={r} fr={fr} />)}</div>
+      )}
     </section>
   );
 }

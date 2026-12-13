@@ -34,12 +34,13 @@ export type EmailTemplate =
   | { template: "new_message"; order: OrderFacts; url: string; toStore: boolean; preview: string }
   | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string }
   | { template: "store_invitation"; storeName: string; inviterName: string; role: string; url: string }
-  | { template: "cart_reminder"; items: number; url: string };
+  | { template: "cart_reminder"; items: number; url: string }
+  | { template: "request_offer"; requestTitle: string; listingTitle: string; storeName: string; url: string };
 
 /** Every template, for the staff wording editor. */
 export const EMAIL_TEMPLATES = ["order_confirmed_customer", "order_confirmed_store", "request_received_store", "request_approved_customer", "request_declined_customer",
   "order_cancelled_customer", "order_cancelled_store", "giveaway_released", "pickup_reminder_customer", "pickup_reminder_store", "return_reminder_customer",
-  "overdue_customer", "overdue_store", "new_message", "certificate_reviewed_store", "store_invitation", "cart_reminder"] as const;
+  "overdue_customer", "overdue_store", "new_message", "certificate_reviewed_store", "store_invitation", "cart_reminder", "request_offer"] as const;
 
 /** Staff wording changes (Admin → Marketing): a subject and/or an opening paragraph. */
 export interface EmailOverride { subject?: string | null; intro?: string | null }
@@ -213,6 +214,15 @@ function content(e: EmailTemplate, locale: Locale): Content {
         lines: [what(o, fr, locale), fr ? "Nous avons rappelé le client. Le dépôt reste retenu. Si l'article revient, marquez-le comme rendu; sinon notre équipe fera le suivi."
           : "We've reminded the customer. The deposit stays held. When it comes back, mark it returned; if it doesn't, our team will follow up."],
         cta: { label: fr ? "Ouvrir vos commandes" : "Open your orders", url: e.url },
+      };
+    }
+    case "request_offer": {
+      return {
+        subject: fr ? `Quelqu'un a ce que vous cherchez : ${e.requestTitle}` : `Someone has what you're looking for: ${e.requestTitle}`,
+        heading: fr ? "Une réponse à votre demande" : "An answer to your request",
+        lines: [fr ? `${e.storeName} propose « ${e.listingTitle} ». Ouvrez votre demande pour voir l'annonce, puis réservez ou achetez dans l'application.`
+          : `${e.storeName} offered "${e.listingTitle}". Open your request to see the listing, then book or buy it in the app.`],
+        cta: { label: fr ? "Voir la réponse" : "See the answer", url: e.url },
       };
     }
     case "cart_reminder": {

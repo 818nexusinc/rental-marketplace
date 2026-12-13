@@ -78,6 +78,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/browse" className={secondaryButton}><Icon name="listings" className="h-4 w-4" />{t("Browse items", "Parcourir")}</Link>
+          <Link href="/requests/mine" className={secondaryButton}>{t("My requests", "Mes demandes")}</Link>
           {!readyToRent ? <Link href="/account/verify" className={primaryButton}><Icon name="insurance" className="h-4 w-4" />{t("Get ready to rent", "Préparez-vous à louer")}</Link> : null}
         </div>
       </header>

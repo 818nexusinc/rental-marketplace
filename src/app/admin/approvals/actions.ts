@@ -30,3 +30,11 @@ export async function approvalSettingsAction(f: FormData) {
   }
   back("saved");
 }
+
+/** Takes down a "looking for" request that breaks the rules (logged). */
+export async function removeRequestAction(f: FormData) {
+  await requireStaff("/admin/approvals");
+  const { error } = await (await createSupabaseServerClient()).rpc("remove_item_request", { p_id: String(f.get("id") ?? ""), p_reason: String(f.get("reason") ?? "").slice(0, 300) });
+  updateTag("item-requests");
+  back(error ? (error.code === "42501" ? "not_allowed" : "failed") : "saved");
+}

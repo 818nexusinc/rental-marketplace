@@ -470,3 +470,20 @@ pricing complexity (rules above, all computed by deterministic code and frozen o
 paperwork (signed agreements, invoices, documents), inventory tracking (SKU/barcode, scan, low stock),
 customer trust (verified documents, reviews, in-app-only messages and payments), discoverability (SEO,
 collections, featured listings), and oversight (approvals, suspensions, reports, audited support view).
+
+## "Looking for" requests (2026-12-13, migration 0072)
+
+- [x] Anyone signed in can ask for an item at `/requests/new`: what it is, rent/buy/free (any mix),
+      optional details, category, budget and dates, town and postal code. Only the first name and
+      last initial, the town and the first three postal characters are shown. NB only; 5 open
+      requests per person; they stay open 30 days and can be reopened.
+- [x] `/requests` lists open requests with search and filters; the home page shows the newest
+      ("Wanted nearby"); the header, footer, account page and empty search results link to it.
+- [x] People who have the item answer with a listing: "List it now" opens snap-and-post filled in
+      from the request and sends the new listing to the asker when it goes live; store owners and
+      managers can also send one of their live listings with a short note. The asker gets an email.
+- [x] The asker sees the answers as listing cards, can decline one, mark the request found or close
+      it. Deals then happen through the normal listing checkout, so payments and messages stay in-app.
+- [x] Store dashboards show open requests in the categories they list in.
+- [x] Contact details are refused in requests and notes (database and app). Staff can take a
+      request down from Admin → Approvals (logged).

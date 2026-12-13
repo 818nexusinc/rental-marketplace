@@ -130,3 +130,4 @@ Choices made while completing the buildable parts of every phase; each can be ch
 - **Late fees and damage go through staff cases**, never automatic captures, matching how deposits already work.
 - **Reward points are earned but can't be spent yet**, because spending them changes order totals and needs a ledger account the founder should agree to.
 - **Map view shows approximate points** (2 decimal places, about 1 km), never a store's street address.
+- **Requests are answered with listings, not messages.** A reply is always a real listing (new or existing), so price, availability, payment and protection go through the same checked path, and no private chat or contact swap is needed. Requests go live without review; staff can take them down.

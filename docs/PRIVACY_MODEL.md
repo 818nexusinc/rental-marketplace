@@ -85,3 +85,4 @@ periods marked *proposed* are placeholders until that review.
 - Staff support view (0071): read-only, needs a reason, logged append-only in `staff_support_views`, and each visit (time and reason) is listed in the store's settings.
 - Sign-up answers, agreements and promo codes go through the same contact-detail blocking as other public text.
 - Store licences and permits are in a private bucket; only staff and the store see the files, the public sees only "verified".
+- "Looking for" requests (0072) show only a first name and last initial, a town and the first three postal-code characters; the table itself isn't readable by others, only through functions that leave out who asked. Answer notes are visible only to the asker and the store.

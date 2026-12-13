@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { blockedKinds, contactViolations, type ContactKind } from "./safety";
 
-export type BlockContext = "message" | "quote" | "return" | "review" | "rating" | "inspection" | "automation" | "listing" | "store" | "profile";
+export type BlockContext = "message" | "quote" | "return" | "review" | "rating" | "inspection" | "automation" | "listing" | "store" | "profile" | "request";
 
 async function record(context: BlockContext, kinds: ContactKind[]) {
   try {

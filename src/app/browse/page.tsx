@@ -242,6 +242,12 @@ async function Results({ searchParams }: { searchParams: SP }) {
               <p className="max-w-lg text-lg font-medium text-ink">{filtered ? tr("none", locale) : tr("empty", locale)}</p>
               {filtered ? <Link href={browseHref({ lang })} className="font-semibold text-rent hover:underline">{fr ? "Effacer les filtres" : "Clear filters"}</Link>
                 : <Link href="/post" className={buttonClass}>{tr("sell", locale)}</Link>}
+              <p className="text-zinc-600">
+                {fr ? "Vous ne le trouvez pas? " : "Can't find it? "}
+                <Link href={`/requests/new?${new URLSearchParams({ ...(f.q ? { q: f.q } : {}), ...(f.category ? { category: f.category } : {}) })}`} className="font-semibold text-rent underline">
+                  {fr ? "Demandez-le" : "Ask for it"}</Link>
+                {fr ? " et les gens qui l'ont pourront vous répondre." : " and people who have one can answer."}
+              </p>
             </div>
           ) : (
             <>

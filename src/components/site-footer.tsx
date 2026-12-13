@@ -29,6 +29,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: 
           <Link href={`/browse?mode=buy${l}`} className={link}>{fr ? "Acheter" : "Buy"}</Link>
           <Link href={`/browse?mode=free${l}`} className={link}>{fr ? "Articles gratuits" : "Free items"}</Link>
           <Link href={fr ? "/browse?lang=fr" : "/browse"} className={link}>{fr ? "Toutes les catégories" : "All categories"}</Link>
+          <Link href="/requests/new" className={link}>{fr ? "Demander un article" : "Ask for an item"}</Link>
         </nav>
         <nav aria-label={fr ? "Vendre" : "Selling"}>
           <h2 className={head}>{fr ? "Vendre" : "Selling"}</h2>
@@ -36,6 +37,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: 
           <Link href="/sell/onboarding" className={link}>{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
           <Link href="/sell" className={link}>{fr ? "Gérer votre boutique" : "Manage your store"}</Link>
           <Link href="/give" className={link}>{fr ? "Donner un article" : "Give something away"}</Link>
+          <Link href="/requests" className={link}>{fr ? "Articles recherchés" : "Wanted items"}</Link>
         </nav>
         <nav aria-label={fr ? "Votre compte" : "Your account"}>
           <h2 className={head}>{fr ? "Votre compte" : "Your account"}</h2>
