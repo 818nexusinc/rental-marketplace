@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ListingCard } from "@/components/listing-card";
 import { listingCardsByCodes } from "@/modules/catalogue/browse";
 import { collectionCodes, publishedCollections, siteSettings } from "@/modules/content/content";
+import { activeFeatured } from "@/modules/content/featured";
+import { FeaturedBeacon } from "@/components/featured-beacon";
 import type { Locale } from "@/modules/sharing/format";
 
 const TONE: Record<string, string> = { rent: "bg-rent text-white", buy: "bg-buy text-white", give: "bg-give text-white", ink: "bg-ink text-white" };
@@ -42,5 +44,27 @@ export async function HomeCollections({ locale }: { locale: Locale }) {
         </section>
       ))}
     </>
+  );
+}
+
+/** Featured listings (staff-approved). Labelled as sponsored; clicks go through /f/[id] to be counted. */
+export async function HomeFeatured({ locale }: { locale: Locale }) {
+  const fr = locale === "fr-CA";
+  const featured = await activeFeatured(8);
+  if (!featured.length) return null;
+  const cards = await listingCardsByCodes(featured.map((f) => f.share_code));
+  const idFor = new Map(featured.map((f) => [f.share_code, f.id]));
+  if (!cards.length) return null;
+  return (
+    <section id="featured" aria-labelledby="featured-h" className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-end gap-3">
+        <h2 id="featured-h" className="text-2xl font-bold sm:text-[28px]">{fr ? "En vedette" : "Featured"}</h2>
+        <span className="mb-1 rounded-full bg-fog px-2 py-0.5 text-xs font-semibold text-zinc-600">{fr ? "Commandité" : "Sponsored"}</span>
+      </div>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
+        {cards.map((l) => <li key={l.share_code}><ListingCard listing={l} locale={locale} href={`/f/${idFor.get(l.share_code)}`} /></li>)}
+      </ul>
+      <FeaturedBeacon ids={featured.map((f) => f.id)} />
+    </section>
   );
 }

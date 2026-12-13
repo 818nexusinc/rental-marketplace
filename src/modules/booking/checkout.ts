@@ -1,5 +1,6 @@
 import { getListingPricing } from "@/modules/pricing/extras";
 import { priceAddons } from "@/modules/pricing/addons";
+import { normalizePromo, promoDiscount, redeemPromo } from "@/modules/pricing/promo";
 import { getListingAddons, getListingAgreement } from "./rental-extras";
 import { bulkDiscount } from "@/modules/pricing/bulk";
 import "server-only";
@@ -41,7 +42,7 @@ async function addDelivery(orderId: string, d: Delivery | null): Promise<{ ok: t
 }
 
 export const CHECKOUT_ERRORS = [
-  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day", "invalid_addons", "agreement_required", "agreement_changed",
+  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day", "invalid_addons", "agreement_required", "agreement_changed", "promo_invalid",
   "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "id_required", "under_review",
   "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved",
   "no_delivery", "outside_delivery_area", "invalid_address", "failed",
@@ -89,10 +90,16 @@ type RentalInput = {
   signedName?: string | null;
   /** Hash of the agreement text the customer saw; must match the current version. */
   agreementSha?: string | null;
+  /** Store promo code; checked and priced by the database. */
+  promoCode?: string | null;
+  /** In a cart, a code from another store is ignored instead of refused. */
+  promoOptional?: boolean;
 };
 type SaleInput = {
   customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; shareCode: string; quantity: number;
   delivery?: DeliveryAddress | null;
+  promoCode?: string | null;
+  promoOptional?: boolean;
 };
 
 /** A pending order created and priced, ready to be paid (alone or with others in a cart). */
@@ -121,7 +128,11 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
     if (!input.signedName || input.signedName.trim().length < 2) return { ok: false, error: "agreement_required" };
     if (input.agreementSha && input.agreementSha !== agreement.body_sha256) return { ok: false, error: "agreement_changed" };
   }
-  const rentalSubtotal = quote.subtotalCents + addons.cents;
+  const beforePromo = quote.subtotalCents + addons.cents;
+  const code = normalizePromo(input.promoCode);
+  const promo = await promoDiscount(input.shareCode, code, beforePromo, input.customerId, "rent");
+  if (code && !promo?.cents && !input.promoOptional) return { ok: false, error: "promo_invalid" };
+  const rentalSubtotal = beforePromo - (promo?.cents ?? 0);
   const split = orderSplit(rentalSubtotal);
   const db = createSupabaseAdminClient();
 
@@ -158,6 +169,7 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
     p_end: check.end,
     p_quantity: 1,
     p_price_snapshot: { ...quote, subtotalCents: rentalSubtotal, ...(addons.lines.length ? { addons: addons.lines, addonsCents: addons.cents } : {}),
+      ...(promo?.cents ? { promoCode: code, promoCents: promo.cents } : {}),
       ...(agreement ? { agreementVersion: agreement.version } : {}), request, title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, start: check.start, end: check.end, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
       ...(priced.delivery ? { deliveryFeeCents: deliveryFee, deliveryCity: priced.delivery.address.city } : {}) },
     p_subtotal_cents: rentalSubtotal,
@@ -173,6 +185,7 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
   const added = await addDelivery(data.order_id, priced.delivery);
   if (!added.ok) return added;
+  if (promo?.cents && code) await redeemPromo(data.order_id, promo.organizationId, code, input.customerId, promo.cents);
   if (agreement) {
     const { error: signError } = await db.rpc("record_agreement_signature", { p_order: data.order_id, p_agreement: agreement.id,
       p_customer: input.customerId, p_name: input.signedName!.trim().slice(0, 120), p_sha: agreement.body_sha256 });
@@ -219,7 +232,11 @@ export async function prepareSaleOrder(input: SaleInput, stripe: Stripe, sandbox
   if (!listing || !listing.sale_price_cents) return { ok: false, error: "listing_unavailable" }; // none, or a $0 giveaway
   const gross = listing.sale_price_cents * quantity;
   const bulk = bulkDiscount(gross, quantity, (await getListingPricing(input.shareCode)).bulkDiscounts);
-  const subtotal = gross - bulk.cents;
+  const code = normalizePromo(input.promoCode);
+  const promo = await promoDiscount(input.shareCode, code, gross - bulk.cents, input.customerId, "sale");
+  if (code && !promo?.cents && !input.promoOptional) return { ok: false, error: "promo_invalid" };
+  const subtotal = gross - bulk.cents - (promo?.cents ?? 0);
+  if (subtotal <= 0) return { ok: false, error: "promo_invalid" };
   const split = orderSplit(subtotal);
   const db = createSupabaseAdminClient();
 
@@ -253,7 +270,8 @@ export async function prepareSaleOrder(input: SaleInput, stripe: Stripe, sandbox
     p_share_code: input.shareCode,
     p_quantity: quantity,
     p_price_snapshot: { kind: "sale", unitPriceCents: listing.sale_price_cents, quantity, subtotalCents: subtotal,
-      ...(bulk.cents ? { bulkDiscountPercent: bulk.percent, bulkDiscountCents: bulk.cents } : {}), title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
+      ...(bulk.cents ? { bulkDiscountPercent: bulk.percent, bulkDiscountCents: bulk.cents } : {}),
+      ...(promo?.cents ? { promoCode: code, promoCents: promo.cents } : {}), title: listing.title, shareCode: listing.share_code, vendorName: listing.vendor_name, commissionCents: split.commissionCents, customerFeeCents: split.customerFeeCents, taxCents: tax.taxCents, taxLabel: tax.label,
       ...(priced.delivery ? { deliveryFeeCents: deliveryFee, deliveryCity: priced.delivery.address.city } : {}) },
     p_subtotal_cents: subtotal,
     p_commission_cents: split.commissionCents,
@@ -262,10 +280,12 @@ export async function prepareSaleOrder(input: SaleInput, stripe: Stripe, sandbox
     p_hold_minutes: HOLD_MINUTES,
     p_tax_cents: tax.taxCents,
     p_tax_calculation: tax.calculationId,
+    p_promo_code: promo?.cents ? code : null,
   }).single<{ order_id: string; order_number: string; total_cents: number }>();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };
   const added = await addDelivery(data.order_id, priced.delivery);
   if (!added.ok) return added;
+  if (promo?.cents && code) await redeemPromo(data.order_id, promo.organizationId, code, input.customerId, promo.cents);
 
   const fr = input.locale === "fr-CA";
   const delivered = Boolean(priced.delivery);

@@ -74,6 +74,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<{ phone?: s
         <div className="min-w-0">
           <p className="text-sm text-zinc-500">{user.email}</p>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{t("Hi", "Bonjour")} {user.displayName.split(/\s+/)[0]}</h1>
+          <Suspense fallback={null}><RewardPoints fr={user.locale === "fr-CA"} /></Suspense>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/browse" className={secondaryButton}><Icon name="listings" className="h-4 w-4" />{t("Browse items", "Parcourir")}</Link>
@@ -253,5 +254,15 @@ export default function AccountPage(props: { searchParams: Promise<{ phone?: str
         <AccountView searchParams={props.searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+async function RewardPoints({ fr }: { fr: boolean }) {
+  const { data } = await (await createSupabaseServerClient()).rpc("my_reward_points");
+  const points = typeof data === "number" ? data : 0;
+  return (
+    <p className="text-sm text-zinc-600" title={fr ? "1 point par dollar sur les commandes terminées. L'échange de points arrive bientôt." : "1 point per dollar on completed orders. Spending points is coming soon."}>
+      {fr ? `${points} points de récompense` : `${points} reward points`}
+    </p>
   );
 }

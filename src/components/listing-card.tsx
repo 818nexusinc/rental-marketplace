@@ -23,10 +23,10 @@ const VerifiedIcon = () => (
   </svg>
 );
 
-export function ListingCard({ listing, locale }: { listing: Card; locale: Locale }) {
+export function ListingCard({ listing, locale, href: hrefOverride }: { listing: Card; locale: Locale; href?: string }) {
   const fr = locale === "fr-CA";
   const verified = badgeLabels(listing.vendor_badges, locale).length > 0;
-  const href = fr ? `/l/${listing.share_code}?lang=fr` : `/l/${listing.share_code}`;
+  const href = hrefOverride ?? (fr ? `/l/${listing.share_code}?lang=fr` : `/l/${listing.share_code}`);
   const kind = cardKind(listing);
   const k = KIND[kind];
   // Whole dollars read better on a card: "$28", not "$28.00".

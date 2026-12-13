@@ -5,7 +5,7 @@ import { renewDepositHolds } from "@/modules/booking/deposits";
 import {
   expireGiveawayClaims, OVERDUE_CASE_DAYS, openOverdueCase, overdueRentals, releaseLapsedHolds, rentalRemindersDue, sweepUnpaidOrders,
 } from "@/modules/booking/housekeeping";
-import { notifyGiveawayReleased, notifyRentalOverdue, notifyRentalReminder } from "@/modules/notifications/events";
+import { notifyAbandonedCarts, notifyGiveawayReleased, notifyRentalOverdue, notifyRentalReminder } from "@/modules/notifications/events";
 import { expireCertificates } from "@/modules/protection/insurance";
 import { applyRetention } from "@/modules/privacy/closure";
 
@@ -73,5 +73,7 @@ export function runReminders() {
       }
       return { late: late.length, newCases: cases };
     },
+    // One reminder per cart left for a day (dates and stock aren't held until payment).
+    cartReminders: notifyAbandonedCarts,
   });
 }

@@ -64,7 +64,7 @@ export type CartCheckoutResult = { ok: true; url: string } | { ok: false; error:
  * risk, dates, stock, tax), then one Stripe Checkout Session for all of them. If any item
  * fails, the orders already created are cancelled and nothing is charged.
  */
-export async function startCartCheckout(input: { customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; signedName?: string | null }):
+export async function startCartCheckout(input: { customerId: string; customerEmail: string | null; termsAccepted: boolean; locale: "en-CA" | "fr-CA"; signedName?: string | null; promoCode?: string | null }):
   Promise<CartCheckoutResult> {
   let stripe: Stripe, sandbox: boolean;
   try {
@@ -77,7 +77,7 @@ export async function startCartCheckout(input: { customerId: string; customerEma
   const db = createSupabaseAdminClient();
   const created: PreparedOrder[] = [];
   const undo = async () => { for (const o of created) await db.rpc("cancel_unpaid_order", { p_order_id: o.orderId, p_reason: "another cart item failed" }); };
-  const base = { customerId: input.customerId, customerEmail: input.customerEmail, termsAccepted: input.termsAccepted, locale: input.locale, delivery: null, signedName: input.signedName ?? null };
+  const base = { customerId: input.customerId, customerEmail: input.customerEmail, termsAccepted: input.termsAccepted, locale: input.locale, delivery: null, signedName: input.signedName ?? null, promoCode: input.promoCode ?? null, promoOptional: true };
   for (const line of lines) {
     if (!line.available) { await undo(); return { ok: false, error: "listing_unavailable", item: line.title }; }
     const r = line.offer_type === "rent"

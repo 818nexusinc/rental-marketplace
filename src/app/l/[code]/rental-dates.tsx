@@ -31,6 +31,7 @@ const BOOKING_ERRORS: Record<string, { en: string; fr: string }> = {
   outside_delivery_area: { en: "That address is outside the store's delivery area. Choose pick-up or another address.", fr: "Cette adresse est hors de la zone de livraison. Choisissez la prise en charge ou une autre adresse." },
   invalid_address: { en: "Check the delivery address: street, town and postal code (like E1C 4B5).", fr: "Vérifiez l'adresse de livraison : rue, ville et code postal (ex. E1C 4B5)." },
   closed_day: { en: "The store is closed on your pick-up or return day. Choose other days.", fr: "La boutique est fermée le jour de prise en charge ou de retour. Choisissez d'autres jours." },
+  promo_invalid: { en: "That promo code doesn't apply here (wrong store, expired, already used or below its minimum).", fr: "Ce code promo ne s'applique pas ici (autre boutique, expiré, déjà utilisé ou sous le minimum)." },
   invalid_addons: { en: "Those add-ons changed. Choose them again.", fr: "Ces options ont changé. Choisissez-les de nouveau." },
   agreement_required: { en: "Tick the box and type your name to sign the store's rental terms.", fr: "Cochez la case et tapez votre nom pour signer les conditions de la boutique." },
   agreement_changed: { en: "The store just updated its rental terms. Read them and sign again.", fr: "La boutique vient de modifier ses conditions. Relisez-les et signez de nouveau." },
@@ -192,6 +193,8 @@ export async function RentalDates({ listing, locale, start, end, lang, bookingEr
               <p className="text-xs text-zinc-500">{fr ? "Ajoutées au total au paiement." : "Added to the total at checkout."}</p>
             </fieldset>
           ) : null}
+          <label className="flex items-center gap-2 text-sm"><span className="shrink-0 text-zinc-600">{fr ? "Code promo" : "Promo code"}</span>
+            <input name="promo" maxLength={20} autoCapitalize="characters" className={`${inputClass} h-10 w-40 uppercase`} /></label>
           {agreement ? (
             <div className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
               <details>

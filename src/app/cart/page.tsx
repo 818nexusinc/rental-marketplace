@@ -65,7 +65,9 @@ async function Cart({ searchParams }: { searchParams: SP }) {
                 </div>
                 <form action={removeAction}>
                   <input type="hidden" name="itemId" value={l.item_id} />
-                  <button type="submit" className="rounded-lg px-3 py-1.5 font-medium text-danger hover:bg-danger-soft">{t("Remove", "Retirer")}</button>
+                  <label className="flex items-center gap-2 text-sm"><span className="text-zinc-600">{t("Promo code (applies to the store that issued it)", "Code promo (s'applique à la boutique qui l'a émis)")}</span>
+              <input name="promo" maxLength={20} className={`${inputClass} h-10 w-40 uppercase`} /></label>
+            <button type="submit" className="rounded-lg px-3 py-1.5 font-medium text-danger hover:bg-danger-soft">{t("Remove", "Retirer")}</button>
                 </form>
               </li>
             ))}

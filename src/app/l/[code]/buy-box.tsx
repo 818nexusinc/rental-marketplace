@@ -14,6 +14,7 @@ const BUY_ERRORS: Record<string, { en: string; fr: string }> = {
   cart_full: { en: "Your cart is full (10 items). Check out or remove something first.", fr: "Votre panier est plein (10 articles). Payez ou retirez un article d'abord." },
   email_unconfirmed: { en: "Confirm your email first, using the link we sent you.", fr: "Confirmez d'abord votre courriel avec le lien envoyé." },
   insufficient_inventory: { en: "Not enough left in stock. Try a smaller quantity.", fr: "Pas assez en stock. Essayez une quantité plus petite." },
+  promo_invalid: { en: "That promo code doesn't apply here (wrong store, expired, already used or below its minimum).", fr: "Ce code promo ne s'applique pas ici (autre boutique, expiré, déjà utilisé ou sous le minimum)." },
   invalid_quantity: { en: "Choose a quantity from the list.", fr: "Choisissez une quantité dans la liste." },
   price_changed: { en: "The price just changed. Check it and try again.", fr: "Le prix vient de changer. Vérifiez-le et réessayez." },
   vendor_not_payable: { en: "This store can't take online orders yet.", fr: "Cette boutique n'accepte pas encore les commandes en ligne." },
@@ -75,6 +76,8 @@ export async function BuyBox({ listing, locale, lang, buyError }: {
             </div>
           ) : <input type="hidden" name="quantity" value="1" />}
           <DeliveryOption shareCode={listing.share_code} locale={locale} kind="sale" />
+          <label className="flex items-center gap-2 text-sm"><span className="shrink-0 text-zinc-600">{fr ? "Code promo" : "Promo code"}</span>
+            <input name="promo" maxLength={20} autoCapitalize="characters" className={`${inputClass} h-10 w-40 uppercase`} /></label>
           <button type="submit" className={buttonClass}>
             {fr ? `Acheter${taxOn ? " (+ TVH)" : ""}` : `Buy now${taxOn ? " (+ HST)" : ""}`}
           </button>

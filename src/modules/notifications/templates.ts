@@ -33,7 +33,16 @@ export type EmailTemplate =
   | { template: "overdue_store"; order: OrderFacts; url: string; dueOn: string }
   | { template: "new_message"; order: OrderFacts; url: string; toStore: boolean; preview: string }
   | { template: "certificate_reviewed_store"; storeName: string; decision: "verify" | "reject" | "revoke"; coverage: string; note?: string | null; url: string }
-  | { template: "store_invitation"; storeName: string; inviterName: string; role: string; url: string };
+  | { template: "store_invitation"; storeName: string; inviterName: string; role: string; url: string }
+  | { template: "cart_reminder"; items: number; url: string };
+
+/** Every template, for the staff wording editor. */
+export const EMAIL_TEMPLATES = ["order_confirmed_customer", "order_confirmed_store", "request_received_store", "request_approved_customer", "request_declined_customer",
+  "order_cancelled_customer", "order_cancelled_store", "giveaway_released", "pickup_reminder_customer", "pickup_reminder_store", "return_reminder_customer",
+  "overdue_customer", "overdue_store", "new_message", "certificate_reviewed_store", "store_invitation", "cart_reminder"] as const;
+
+/** Staff wording changes (Admin → Marketing): a subject and/or an opening paragraph. */
+export interface EmailOverride { subject?: string | null; intro?: string | null }
 
 export interface RenderedEmail { subject: string; text: string; html: string }
 
@@ -206,6 +215,14 @@ function content(e: EmailTemplate, locale: Locale): Content {
         cta: { label: fr ? "Ouvrir vos commandes" : "Open your orders", url: e.url },
       };
     }
+    case "cart_reminder": {
+      return {
+        subject: fr ? "Vous avez laissé des articles dans votre panier" : "You left something in your cart",
+        heading: fr ? "Toujours intéressé?" : "Still interested?",
+        lines: [fr ? `Votre panier contient ${e.items} article(s). Les dates et le stock ne sont pas retenus tant que vous n'avez pas payé.` : `Your cart has ${e.items} item(s). Dates and stock aren't held until you pay.`],
+        cta: { label: fr ? "Voir mon panier" : "View my cart", url: e.url },
+      };
+    }
     case "new_message": {
       const o = e.order;
       const from = e.toStore ? (fr ? "Votre client" : "Your customer") : o.storeName;
@@ -243,8 +260,9 @@ function content(e: EmailTemplate, locale: Locale): Content {
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function renderEmail(e: EmailTemplate, locale: Locale, opts: { sandbox: boolean } = { sandbox: false }): RenderedEmail {
-  const c = content(e, locale);
+export function renderEmail(e: EmailTemplate, locale: Locale, opts: { sandbox: boolean; override?: EmailOverride | null } = { sandbox: false }): RenderedEmail {
+  const base = content(e, locale);
+  const c = { ...base, subject: opts.override?.subject?.trim() || base.subject, lines: opts.override?.intro?.trim() ? [opts.override.intro.trim(), ...base.lines] : base.lines };
   const fr = locale === "fr-CA";
   const prefix = opts.sandbox ? (fr ? "[TEST] " : "[TEST] ") : "";
   const footer = fr ? "Vous recevez ce courriel à propos d'une commande sur notre place de marché." : "You're getting this email about an order on our marketplace.";

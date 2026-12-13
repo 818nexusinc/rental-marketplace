@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { CompareBar, CompareToggle } from "@/components/compare-tray";
 import { listingAttachments } from "@/modules/listings/catalog";
+import { relatedCodes } from "@/modules/content/featured";
+import { listingCardsByCodes } from "@/modules/catalogue/browse";
+import { ListingCard } from "@/components/listing-card";
 import { TrackRecord, RatingBadge } from "@/components/store-reviews";
 import { SharePanel } from "@/components/share-panel";
 import { VisitTracker } from "@/components/visit-tracker";
@@ -119,6 +122,7 @@ async function ListingView({ params, searchParams }: Props) {
             </section>
           ) : null}
           <Suspense fallback={null}><ListingFiles code={listing.share_code} fr={fr} /></Suspense>
+          <Suspense fallback={null}><RentedTogether code={listing.share_code} locale={fr ? "fr-CA" : "en-CA"} /></Suspense>
           <div className="hidden lg:block">{vendor}</div>
         </div>
 
@@ -234,6 +238,18 @@ async function ListingFiles({ code, fr }: { code: string; fr: boolean }) {
             <span className="text-sm text-zinc-500"> · {Math.max(1, Math.round(f.bytes / 1024))} KB</span></li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+async function RentedTogether({ code, locale }: { code: string; locale: "en-CA" | "fr-CA" }) {
+  const cards = await listingCardsByCodes(await relatedCodes(code));
+  if (!cards.length) return null;
+  const fr = locale === "fr-CA";
+  return (
+    <section aria-labelledby="together" className="flex flex-col gap-3">
+      <h2 id="together" className="text-xl font-semibold text-ink">{fr ? "Souvent loués ensemble" : "Often rented together"}</h2>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">{cards.slice(0, 6).map((l) => <li key={l.share_code}><ListingCard listing={l} locale={locale} /></li>)}</ul>
     </section>
   );
 }

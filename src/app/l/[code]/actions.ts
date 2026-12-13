@@ -35,6 +35,7 @@ export async function bookRental(form: FormData): Promise<void> {
     addons: addonChoices(form),
     signedName: form.get("agree") === "on" ? String(form.get("signedName") ?? "").slice(0, 120) : null,
     agreementSha: String(form.get("agreementSha") ?? "") || null,
+    promoCode: String(form.get("promo") ?? "").slice(0, 20) || null,
   });
   if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ booking_error: result.error }));
@@ -60,6 +61,7 @@ export async function buyNow(form: FormData): Promise<void> {
   const result = await startSaleCheckout({
     customerId: user.id, customerEmail: user.email, termsAccepted: Boolean(user.termsAcceptedVersion), locale: lang === "fr" ? "fr-CA" : user.locale, shareCode: code, quantity,
     delivery: choice.method === "delivery" ? choice.address : null,
+    promoCode: String(form.get("promo") ?? "").slice(0, 20) || null,
   });
   if (!result.ok && (result.error === "verification_required" || result.error === "id_required")) redirect(`/account/verify?next=${encodeURIComponent(back({}))}${result.error === "id_required" ? "&need=id" : ""}`);
   if (!result.ok) redirect(back({ buy_error: result.error }));

@@ -13,7 +13,7 @@ export interface Invoice {
 type Snapshot = {
   title?: string; start?: string; end?: string; kind?: string; quantity?: number; unitPriceCents?: number;
   lines?: InvoiceLine[]; cleaningFeeCents?: number; addons?: { name: string; quantity: number; cents: number }[];
-  bulkDiscountCents?: number; bulkDiscountPercent?: number; taxLabel?: string; rentalChargeCents?: number; rentalDays?: number;
+  bulkDiscountCents?: number; bulkDiscountPercent?: number; promoCode?: string; promoCents?: number; taxLabel?: string; rentalChargeCents?: number; rentalDays?: number;
 };
 
 /**
@@ -68,6 +68,7 @@ export async function getInvoice(userId: string, orderNumber: string): Promise<I
         lines.push({ label: `${s.quantity ?? it.quantity} × ${(s.unitPriceCents ?? 0) / 100} CAD`, fr: `${s.quantity ?? it.quantity} × ${(s.unitPriceCents ?? 0) / 100} $`, cents: (s.unitPriceCents ?? 0) * (s.quantity ?? it.quantity) });
         if (s.bulkDiscountCents) lines.push({ label: `Bulk discount (${s.bulkDiscountPercent}%)`, fr: `Rabais de quantité (${s.bulkDiscountPercent} %)`, cents: -s.bulkDiscountCents });
       }
+      if (s.promoCents) lines.push({ label: `Promo code ${s.promoCode ?? ""}`, fr: `Code promo ${s.promoCode ?? ""}`, cents: -s.promoCents });
       return {
         title: s.title ?? "", subtotalCents: it.line_subtotal_cents, lines,
         detail: it.offer_type === "rent" ? `${s.start ?? ""} → ${s.end ?? ""}` : (s.kind === "sale" || it.offer_type === "sale" ? "purchase" : ""),

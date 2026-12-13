@@ -202,3 +202,17 @@ export function notifyNewMessage(vendorOrderId: string, fromSide: "customer" | "
     }
   });
 }
+
+/** Carts left untouched for a day get one reminder email (carts_to_remind marks them). */
+export async function notifyAbandonedCarts(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("carts_to_remind");
+  if (error) { console.error("cart reminders failed", error.message); return 0; }
+  const carts = (data ?? []) as { cart_id: string; profile_id: string; items: number }[];
+  for (const c of carts) {
+    await safely("cart_reminder", async () => {
+      const to = await customer(c.profile_id);
+      if (to) await sendEmail({ dedupeKey: `cart_reminder:${c.cart_id}`, to, email: { template: "cart_reminder", items: c.items, url: `${siteUrl()}/cart` }, relatedType: "cart", relatedId: c.cart_id });
+    });
+  }
+  return carts.length;
+}
