@@ -31,3 +31,9 @@
 - Facebook import reads the person's own Facebook download or pasted text; it can't pull listings from their Facebook account (no API exists) and doesn't take listings down on Facebook. The download's exact layout isn't documented by Facebook, so the reader looks for listing-shaped records anywhere in the Marketplace files; if Facebook changes the layout, pasting still works.
 - Contact blocking catches written details (numbers, emails, links, app names, spelled-out digits, "text me", outside payment). Details hidden in photos or heavily disguised can still get through; repeated attempts open a trust case.
 - The content security policy allows inline scripts (needed with partial prerendering).
+- Not built on purpose: hourly rentals, cash on delivery, installments, multi-currency charging, other payment gateways, accounting sync (e.g. Xero), SMS. Each conflicts with in-app-only payments or needs a paid account.
+- Store plan billing and paid featured listings are off: nothing is charged. Reward points can't be spent yet.
+- There is no wishlist, so there is no "most wished-for" report.
+- Store agreements are each store's own text and haven't had legal review; the platform's template isn't marked legal-approved.
+- Barcode scanning uses the browser's built-in detector (Chrome/Android, recent Safari); elsewhere people type the code.
+- Map tiles come from OpenStreetMap's public servers, which suit light use only; heavier traffic needs a paid tile provider.

@@ -78,3 +78,10 @@ periods marked *proposed* are placeholders until that review.
 - Privacy policy text, consent wording at sign-up, and cross-border transfer notice (Supabase,
   Vercel, Stripe, Resend and Anthropic may process data outside Canada).
 - Breach notification procedure and the person accountable for privacy.
+
+## Additions 2026-12-13
+
+- The search map shows listings at approximate points (rounded to about 1 km), never street addresses.
+- Staff support view (0071): read-only, needs a reason, logged append-only in `staff_support_views`, and each visit (time and reason) is listed in the store's settings.
+- Sign-up answers, agreements and promo codes go through the same contact-detail blocking as other public text.
+- Store licences and permits are in a private bucket; only staff and the store see the files, the public sees only "verified".

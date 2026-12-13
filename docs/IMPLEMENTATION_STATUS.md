@@ -432,3 +432,41 @@ these screens work on the preview.**
       The AI writes the draft when `ANTHROPIC_API_KEY` is set and AI is switched on; otherwise the
       title, price and category guess are filled from what the person types. A "similar items
       here" price range comes from published listings in the same category.
+
+## Rental software feature set and industry challenges (2026-12-13, migrations 0064–0071)
+
+Built from the founder's request for a full rental-software feature set and measures for common
+rental-business problems. Payments stay in-app only, support staff get a read-only view, and paid
+features are built but switched off.
+
+- [x] Pricing (0064): monthly rates, longer-rental discounts, seasonal and date-range prices, closed
+      days and dates (not charged, not bookable as start/end), bulk discounts on sales (checked by the
+      database), a cleaning/turnaround buffer between rentals, late-return fees (2-hour grace, taken
+      through a staff case, never automatically), and each store's own cancellation cutoff (24–72 h).
+- [x] Add-ons, agreements, checklists (0065): optional extras priced per rental; each store's rental
+      agreement, versioned, signed at checkout by typed name, and stored append-only with its hash;
+      pick-up and return checklists recorded at handover; printable invoices at `/invoice/[number]`.
+- [x] Licences and permits (0066): stores upload documents to private storage; staff approve; approved
+      ones show as "verified" on the store page.
+- [x] Catalog (0067): SKUs and barcodes, scanning with the phone camera (`/sell/scan`), QR labels
+      (`/sell/labels`), listing files (manuals, spec sheets), low-stock alerts, a shared catalog stores
+      can copy from or ask staff to add to, and category filters with values on each listing.
+- [x] Search (0068): price range, available dates, category filters, sorting, grid/list/map view
+      (approximate points only), compare up to 4 listings.
+- [x] Content and SEO (0069): pages, blog, FAQ, collections, homepage banners, seasonal theme,
+      header/footer links, social accounts, Product/Organization/WebSite structured data, sitemap, robots.
+- [x] Promotions (0070): store promo codes (checked by the database at checkout), reward points earned
+      on completed live orders (spending is off), featured listings with view/click counting (no
+      charging), "rented together" suggestions, abandoned-cart reminders, editable email wording.
+- [x] Admin tools (0071): approval queue for listings and new stores with switches to check every
+      listing or every new store; at most 3 new stores per person per day (adjustable); commission by
+      store plan or category; store plans (billing off, enforced in the database); custom store sign-up
+      questions; account suspension (blocks orders and publishing); read-only support view that needs a
+      reason and is shown to the store; sales, product, refund, store, customer and inventory reports.
+
+How this addresses common rental-business problems: double bookings (database exclusion constraints
+plus buffers), damage and late returns (checklists, deposits held, late fees through staff cases),
+pricing complexity (rules above, all computed by deterministic code and frozen on the order), manual
+paperwork (signed agreements, invoices, documents), inventory tracking (SKU/barcode, scan, low stock),
+customer trust (verified documents, reviews, in-app-only messages and payments), discoverability (SEO,
+collections, featured listings), and oversight (approvals, suspensions, reports, audited support view).

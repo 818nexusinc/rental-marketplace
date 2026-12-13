@@ -120,3 +120,13 @@ Choices made while completing the buildable parts of every phase; each can be ch
 - **Order-address reduction is a retention kind**, off until a super admin approves it, proposed at 120 days so card disputes still have the address.
 - **CSP without nonces**: nonces would turn off partial prerendering; inline scripts stay allowed, everything else is limited to this site.
 - **Listing first, setup later.** A personal store is created from a postal code and town on the first listing; the public name is "First L."; the street address and payouts are asked for when they matter (payouts before taking money; the street only for map precision). Quick listings default to 1 item, rentals ask before booking, no deposit; the full form has the rest.
+
+### 2026-12-13 rental software feature set
+
+- **Payments stay in-app only.** No cash on delivery, installments or outside gateways; one Stripe flow keeps deposits, refunds and contact blocking intact.
+- **Paid features are built switched off.** Store plans set commission and listing limits but `store_plans_billing` can only be "off" (the database refuses anything else); featured listings count views and clicks but nothing is charged. Turning billing on needs the founder and a connected payment account.
+- **Commission order:** store plan rate, else category rate (`categories.commission_bps`, default 10%), applied when the order is placed and frozen on it.
+- **Support staff see, never act.** The store view needs a written reason, is logged append-only, lasts 2 hours per reason, and every visit shows in the store's settings.
+- **Late fees and damage go through staff cases**, never automatic captures, matching how deposits already work.
+- **Reward points are earned but can't be spent yet**, because spending them changes order totals and needs a ledger account the founder should agree to.
+- **Map view shows approximate points** (2 decimal places, about 1 km), never a store's street address.
