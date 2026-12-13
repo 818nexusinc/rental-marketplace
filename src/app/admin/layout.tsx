@@ -9,6 +9,10 @@ const NAV: DashNavProps = {
   label: "Staff menu",
   items: [
     { key: "overview", href: "/admin", label: "Overview", icon: "overview", exact: true },
+    { key: "approvals", href: "/admin/approvals", label: "Listing and store approvals", icon: "listings", section: "Review queues" },
+    { key: "users", href: "/admin/users", label: "People and stores", icon: "team", section: "Review queues" },
+    { key: "reports", href: "/admin/reports", label: "Reports", icon: "overview", section: "System" },
+    { key: "plans", href: "/admin/plans", label: "Plans, commission, sign-up", icon: "quote", section: "System" },
     { key: "insurance", href: "/admin/insurance", label: "Insurance certificates", icon: "insurance", section: "Review queues" },
     { key: "catalog", href: "/admin/catalog", label: "Catalog and filters", icon: "listings", section: "Review queues" },
     { key: "documents", href: "/admin/documents", label: "Licences and permits", icon: "quote", section: "Review queues" },

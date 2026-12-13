@@ -10,8 +10,9 @@ export function bpsOf(amountCents: number, bps: number): number {
   return Math.floor((amountCents * bps + 5000) / 10000);
 }
 
-export function orderSplit(subtotalCents: number) {
-  const commissionCents = bpsOf(subtotalCents, COMMISSION_BPS);
+/** `commissionBps`: the store plan's or category's rate (commission_bps_for), else the platform default. */
+export function orderSplit(subtotalCents: number, commissionBps: number = COMMISSION_BPS) {
+  const commissionCents = bpsOf(subtotalCents, commissionBps);
   const customerFeeCents = bpsOf(subtotalCents, CUSTOMER_FEE_BPS);
   return {
     commissionCents,

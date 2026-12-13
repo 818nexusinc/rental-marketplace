@@ -8,7 +8,7 @@ import { translator } from "@/lib/i18n";
 import { localTitle } from "@/lib/page-title";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
-import { saveDetailsAction, saveLogoAction } from "./actions";
+import { saveDetailsAction, saveLogoAction, saveSignupAnswersAction } from "./actions";
 import { publicStorageUrl } from "@/lib/supabase/public";
 
 export const generateMetadata = localTitle("Store details", "Détails de la boutique");
@@ -96,7 +96,70 @@ async function Settings({ searchParams }: { searchParams: SP }) {
           {can ? <button type="submit" className={`${buttonClass} self-start`}>{t("Save", "Enregistrer")}</button> : null}
         </fieldset>
       </form>
+      <StoreExtras organizationId={store.id} fr={fr} can={can} />
     </div>
+  );
+}
+
+type Question = { id: string; label_en: string; label_fr: string; kind: string; options: string[]; required: boolean };
+
+/** Sign-up questions, the store's plan, and every time support staff looked at the store (0071). */
+async function StoreExtras({ organizationId, fr, can }: { organizationId: string; fr: boolean; can: boolean }) {
+  const t = translator(fr);
+  const db = await createSupabaseServerClient();
+  const [questions, answers, views, org] = await Promise.all([
+    db.from("signup_questions").select("id, label_en, label_fr, kind, options, required").eq("is_active", true).order("sort").then((r) => (r.data ?? []) as Question[]),
+    db.from("store_signup_answers").select("question_id, answer").eq("organization_id", organizationId).then((r) => new Map((r.data ?? []).map((a) => [a.question_id as string, a.answer as string]))),
+    db.from("staff_support_views").select("id, reason, created_at").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(20).then((r) => r.data ?? []),
+    db.from("organizations").select("store_plans(name_en, name_fr, commission_bps, max_listings)").eq("id", organizationId).maybeSingle().then((r) => r.data),
+  ]);
+  const plan = (org?.store_plans ?? null) as unknown as { name_en: string; name_fr: string; commission_bps: number | null; max_listings: number | null } | null;
+  return (
+    <>
+      {plan ? (
+        <section className="rounded-2xl border border-line p-4 text-sm">
+          <h2 className="mb-1 font-semibold">{t("Your plan", "Votre forfait")}: {fr ? plan.name_fr : plan.name_en}</h2>
+          <p className="text-zinc-600">
+            {plan.commission_bps != null ? t(`Commission ${plan.commission_bps / 100}%.`, `Commission de ${plan.commission_bps / 100} %.`) : null}{" "}
+            {plan.max_listings ? t(`Up to ${plan.max_listings} live listings.`, `Jusqu'à ${plan.max_listings} annonces en ligne.`) : null}{" "}
+            {t("No monthly charge.", "Aucuns frais mensuels.")}
+          </p>
+        </section>
+      ) : null}
+      {questions.length ? (
+        <form action={saveSignupAnswersAction} className="flex flex-col gap-3 rounded-2xl border border-line p-4 text-sm">
+          <input type="hidden" name="organizationId" value={organizationId} />
+          <h2 className="font-semibold">{t("About your store", "À propos de votre boutique")}</h2>
+          <fieldset disabled={!can} className="flex flex-col gap-3">
+            {questions.map((q) => {
+              const label = fr ? q.label_fr : q.label_en;
+              const v = answers.get(q.id) ?? "";
+              return (
+                <label key={q.id} className="flex flex-col gap-1">
+                  <span>{label}{q.required ? " *" : ""}</span>
+                  {q.kind === "select" ? (
+                    <select name={`q_${q.id}`} defaultValue={v} required={q.required} className={inputClass}><option value="">—</option>{q.options.map((o) => <option key={o}>{o}</option>)}</select>
+                  ) : q.kind === "checkbox" ? (
+                    <select name={`q_${q.id}`} defaultValue={v} required={q.required} className={inputClass}><option value="">—</option><option value="yes">{t("Yes", "Oui")}</option><option value="no">{t("No", "Non")}</option></select>
+                  ) : (
+                    <input name={`q_${q.id}`} defaultValue={v} required={q.required} maxLength={1000} className={inputClass} />
+                  )}
+                </label>
+              );
+            })}
+            {can ? <button type="submit" className={`${buttonClass} self-start`}>{t("Save answers", "Enregistrer")}</button> : null}
+          </fieldset>
+        </form>
+      ) : null}
+      <section className="rounded-2xl border border-line p-4 text-sm">
+        <h2 className="mb-1 font-semibold">{t("Support visits", "Visites du soutien")}</h2>
+        <p className="mb-2 text-zinc-600">{t("Our support team can look at your store (read-only) to help you. Every look is listed here with the reason.",
+          "Notre équipe de soutien peut consulter votre boutique (lecture seule) pour vous aider. Chaque consultation est listée ici avec la raison.")}</p>
+        {views.length === 0 ? <p className="text-zinc-500">{t("None yet.", "Aucune pour l'instant.")}</p> : (
+          <ul className="flex flex-col gap-1">{views.map((v) => <li key={v.id}>{String(v.created_at).slice(0, 16).replace("T", " ")} · {v.reason}</li>)}</ul>
+        )}
+      </section>
+    </>
   );
 }
 

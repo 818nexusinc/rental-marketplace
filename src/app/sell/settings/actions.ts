@@ -57,3 +57,16 @@ export async function saveLogoAction(form: FormData): Promise<void> {
   revalidatePath("/sell/settings");
   redirect(`/sell/settings?store=${orgId}&notice=logo_saved`);
 }
+
+/** Answers to the platform's store sign-up questions (0071). Contact details are refused. */
+export async function saveSignupAnswersAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/settings");
+  const orgId = String(form.get("organizationId") ?? "");
+  const store = (await listMyOrganizations(user.id)).find((s) => s.id === orgId);
+  if (!store || !canManageListings(store.role)) redirect(`/sell/settings?store=${orgId}&notice=not_allowed`);
+  const answers: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (k.startsWith("q_")) answers[k.slice(2)] = String(v).slice(0, 1000);
+  if (await refuseContact(Object.values(answers), false, "store")) redirect(`/sell/settings?store=${orgId}&notice=contact_blocked`);
+  const { error } = await (await createSupabaseServerClient()).rpc("answer_signup_questions", { p_org: orgId, p_answers: answers });
+  redirect(`/sell/settings?store=${orgId}&notice=${error ? (error.message.includes("contact") ? "contact_blocked" : "failed") : "saved"}`);
+}

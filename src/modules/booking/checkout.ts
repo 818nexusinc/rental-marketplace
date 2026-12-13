@@ -10,7 +10,7 @@ import { formatCad } from "@/modules/sharing/format";
 import type Stripe from "stripe";
 import { siteUrl } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { orderSplit } from "@/modules/payments/commission";
+import { COMMISSION_BPS, orderSplit } from "@/modules/payments/commission";
 import { stripeConnect } from "@/modules/payments/stripe-client";
 import { paymentReference } from "@/modules/payments/reference";
 import { calculateRentalTax, recordTaxTransaction, type TaxResult } from "@/modules/payments/tax";
@@ -42,7 +42,7 @@ async function addDelivery(orderId: string, d: Delivery | null): Promise<{ ok: t
 }
 
 export const CHECKOUT_ERRORS = [
-  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day", "invalid_addons", "agreement_required", "agreement_changed", "promo_invalid",
+  "invalid_dates", "in_past", "too_far", "below_minimum", "above_maximum", "closed_day", "invalid_addons", "agreement_required", "agreement_changed", "promo_invalid", "account_suspended",
   "listing_unavailable", "vendor_not_payable", "request_only", "own_listing", "insufficient_inventory", "payments_off", "verification_required", "id_required", "under_review",
   "invalid_quantity", "price_changed", "instant_only", "request_expired", "not_approved",
   "no_delivery", "outside_delivery_area", "invalid_address", "failed",
@@ -133,7 +133,7 @@ export async function prepareRentalOrder(input: RentalInput, stripe: Stripe, san
   const promo = await promoDiscount(input.shareCode, code, beforePromo, input.customerId, "rent");
   if (code && !promo?.cents && !input.promoOptional) return { ok: false, error: "promo_invalid" };
   const rentalSubtotal = beforePromo - (promo?.cents ?? 0);
-  const split = orderSplit(rentalSubtotal);
+  const split = orderSplit(rentalSubtotal, await commissionBps(input.shareCode));
   const db = createSupabaseAdminClient();
 
   // Trust rules (src/modules/trust/levels.ts): renting needs phone + address, and ID above the
@@ -237,7 +237,7 @@ export async function prepareSaleOrder(input: SaleInput, stripe: Stripe, sandbox
   if (code && !promo?.cents && !input.promoOptional) return { ok: false, error: "promo_invalid" };
   const subtotal = gross - bulk.cents - (promo?.cents ?? 0);
   if (subtotal <= 0) return { ok: false, error: "promo_invalid" };
-  const split = orderSplit(subtotal);
+  const split = orderSplit(subtotal, await commissionBps(input.shareCode));
   const db = createSupabaseAdminClient();
 
   // Purchases need a confirmed account; ID above the sale threshold or in stricter categories.
@@ -653,4 +653,10 @@ export async function startQuoteCheckout(input: {
       ? `Votre carte est enregistrée. Le dépôt remboursable de ${formatCad(q.deposit_cents, "fr-CA")} sera retenu (pas débité) à la prise en charge.`
       : `Your card is saved. The refundable ${formatCad(q.deposit_cents, "en-CA")} deposit is held (not charged) at pick-up.`) : null,
   });
+}
+
+/** Commission for this listing: its store plan's rate, else its category's, else 10% (0071). */
+async function commissionBps(shareCode: string): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("commission_bps_for", { p_share_code: shareCode });
+  return !error && typeof data === "number" && data >= 0 && data <= 3000 ? data : COMMISSION_BPS;
 }

@@ -47,6 +47,8 @@ export const ONBOARDING_ERRORS: Record<string, { field?: keyof OnboardingInput; 
   region_not_open: { field: "province", message: "The pilot is open in New Brunswick only." },
   legal_name_required: { field: "legalName", message: "Enter the registered business name" },
   display_name_required: { field: "displayName", message: "Enter a store name" },
+  too_many_stores: { message: "You've started the most new stores allowed in one day. Try again tomorrow." },
+  account_suspended: { message: "Your account is suspended. Contact support from your account page." },
   too_many_organizations: { message: "You can own up to 3 stores during the pilot." },
   not_authenticated: { message: "Please sign in again." },
 };

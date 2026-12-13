@@ -15,6 +15,7 @@ const START_ERRORS: Record<string, [string, string]> = {
   postal_code_invalid: ["Enter a postal code like E1B 2C3.", "Entrez un code postal comme E1B 2C3."],
   city_required: ["Enter your town.", "Entrez votre ville."],
   region_not_open: ["We're only open in New Brunswick for now.", "Nous sommes ouverts seulement au Nouveau-Brunswick pour l'instant."],
+  too_many_stores: ["Too many new stores today. Try again tomorrow.", "Trop de nouvelles boutiques aujourd'hui. Réessayez demain."],
   failed: ["That didn't work. Please try again.", "Cela n'a pas fonctionné. Veuillez réessayer."],
 };
 
