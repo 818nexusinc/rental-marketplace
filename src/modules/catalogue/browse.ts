@@ -105,3 +105,15 @@ export async function listListingCities(): Promise<string[]> {
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, "fr-CA"));
 }
+
+/** Cards for a given set of listings, in the order given (collections, recommendations). */
+export async function listingCardsByCodes(codes: string[]): Promise<ListingCard[]> {
+  "use cache";
+  cacheTag("listings");
+  cacheLife("minutes");
+  if (!codes.length) return [];
+  const { data, error } = await createSupabasePublicClient().from("public_listings").select(CARD_COLUMNS).in("share_code", codes.slice(0, 48));
+  if (error) throw new Error(`listing cards failed: ${error.message}`);
+  const by = new Map(((data ?? []) as ListingCard[]).map((l) => [l.share_code, l]));
+  return codes.map((c) => by.get(c)).filter((l): l is ListingCard => Boolean(l));
+}

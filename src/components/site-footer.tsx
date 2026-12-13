@@ -4,11 +4,12 @@ import { BrandMark } from "@/components/brand-mark";
 import { LanguageSwitch } from "@/components/language-switch";
 import { requestLocale } from "@/lib/locale";
 import type { Locale } from "@/modules/sharing/format";
+import { siteSettings, type NavLink } from "@/modules/content/content";
 
 const link = "block py-1 text-zinc-600 transition-colors hover:text-ink";
 const head = "mb-2 text-sm font-semibold text-ink";
 
-function FooterBody({ locale, languageSwitch = true }: { locale: Locale; languageSwitch?: boolean }) {
+function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: { locale: Locale; languageSwitch?: boolean; links?: NavLink[]; social?: Record<string, string> }) {
   const fr = locale === "fr-CA";
   const l = fr ? "&lang=fr" : "";
   return (
@@ -31,6 +32,7 @@ function FooterBody({ locale, languageSwitch = true }: { locale: Locale; languag
         </nav>
         <nav aria-label={fr ? "Vendre" : "Selling"}>
           <h2 className={head}>{fr ? "Vendre" : "Selling"}</h2>
+          <Link href="/post" className={link}>{fr ? "Publier un article" : "Post an item"}</Link>
           <Link href="/sell/onboarding" className={link}>{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
           <Link href="/sell" className={link}>{fr ? "Gérer votre boutique" : "Manage your store"}</Link>
           <Link href="/give" className={link}>{fr ? "Donner un article" : "Give something away"}</Link>
@@ -40,6 +42,9 @@ function FooterBody({ locale, languageSwitch = true }: { locale: Locale; languag
           <Link href="/account" className={link}>{fr ? "Tableau de bord" : "Dashboard"}</Link>
           <Link href="/orders" className={link}>{fr ? "Commandes" : "Orders"}</Link>
           <Link href="/account/privacy" className={link}>{fr ? "Confidentialité" : "Privacy"}</Link>
+          <Link href={fr ? "/faq?lang=fr" : "/faq"} className={link}>{fr ? "Questions et réponses" : "Questions and answers"}</Link>
+          <Link href={fr ? "/blog?lang=fr" : "/blog"} className={link}>{fr ? "Blogue" : "Blog"}</Link>
+          {links.map((x) => <Link key={x.href} href={x.href} className={link}>{fr ? x.label_fr : x.label_en}</Link>)}
         </nav>
       </div>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-zinc-500">
@@ -48,6 +53,13 @@ function FooterBody({ locale, languageSwitch = true }: { locale: Locale; languag
             ? "Fait au Nouveau-Brunswick. Prix en dollars canadiens; la TVH est ajoutée au paiement."
             : "Made in New Brunswick. Prices in Canadian dollars; HST is added at checkout."}
         </span>
+        {Object.keys(social).length ? (
+          <span className="flex flex-wrap gap-3">
+            {Object.entries(social).filter(([, url]) => /^https:\/\//.test(url)).map(([name, url]) => (
+              <a key={name} href={url} rel="noopener noreferrer me" target="_blank" className="font-medium capitalize text-zinc-600 hover:text-ink">{name}</a>
+            ))}
+          </span>
+        ) : null}
         {languageSwitch ? <LanguageSwitch locale={locale} /> : null}
       </div>
     </div>
@@ -55,8 +67,8 @@ function FooterBody({ locale, languageSwitch = true }: { locale: Locale; languag
 }
 
 async function LocalizedFooter() {
-  const locale = await requestLocale();
-  return <FooterBody locale={locale} />;
+  const [locale, settings] = await Promise.all([requestLocale(), siteSettings()]);
+  return <FooterBody locale={locale} links={settings.nav_footer} social={settings.social} />;
 }
 
 export function SiteFooter() {

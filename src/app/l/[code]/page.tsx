@@ -2,6 +2,7 @@ import { requestLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/json-ld";
 import { CompareBar, CompareToggle } from "@/components/compare-tray";
 import { listingAttachments } from "@/modules/listings/catalog";
 import { TrackRecord, RatingBadge } from "@/components/store-reviews";
@@ -128,6 +129,19 @@ async function ListingView({ params, searchParams }: Props) {
             </ul>
             <h1 className="text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">{listing.title}</h1>
             <CompareToggle code={listing.share_code} fr={fr} />
+            <JsonLd data={{
+              "@context": "https://schema.org", "@type": "Product", name: listing.title, description: listing.description || undefined,
+              image: listing.photo_paths.slice(0, 5).map((p) => publicStorageUrl(p)),
+              itemCondition: `https://schema.org/${listing.condition === "new" ? "NewCondition" : "UsedCondition"}`,
+              brand: undefined,
+              offers: [
+                ...(listing.daily_rate_cents != null ? [{ "@type": "Offer", price: (listing.daily_rate_cents / 100).toFixed(2), priceCurrency: "CAD", availability: "https://schema.org/InStock",
+                  priceSpecification: { "@type": "UnitPriceSpecification", price: (listing.daily_rate_cents / 100).toFixed(2), priceCurrency: "CAD", unitCode: "DAY" },
+                  seller: { "@type": "Organization", name: listing.vendor_name }, businessFunction: "http://purl.org/goodrelations/v1#LeaseOut" }] : []),
+                ...(listing.sale_price_cents != null ? [{ "@type": "Offer", price: (listing.sale_price_cents / 100).toFixed(2), priceCurrency: "CAD", availability: "https://schema.org/InStock",
+                  seller: { "@type": "Organization", name: listing.vendor_name } }] : []),
+              ],
+            }} />
             <CompareBar fr={fr} />
             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {canRent ? (

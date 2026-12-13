@@ -10,6 +10,7 @@ import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { badgeLabels } from "@/modules/sharing/format";
 import { verifiedDocumentKinds } from "@/modules/vendors/documents";
+import { JsonLd } from "@/components/json-ld";
 import { ListingCard } from "@/components/listing-card";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
@@ -60,6 +61,9 @@ async function StorefrontView({ params, searchParams }: Props) {
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="text-3xl font-semibold leading-tight text-ink sm:text-5xl">{store.display_name}</h1>
+            <JsonLd data={{ "@context": "https://schema.org", "@type": "Store", name: store.display_name, description: store.bio ?? undefined,
+              areaServed: store.service_area_text ?? undefined, image: store.logo_path ? publicStorageUrl(store.logo_path, "vendor-logos") : undefined,
+              sameAs: Object.values(store.social_profiles ?? {}).filter((u) => typeof u === "string" && u.startsWith("https://")) }} />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <RatingBadge handle={store.handle} fr={fr} />
               {store.service_area_text ? (

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HomeBanners, HomeCollections } from "./home-content";
 import { Suspense } from "react";
 import { ListingCard } from "@/components/listing-card";
 import { getCurrentUser } from "@/lib/auth";
@@ -114,6 +115,7 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
           </ul>
         </div>
       </section>
+      <Suspense fallback={null}><HomeBanners fr={fr} /></Suspense>
 
       {shown.length ? (
         <Section id="categories" title={fr ? "Parcourir par catégorie" : "Browse by category"}
@@ -133,6 +135,8 @@ function HomeView({ locale, categories, shelf }: { locale: Locale; categories: C
           </ul>
         </Section>
       ) : null}
+
+      <Suspense fallback={null}><HomeCollections locale={locale} /></Suspense>
 
       <Section id="popular" title={fr ? "Nouveautés près de chez vous" : "New near you"}
         action={
