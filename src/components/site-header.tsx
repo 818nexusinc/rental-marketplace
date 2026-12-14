@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
 import { hasAny, myStaffRoles } from "@/modules/admin/staff";
 import { ModeLinks, ModeLinksStatic } from "@/components/mode-links";
+import { HeaderHeight } from "@/components/header-height";
 
 const SearchIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
@@ -127,6 +128,7 @@ async function HeaderBody() {
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90">
+      <HeaderHeight />
       <div className="page-x">
         <Suspense fallback={<div className="h-[118px] lg:h-[124px]" />}>
           <HeaderBody />

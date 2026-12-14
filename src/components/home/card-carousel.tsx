@@ -58,7 +58,10 @@ export function CardCarousel({ children, header, footer, label, fr = false, rows
       <ul ref={row} aria-label={label} tabIndex={0}
         className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ink sm:mx-0 sm:scroll-px-0 sm:px-0">
         {items.map((item, i) => (
-          <li key={i} className="flex min-w-0 shrink-0 basis-[82%] snap-start flex-col gap-5 sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-2.5rem)/3)] [&>*]:w-full">
+          <li key={i} className={`min-w-0 shrink-0 snap-start sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-2.5rem)/3)] ${rows === 2
+            // Two per slide: side by side on phones and tablets (one row), stacked on desktop (two rows).
+            ? "grid basis-[88%] grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-5"
+            : "flex basis-[82%] flex-col gap-5 [&>*]:w-full"}`}>
             {item}
           </li>
         ))}

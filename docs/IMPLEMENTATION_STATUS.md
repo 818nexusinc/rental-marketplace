@@ -573,3 +573,13 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 - **Canadian French everywhere**: the staff area and AI agents area are now bilingual (`lib/staff-lang.ts`; language switch or
   account language), plus Canadian wording fixes ("fin de semaine", "party", "usagé"), a bilingual 404, and `?lang=fr` links now set
   the language for the whole page (proxy), including the home page.
+
+## Home sections fit one screen (2026-12-13)
+
+- Every home section — the hero with its reassurance strip, and the Rent, Buy, Give away and Wanted
+  bands — is exactly the visible space between the sticky menu and (on phones/tablets) the bottom tab bar.
+- `components/header-height.tsx` measures the real menu and tab-bar heights (ResizeObserver) and sets
+  `--site-header-h` / `--tab-bar-h`; `--screen-h` in `globals.css` uses them, and the CSS defaults cover first paint.
+- Phones and tablets show one row of example cards (two side by side per swipe), a compact story panel
+  whose photo flexes to fill the rest; desktop keeps the 2-row × 3-column layout.
+- Checked with no overflow at 1920×1080, 1440×900, 1280×720, 1024×768, 768×1024, 390×844, 360×740 and 360×640.

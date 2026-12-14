@@ -9,8 +9,8 @@ import { DEMO, DemoCard, WantedCard } from "./home-demo";
 
 /** Cards per band: two rows of three on wide screens. Examples fill the rest. */
 const PER_BAND = 12;
-/** Card photos: square on phones; on wide screens sized so two rows fit the band (see .band in globals.css). */
-const CARD_IMG = "aspect-square w-full lg:aspect-auto lg:h-[var(--band-card-img)]";
+/** Card photos sized so the band fits the screen: one row on phones and tablets, two on desktop (.band in globals.css). */
+const CARD_IMG = "w-full h-[var(--band-card-img)]";
 
 type Text = { en: string; fr: string };
 type Mode = "rent" | "buy" | "free" | "want";
@@ -158,27 +158,27 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
           : { text: "text-ink", soft: "text-ink/85", tag: "bg-white/55", step: "bg-white/45", num: "bg-ink text-white", solid: "bg-ink text-white hover:bg-zinc-800", dot: "bg-white text-ink", ghost: "border-ink/60 text-ink hover:border-ink hover:bg-white/25" };
         return (
           <section key={b.mode} aria-labelledby={id}
-            className={`band page-x py-10 sm:py-14 lg:flex lg:h-[var(--band-h)] lg:items-stretch lg:py-6 ${i > 0 ? "border-t border-line" : ""}`}>
-            <div className="grid w-full gap-6 lg:grid-cols-12 lg:gap-10">
+            className={`band page-x flex items-stretch py-4 sm:py-5 lg:py-6 ${i > 0 ? "border-t border-line" : ""}`}>
+            <div className="grid h-full min-h-0 w-full grid-rows-[minmax(0,1fr)_auto] gap-4 sm:gap-5 lg:grid-cols-12 lg:grid-rows-1 lg:gap-10">
               {/* The story panel: always on the left, in the section's own colour. */}
-              <article className={`flex flex-col overflow-hidden rounded-3xl shadow-card lg:col-span-5 lg:h-full ${p.text} ${b.panel}`}>
-                <FeatureSlides label={t(b.title)} className="aspect-[16/11] lg:aspect-auto lg:min-h-0 lg:flex-1"
+              <article className={`flex min-h-0 flex-col overflow-hidden rounded-3xl shadow-card lg:col-span-5 lg:h-full ${p.text} ${b.panel}`}>
+                <FeatureSlides label={t(b.title)} className="min-h-20 flex-1"
                   images={b.images.map((img) => ({ src: img.src, alt: t(img.alt), caption: t(img.caption) }))} />
-                <div className="flex shrink-0 flex-col gap-4 p-6 lg:gap-3 lg:p-6 xl:p-7 lg:[@media(max-height:820px)]:p-5">
-                  <div className="flex flex-col gap-1.5">
+                <div className="flex shrink-0 flex-col gap-2.5 p-4 sm:gap-3 sm:p-5 xl:p-7 lg:[@media(max-height:820px)]:p-5">
+                  <div className="flex flex-col gap-1 sm:gap-1.5">
                     <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${p.tag}`}>{t(b.label)}</span>
-                    <h2 id={id} className="text-3xl font-bold leading-tight lg:text-[1.75rem] xl:text-[2rem]">{t(b.title)}</h2>
-                    <p className={`text-[17px] leading-relaxed lg:text-base lg:[@media(max-height:820px)]:hidden ${p.soft}`}>{t(b.line)}</p>
+                    <h2 id={id} className="text-[1.6rem] font-bold leading-tight sm:text-3xl lg:text-[1.75rem] xl:text-[2rem]">{t(b.title)}</h2>
+                    <p className={`hidden text-[17px] leading-relaxed sm:block lg:text-base [@media(max-height:820px)]:hidden ${p.soft}`}>{t(b.line)}</p>
                   </div>
-                  <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label={fr ? "Comment ça marche" : "How it works"}>
+                  <ol className="grid grid-cols-3 gap-1.5 sm:gap-2" aria-label={fr ? "Comment ça marche" : "How it works"}>
                     {b.steps.map((step, n) => (
-                      <li key={n} className={`flex items-start gap-2.5 rounded-xl p-2.5 ${p.step}`}>
-                        <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${p.num}`}>{n + 1}</span>
-                        <span className="text-sm font-medium leading-snug lg:[@media(max-height:820px)]:text-[13px]">{t(step)}</span>
+                      <li key={n} className={`flex flex-col items-start gap-1.5 rounded-xl p-2 sm:flex-row sm:gap-2.5 sm:p-2.5 ${p.step}`}>
+                        <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold sm:size-7 sm:text-sm ${p.num}`}>{n + 1}</span>
+                        <span className="text-[12.5px] font-medium leading-snug sm:text-sm [@media(max-height:820px)]:text-[13px]">{t(step)}</span>
                       </li>
                     ))}
                   </ol>
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-2 sm:gap-3">
                     <Link href={showAll} className={`press inline-flex h-11 items-center gap-2 rounded-full pl-5 pr-1.5 font-semibold ${p.solid}`}>
                       {fr ? "Tout voir" : "Show all"}{d.total ? <span className="text-sm font-medium opacity-80">({d.total})</span> : null}
                       <span aria-hidden="true" className={`grid size-8 place-items-center rounded-full ${p.dot}`}>

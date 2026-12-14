@@ -27,6 +27,7 @@ export function TabBarView({ fr, path }: { fr: boolean; path: string }) {
   ] as const;
   return (
     <nav aria-label={fr ? "Navigation principale" : "Main navigation"}
+      data-tab-bar
       className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-white/95 px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
       {tabs.map((t) => (
         <Link key={t.key} href={t.href} aria-current={t.active ? "page" : undefined}

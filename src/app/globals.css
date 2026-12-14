@@ -279,23 +279,22 @@ select:not([multiple]):not([size]):focus {
 }
 select:disabled { cursor: not-allowed; opacity: 0.6; }
 
-/* Home bands: on wide screens each one fills the screen under the sticky header (two rows of cards). */
-:root { --site-header-h: 4.5rem; }
-@media (min-width: 64rem) { :root { --site-header-h: 7.8125rem; } }
+/* Home sections fill exactly the screen under the sticky header, at every size. The header's real
+   height is published by components/header-height.tsx; these defaults cover the first paint. */
+:root { --site-header-h: 7.5625rem; --tab-bar-h: 4.25rem; --screen-h: calc(100svh - var(--site-header-h) - var(--tab-bar-h)); }
+@media (min-width: 64rem) { :root { --site-header-h: 7.8125rem; --tab-bar-h: 0px; } }
+.fit-screen { height: clamp(28rem, var(--screen-h), 62rem); scroll-margin-top: var(--site-header-h); }
 .band {
-  --band-h: clamp(36rem, calc(100svh - var(--site-header-h)), 58rem);
-  /* band height − padding (3rem) − footer row (2.75rem + 1rem gap) − row gap (1.25rem) − two text blocks (2 × 5.25rem) */
-  --band-card-img: calc((var(--band-h) - 3rem - 3.75rem - 1.25rem - 10.5rem) / 2);
+  --band-h: clamp(27rem, var(--screen-h), 58rem);
+  /* Phones and tablets: one row of cards (two per slide, side by side); the story panel takes the rest. */
+  --band-card-img: clamp(5.5rem, calc(var(--band-h) * 0.24), 12rem);
+  height: var(--band-h);
   scroll-margin-top: var(--site-header-h);
 }
-
-/* Pluvo: headings in Poppins, body in Inter. */
-h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
-/* The bright trade colours are too light for words on white: text uses the brand's text colour. */
-.text-buy { color: var(--color-buy-dark); }
-.text-give { color: var(--color-give-dark); }
-.text-want { color: var(--color-want-dark); }
-/* Fills with bright colours carry navy text, even where older markup says text-white. */
-.bg-buy.text-white, .bg-give.text-white, .bg-want.text-white { color: var(--color-ink); }
-.peer:checked ~ .peer-checked\:bg-buy, .peer:checked ~ .peer-checked\:bg-give { color: var(--color-ink); }
-:root { --transition-fast: 150ms; --transition-normal: 250ms; --touch-target-min: 44px; }
+@media (min-width: 64rem) {
+  .band {
+    --band-h: clamp(36rem, var(--screen-h), 58rem);
+    /* band height − padding (3rem) − footer row (2.75rem + 1rem gap) − row gap (1.25rem) − two text blocks (2 × 5.25rem) */
+    --band-card-img: calc((var(--band-h) - 3rem - 3.75rem - 1.25rem - 10.5rem) / 2);
+  }
+}

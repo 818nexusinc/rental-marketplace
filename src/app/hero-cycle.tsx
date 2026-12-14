@@ -80,7 +80,7 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
   return (
     <div
       ref={stage}
-      className={`relative isolate h-[560px] w-full touch-pan-y overflow-hidden bg-ink text-white select-none sm:h-[min(86svh,760px)] sm:min-h-[600px] ${THEME[now.mode]}`}
+      className={`relative isolate h-full min-h-[22rem] w-full flex-1 touch-pan-y overflow-hidden bg-ink text-white select-none ${THEME[now.mode]}`}
       style={{ "--ox": origin.x, "--oy": origin.y } as React.CSSProperties}
       onKeyDown={(e) => {
         const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;

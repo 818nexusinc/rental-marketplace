@@ -87,11 +87,12 @@ function HomeView({ locale, rent, buy, free, wanted }: { locale: Locale; rent: S
 
   return (
     <>
-      <section aria-labelledby="hero">
+      {/* The hero and its strip fill exactly the screen under the menu (see .fit-screen). */}
+      <section aria-labelledby="hero" className="fit-screen flex flex-col">
         <HeroCycle fr={fr}
           ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
-        <div className="border-b border-line">
-          <ul className="page-x grid gap-y-2 py-4 text-sm font-medium text-zinc-600 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:text-[15px] lg:px-8">
+        <div className="shrink-0 border-b border-line">
+          <ul className="page-x no-scrollbar flex gap-x-6 overflow-x-auto py-3 text-[13px] font-medium whitespace-nowrap text-zinc-600 sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:py-4 sm:text-[15px] lg:px-8">
             {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
           </ul>
         </div>

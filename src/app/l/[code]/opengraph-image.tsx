@@ -33,7 +33,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
           <div style={{ fontSize: 32, color: "#0C7A7B" }}>{prices}</div>
           {l ? <div style={{ fontSize: 26, color: "#475569" }}>{[l.vendor_name, l.vendor_city].filter(Boolean).join(" · ")}</div> : null}
           {verified ? <div style={{ fontSize: 24, color: "#15803D" }}>✓ Verified vendor</div> : null}
-          {/* eslint-disable-next-line @next/next/no-img-element -- rendered to an image, not a page */}
+          { }
           <img src={LOGO_DATA_URL} alt="Pluvo" width={168} height={100} style={{ marginTop: 12 }} />
         </div>
       </div>
