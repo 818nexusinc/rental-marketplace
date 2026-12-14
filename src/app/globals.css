@@ -230,6 +230,7 @@
 .theme-rent { --color-accent: var(--color-rent); --color-accent-dark: var(--color-rent-dark); --color-accent-soft: var(--color-rent-soft); }
 .theme-buy { --color-accent: var(--color-buy); --color-accent-dark: #16a34a; --color-accent-soft: var(--color-buy-soft); --on-accent: var(--color-ink); --accent-text: var(--color-buy-dark); }
 .theme-give { --color-accent: var(--color-give); --color-accent-dark: #eab308; --color-accent-soft: var(--color-give-soft); --on-accent: var(--color-ink); --accent-text: var(--color-give-dark); }
+.theme-want { --color-accent: var(--color-want); --color-accent-dark: var(--color-want-dark); --color-accent-soft: var(--color-want-soft); --on-accent: var(--color-ink); --accent-text: var(--color-want-dark); }
 /* Bright accents (buy, give) carry navy text; words in the accent colour use its readable shade. */
 .bg-accent.text-white, .hover\:bg-accent-dark.text-white { color: var(--on-accent, #fff); }
 .text-accent { color: var(--accent-text, var(--color-accent)); }
@@ -240,6 +241,7 @@
   .mark-rent { background: var(--color-rent); }
   .mark-buy { background: var(--color-buy); }
   .mark-give { background: var(--color-give); }
+  .mark-want { background: var(--color-want); }
 }
 
 /*
@@ -306,19 +308,20 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
   }
 }
 
-/* Home: one scroll = one section. Each full-screen section is a hard stop under the menu
+/* Home only (SectionScroller adds html.home-snap while the home page is showing; Next keeps visited
+   pages hidden in the DOM, so a :has() check would leak onto other pages). One scroll = one section. Each full-screen section is a hard stop under the menu
    (scroll-snap-stop: always), so a wheel turn, key press or swipe moves exactly one section.
    Everything after the sections, and the footer, are snap points too, so nothing is unreachable;
    anything taller than the screen still scrolls freely inside. */
-html:has(main .band) {
+html.home-snap {
   scroll-snap-type: y mandatory;
   scroll-padding-top: var(--site-header-h);
   scroll-padding-bottom: var(--tab-bar-h, 0px);
   scroll-behavior: smooth;
 }
-html:has(main .band) main > * { scroll-snap-align: start; }
-main .band, main .fit-screen { scroll-snap-align: start; scroll-snap-stop: always; }
-html:has(main .band) body > footer, html:has(main .band) footer:last-of-type { scroll-snap-align: end; }
+html.home-snap main > * { scroll-snap-align: start; }
+html.home-snap main .band, html.home-snap main .fit-screen { scroll-snap-align: start; scroll-snap-stop: always; }
+html.home-snap body > footer, html.home-snap footer:last-of-type { scroll-snap-align: end; }
 
 /* Bands rise gently into place as they scroll into view: the story panel first, the cards just after. */
 @supports (animation-timeline: view()) {

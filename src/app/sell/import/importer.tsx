@@ -8,7 +8,7 @@ import { conditionFrom, dedupe, guessCategory, listingsFromJson, parsePastedList
 import { FB_IMPORT_KEY, readCollected, type CollectedListing } from "@/modules/listings/facebook-collector";
 import { preparePhoto } from "../listings/photo-picker";
 import { uploadPhoto } from "../listings/actions";
-import { importFacebookPhotoAction, importListingsAction, type ImportItem } from "./actions";
+import { importFacebookPhotoAction, importListingsAction, publishListingsAction, type ImportItem, type PublishResult } from "./actions";
 import { prepareReader, readScreenshot, stopReader } from "./screenshot-reader";
 import { OneClickImport } from "./one-click";
 
@@ -27,6 +27,8 @@ interface Row extends ImportedListing {
   /** Read from Facebook's listing card only: no description yet. */
   partial?: boolean;
   status?: { ok: true; productId: string } | { ok: false; error: string } | "working";
+  /** After import: going live. */
+  live?: PublishResult | "working";
 }
 export interface CategoryChoice { slug: string; name: string }
 
@@ -206,6 +208,27 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
     setBusy(false);
   }
 
+  /** Publishes imported drafts (all of them, or one). Each still passes every check. */
+  async function publish(ids: number[]) {
+    const targets = rows.filter((r) => ids.includes(r.id) && r.status && r.status !== "working" && r.status.ok && !(r.live && r.live !== "working" && r.live.ok));
+    if (!targets.length) return;
+    setNote(null);
+    for (const r of targets) update(r.id, { live: "working" });
+    for (let i = 0; i < targets.length; i += 20) {
+      const batch = targets.slice(i, i + 20);
+      try {
+        const results = await publishListingsAction(organizationId, batch.map((r) => (r.status as { ok: true; productId: string }).productId));
+        batch.forEach((r, k) => update(r.id, { live: results[k] ?? { ok: false, error: t("Not published.", "Non publiée.") } }));
+      } catch {
+        batch.forEach((r) => update(r.id, { live: { ok: false, error: t("Not published. Please try again.", "Non publiée. Veuillez réessayer.") } }));
+      }
+    }
+  }
+  const imported = rows.filter((r) => r.status && r.status !== "working" && r.status.ok);
+  const unpublished = imported.filter((r) => !(r.live && r.live !== "working" && r.live.ok));
+  const liveCount = imported.length - unpublished.length;
+  const publishing = rows.some((r) => r.live === "working");
+
   const selected = rows.filter((r) => r.selected).length;
   const saved = rows.filter((r) => r.status && r.status !== "working" && r.status.ok).length;
 
@@ -308,6 +331,23 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
               {busy ? t("Importing…", "Importation…") : t(`Import ${selected} as drafts`, `Importer ${selected} en brouillon`)}
             </button>
           </div>
+          {imported.length ? (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-kelp-soft p-4 text-ink">
+              <span>
+                {unpublished.length
+                  ? t(`${imported.length} saved as drafts. Check them, then publish: each one goes live (or to a quick review for some categories).`, `${imported.length} enregistrée(s) en brouillon. Vérifiez-les, puis publiez : chacune est mise en ligne (ou passe une brève vérification pour certaines catégories).`)
+                  : t(`All ${liveCount} published. Share them from Your listings.`, `Les ${liveCount} sont publiées. Partagez-les depuis Vos annonces.`)}
+              </span>
+              {unpublished.length ? (
+                <button type="button" onClick={() => void publish(unpublished.map((r) => r.id))} disabled={publishing}
+                  className="press inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-white disabled:opacity-60">
+                  {publishing ? t("Publishing…", "Publication…") : t(`Publish all ${unpublished.length}`, `Tout publier (${unpublished.length})`)}
+                </button>
+              ) : (
+                <Link href={`/sell/listings?store=${organizationId}`} className="font-semibold underline">{t("Go to Your listings", "Aller à Vos annonces")}</Link>
+              )}
+            </div>
+          ) : null}
           <p className="text-sm text-zinc-600">{t("Drafts aren't shown to anyone. Check each one, then publish it from your listings. Phone numbers, emails, links and payment outside the app are taken out: all contact stays in the app.", "Les brouillons ne sont visibles par personne. Vérifiez chacun, puis publiez-le depuis vos annonces. Les numéros, courriels, liens et paiements hors de l'application sont retirés : tous les échanges restent dans l'application.")}</p>
           <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line">
             {rows.map((r) => {
@@ -357,7 +397,17 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
                       {r.removed ? <span className="text-warn">{t(`Contact details taken out (${r.removed})`, `Coordonnées retirées (${r.removed})`)}</span> : null}
                       {!r.likelyOwn ? <span>{r.source === "facebook" ? t("Sold on Facebook: not ticked", "Vendu sur Facebook : non coché") : t("Looks like something you bought or saved", "Semble être un achat ou un article enregistré")}</span> : null}
                       {r.status === "working" ? <span>{t("Saving…", "Enregistrement…")}</span> : null}
-                      {done ? <Link href={`/sell/listings/${done.productId}?store=${organizationId}`} className="font-semibold text-kelp underline">{t("Draft saved: review and publish", "Brouillon enregistré : vérifier et publier")}</Link> : null}
+                      {done && !(r.live && r.live !== "working" && r.live.ok) ? (
+                        <>
+                          <Link href={`/sell/listings/${done.productId}?store=${organizationId}`} className="font-semibold text-kelp underline">{t("Draft saved: review", "Brouillon enregistré : vérifier")}</Link>
+                          <button type="button" onClick={() => void publish([r.id])} disabled={r.live === "working"}
+                            className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{r.live === "working" ? t("Publishing…", "Publication…") : t("Publish", "Publier")}</button>
+                        </>
+                      ) : null}
+                      {r.live && r.live !== "working" && r.live.ok ? (
+                        <span className="font-semibold text-kelp">{r.live.status === "published" ? t("Live ✓", "En ligne ✓") : t("Sent for a quick review", "Envoyée pour une brève vérification")}</span>
+                      ) : null}
+                      {r.live && r.live !== "working" && !r.live.ok ? <span role="alert" className="text-red-700">{r.live.error}</span> : null}
                       {r.status && r.status !== "working" && !r.status.ok ? <span role="alert" className="text-red-700">{r.status.error}</span> : null}
                     </div>
                   </div>

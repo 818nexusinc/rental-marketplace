@@ -673,3 +673,16 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   "Import the cards anyway" or "Copy details for Pluvo" (now with card structure and how the last
   read went; still counts and field names only). Verified on mocks where background requests get a
   bare shell and only the opened page has the details. Sellers re-add the bookmark (v3).
+
+## Header search, Want mode, home-only snapping, bulk publish (2026-12-14)
+
+- Section snapping and the wheel handler run only while the home page shows: SectionScroller sets
+  `html.home-snap` (Next keeps visited pages hidden in the DOM, so `:has(main .band)` leaked onto
+  inner pages and made them jump).
+- Header: Rent · Buy · Give away · **Want** (/requests, coral); the second row's links are replaced by
+  a type-ahead search (`components/smart-search.tsx`, `/api/suggest`, `modules/search`): live
+  listings with price and town, categories, wanted requests and site pages; grey inline completion
+  (Tab or → accepts), arrow keys and Enter, "Search for …" fallback. How it works and FAQ moved to
+  the top row. `--tab-bar-h` now re-measures when the tab bar is swapped in after streaming.
+- Import: after importing, "Publish all N" and a Publish button per row; Your listings has
+  "Publish all drafts". Every listing still passes its checks (photos, price, category review).

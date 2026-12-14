@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { MAX_PHOTO_BYTES, sniffPhotoType } from "@/modules/listings/photos";
 import { listingSchema } from "@/modules/listings/schema";
-import { deleteListing, getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
+import { deleteListing, getMyListing, listMyListings, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 import { tiersFromForm } from "@/modules/pricing/store-pricing";
 import { refuseContact } from "@/modules/messages/guard";
@@ -260,4 +260,22 @@ export async function attachmentAction(form: FormData): Promise<void> {
   const listing = await getMyListing(organizationId, productId);
   if (listing) refreshPublicPages(listing.share_code, store!.handle);
   back("files_saved");
+}
+
+/** Publishes every draft in the store (each still passes its checks). Reports how it went. */
+export async function publishAllDraftsAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const store = await managedStore(user.id, organizationId);
+  if (!store) return;
+  const drafts = (await listMyListings(store.id)).filter((l) => l.status === "draft").slice(0, 60);
+  let live = 0, review = 0, failed = 0;
+  for (const d of drafts) {
+    const r = await setListingStatus(d.id, "resume");
+    if (r.ok && r.status === "published") live++;
+    else if (r.ok && r.status === "pending_review") review++;
+    else failed++;
+    if (r.ok) refreshPublicPages(d.share_code, store.handle);
+  }
+  redirect(`/sell/listings?store=${store.id}&updated=bulk&live=${live}&review=${review}&failed=${failed}`);
 }

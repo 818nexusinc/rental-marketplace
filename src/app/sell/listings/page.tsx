@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { countArchivedListings, deletableListings, listMyListings } from "@/modules/listings/service";
-import { listingStatusAction } from "./actions";
+import { listingStatusAction, publishAllDraftsAction } from "./actions";
 import { DeleteListing } from "./delete-listing";
 import { formatCad } from "@/modules/sharing/format";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
@@ -17,11 +17,11 @@ import { localTitle } from "@/lib/page-title";
 
 export const generateMetadata = localTitle("Your listings", "Vos annonces");
 
-type SP = Promise<{ store?: string; updated?: string; view?: string }>;
+type SP = Promise<{ store?: string; updated?: string; view?: string; live?: string; review?: string; failed?: string }>;
 
 async function Listings({ searchParams }: { searchParams: SP }) {
   const user = await requireUser("/sell/listings");
-  const { store: storeId, updated, view: viewParam } = await searchParams;
+  const { store: storeId, updated, view: viewParam, live: liveN, review: reviewN, failed: failedN } = await searchParams;
   const view = viewParam === "archived" ? "archived" : "active";
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
@@ -31,7 +31,12 @@ async function Listings({ searchParams }: { searchParams: SP }) {
   const canEdit = canManageListings(store.role);
   const fr = user.locale === "fr-CA";
   const t = translator(user.locale);
-  const saved = savedMessage(updated, user.locale);
+  const bulk = updated === "bulk"
+    ? [Number(liveN) ? t(`${Number(liveN)} published`, `${Number(liveN)} publiée(s)`) : "",
+       Number(reviewN) ? t(`${Number(reviewN)} sent for a quick review`, `${Number(reviewN)} envoyée(s) pour vérification`) : "",
+       Number(failedN) ? t(`${Number(failedN)} need something before going live: open them to see what`, `${Number(failedN)} demandent un ajout avant la mise en ligne : ouvrez-les pour voir quoi`) : ""].filter(Boolean).join(" · ") || t("No drafts to publish.", "Aucun brouillon à publier.")
+    : null;
+  const saved = bulk ?? savedMessage(updated, user.locale);
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,6 +57,14 @@ async function Listings({ searchParams }: { searchParams: SP }) {
 
       {saved ? (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{saved}</p>
+      ) : null}
+
+      {canEdit && view === "active" && listings.some((l) => l.status === "draft") ? (
+        <form action={publishAllDraftsAction} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-fog p-4">
+          <input type="hidden" name="organizationId" value={store.id} />
+          <span className="text-sm">{t(`${listings.filter((l) => l.status === "draft").length} draft(s), for example from your Facebook import.`, `${listings.filter((l) => l.status === "draft").length} brouillon(s), par exemple de votre importation Facebook.`)}</span>
+          <button type="submit" className="press inline-flex h-11 items-center rounded-full bg-ink px-5 font-semibold text-white">{t("Publish all drafts", "Publier tous les brouillons")}</button>
+        </form>
       ) : null}
 
       {/* In use / Archived */}

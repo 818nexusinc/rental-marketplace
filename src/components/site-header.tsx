@@ -10,12 +10,8 @@ import { requestLocale } from "@/lib/locale";
 import { hasAny, myStaffRoles } from "@/modules/admin/staff";
 import { ModeLinks, ModeLinksStatic } from "@/components/mode-links";
 import { HeaderHeight } from "@/components/header-height";
+import { SmartSearch } from "@/components/smart-search";
 
-const SearchIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
-    <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" strokeLinecap="round" />
-  </svg>
-);
 
 /** The three ways to trade, always one tap away. */
 export function modeLinks(fr: boolean) {
@@ -24,33 +20,10 @@ export function modeLinks(fr: boolean) {
     { href: `/browse?mode=rent${q}`, mode: "rent" as const, mark: "mark-rent", label: fr ? "Louer" : "Rent" },
     { href: `/browse?mode=buy${q}`, mode: "buy" as const, mark: "mark-buy", label: fr ? "Acheter" : "Buy" },
     { href: `/browse?mode=free${q}`, mode: "free" as const, mark: "mark-give", label: fr ? "Donner" : "Give away" },
+    { href: fr ? "/requests?lang=fr" : "/requests", mode: "want" as const, mark: "mark-want", label: fr ? "Recherché" : "Want" },
   ];
 }
 
-function SearchForm({ fr, compact = false }: { fr: boolean; compact?: boolean }) {
-  return (
-    <form action="/browse" role="search"
-      className="flex h-12 min-w-0 flex-1 items-center rounded-xl border border-line-strong bg-white p-1 transition-shadow focus-within:border-rent focus-within:shadow-[0_0_0_4px_var(--color-rent-soft)]">
-      {fr ? <input type="hidden" name="lang" value="fr" /> : null}
-      {compact ? <span className="pl-3 text-zinc-500"><SearchIcon /></span> : null}
-      <label className="sr-only" htmlFor={compact ? "q-phone" : "q-wide"}>{fr ? "Que cherchez-vous?" : "What are you looking for?"}</label>
-      <input id={compact ? "q-phone" : "q-wide"} name="q" type="search" enterKeyHint="search"
-        placeholder={fr ? "Que cherchez-vous?" : "What are you looking for?"}
-        className="h-full min-w-0 flex-[1.5] bg-transparent px-3 text-[15px] outline-none placeholder:text-zinc-500" />
-      {compact ? null : (
-        <>
-          <span className="h-6 w-px bg-line" aria-hidden="true" />
-          <label className="sr-only" htmlFor="city-wide">{fr ? "Ville" : "Town"}</label>
-          <input id="city-wide" name="city" placeholder={fr ? "Ville, p. ex. Moncton" : "Town, e.g. Moncton"}
-            className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-zinc-500" />
-          <button type="submit" className="press inline-flex h-10 items-center gap-2 rounded-lg bg-rent px-4 text-[15px] font-semibold text-white hover:bg-rent-dark">
-            <SearchIcon />{fr ? "Chercher" : "Search"}
-          </button>
-        </>
-      )}
-    </form>
-  );
-}
 
 async function HeaderBody() {
   const user = await getCurrentUser().catch(() => null);
@@ -71,8 +44,9 @@ async function HeaderBody() {
         <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="flex shrink-0 items-center rounded-lg">
           <SiteLogo brand={settings.brand} fr={fr} size="xl" />
         </Link>
-        <div className="flex max-w-2xl flex-1"><SearchForm fr={fr} /></div>
         <div className="ml-auto flex items-center gap-1">
+          <Link href={fr ? "/how-it-works?lang=fr" : "/how-it-works"} className="flex min-h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink">{fr ? "Comment ça marche" : "How it works"}</Link>
+          <Link href={fr ? "/faq?lang=fr" : "/faq"} className="mr-1 flex min-h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink">FAQ</Link>
           <LanguageSwitch locale={locale} compact />
           {user ? (
             <Link href="/cart" aria-label={fr ? "Panier" : "Cart"} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-fog"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.8l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></svg></Link>
@@ -106,21 +80,18 @@ async function HeaderBody() {
       {/* Phones and tablets: logo and search; account lives in the bottom tab bar. */}
       <div className="flex items-center gap-3 pt-3 lg:hidden">
         <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><SiteLogo brand={settings.brand} fr={fr} size="lg" /></Link>
-        <SearchForm fr={fr} compact />
+        <SmartSearch fr={fr} compact />
         {user ? <Link href="/cart" aria-label={fr ? "Panier" : "Cart"} className="grid h-12 w-10 shrink-0 place-items-center rounded-lg hover:bg-fog"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.8l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></svg></Link> : null}
       </div>
-      {/* The three ways to trade, under the search on every screen. */}
-      <nav aria-label={fr ? "Façons d'échanger" : "Ways to trade"}
-        className="grid grid-cols-3 gap-2 py-2.5 lg:flex lg:h-[52px] lg:items-center lg:gap-1 lg:py-0">
-        <Suspense fallback={<ModeLinksStatic links={modeLinks(fr)} />}><ModeLinks links={modeLinks(fr)} /></Suspense>
-        <span className="mx-2 hidden h-5 w-px bg-line lg:block" aria-hidden="true" />
-        <Link href={fr ? "/browse?lang=fr" : "/browse"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Toutes les catégories" : "All categories"}</Link>
-        <Link href="/give" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Donner un article" : "Give something away"}</Link>
-        <Link href="/requests" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Recherché" : "Wanted"}</Link>
-        <Link href={fr ? "/how-it-works?lang=fr" : "/how-it-works"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink xl:flex">{fr ? "Comment ça marche" : "How it works"}</Link>
-        <Link href={fr ? "/faq?lang=fr" : "/faq"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink xl:flex">FAQ</Link>
-        {navExtra.map((x) => <Link key={x.href} href={x.href} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? x.label_fr : x.label_en}</Link>)}
-      </nav>
+      {/* The four ways to trade, then (on wide screens) the search that completes as you type. */}
+      <div className="grid grid-cols-4 gap-1.5 py-2.5 sm:gap-2 lg:flex lg:h-[60px] lg:items-center lg:gap-1 lg:py-0">
+        <nav aria-label={fr ? "Façons d'échanger" : "Ways to trade"} className="contents lg:flex lg:shrink-0 lg:items-center lg:gap-1">
+          <Suspense fallback={<ModeLinksStatic links={modeLinks(fr)} />}><ModeLinks links={modeLinks(fr)} /></Suspense>
+        </nav>
+        <span className="mx-3 hidden h-6 w-px bg-line lg:block" aria-hidden="true" />
+        <div className="hidden min-w-0 flex-1 lg:flex"><SmartSearch fr={fr} /></div>
+        {navExtra.map((x) => <Link key={x.href} href={x.href} className="hidden h-10 shrink-0 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink xl:flex">{fr ? x.label_fr : x.label_en}</Link>)}
+      </div>
     </>
   );
 }

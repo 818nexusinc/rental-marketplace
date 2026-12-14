@@ -11,6 +11,7 @@ import { useEffect } from "react";
 export function SectionScroller() {
   useEffect(() => {
     const root = document.documentElement;
+    root.classList.add("home-snap"); // scroll snapping (globals.css) only while the home page shows
     let lockedUntil = 0;
     let lastWheel = 0;
     let pending = 0;
@@ -18,6 +19,7 @@ export function SectionScroller() {
     const stops = () => {
       const header = parseFloat(getComputedStyle(root).getPropertyValue("--site-header-h")) || 0;
       const tops = [...document.querySelectorAll<HTMLElement>("main .fit-screen, main .band")]
+        .filter((el) => el.offsetParent !== null) // skip pages Next keeps hidden
         .map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY - header));
       const bottom = root.scrollHeight - window.innerHeight; // the footer
       return [...new Set([...tops, bottom])].filter((y) => y >= 0 && y <= bottom).sort((a, b) => a - b);
@@ -59,7 +61,7 @@ export function SectionScroller() {
     };
 
     window.addEventListener("wheel", onWheel, { passive: false });
-    return () => window.removeEventListener("wheel", onWheel);
+    return () => { window.removeEventListener("wheel", onWheel); root.classList.remove("home-snap"); };
   }, []);
   return null;
 }

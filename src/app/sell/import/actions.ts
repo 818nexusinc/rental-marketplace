@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { rateLimit } from "@/lib/security/guard";
 import { isFacebookPhotoUrl } from "@/modules/listings/facebook-collector";
 import { sniffPhotoType } from "@/modules/listings/photos";
-import { saveListing, uploadListingPhoto } from "@/modules/listings/service";
+import { getMyListing, saveListing, setListingStatus, uploadListingPhoto } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 
 const item = z.object({
@@ -98,4 +98,29 @@ export async function importFacebookPhotoAction(organizationId: string, url: str
   } catch {
     return { ok: false };
   }
+}
+
+export type PublishResult = { ok: true; status: "published" | "pending_review" } | { ok: false; error: string };
+
+/**
+ * Puts imported drafts live in one go. Each listing still passes every check (photos, price,
+ * category review); ones that need our team's look go to review, ones missing something say what.
+ */
+export async function publishListingsAction(organizationId: string, productIds: string[]): Promise<PublishResult[]> {
+  const user = await requireUser("/sell/import");
+  const m = (s: string) => frMessage(s, user.locale);
+  const store = (await listMyOrganizations(user.id)).find((s) => s.id === organizationId);
+  if (!store || !canManageListings(store.role)) return productIds.map(() => ({ ok: false, error: m("Only the store's owner or a manager can add listings.") }));
+  const results: PublishResult[] = [];
+  for (const id of productIds.slice(0, 60)) {
+    const listing = await getMyListing(store.id, id);
+    if (!listing) { results.push({ ok: false, error: m("We couldn't find that listing.") }); continue; }
+    if (listing.status === "published" || listing.status === "pending_review") { results.push({ ok: true, status: listing.status }); continue; }
+    const r = await setListingStatus(id, "resume");
+    results.push(r.ok && (r.status === "published" || r.status === "pending_review") ? { ok: true, status: r.status } : { ok: false, error: m(r.ok ? "That listing couldn't go live." : r.message) });
+  }
+  updateTag("listings");
+  revalidatePath("/sell/listings");
+  revalidatePath("/");
+  return results;
 }
