@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { BotTrap } from "@/components/bot-trap";
 import { buttonClass, Field, FormMessage } from "@/components/form";
 import { signIn, type AuthFormState } from "../actions";
 
@@ -14,6 +15,7 @@ export function SignInForm({ next, linkError, fr }: { next: string; linkError: b
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="ui" value={fr ? "fr" : "en"} />
+      <BotTrap fr={fr} />
       <FormMessage error={state.error ?? (linkError ? linkMsg : undefined)} />
       <Field label={fr ? "Courriel" : "Email"} name="email" type="email" autoComplete="email" required error={state.fieldErrors?.email} />
       <Field label={fr ? "Mot de passe" : "Password"} name="password" type="password" autoComplete="current-password" required error={state.fieldErrors?.password} />

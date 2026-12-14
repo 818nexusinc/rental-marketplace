@@ -11,10 +11,11 @@ export default function NotFound() {
       </h1>
       <p className="max-w-md text-lg text-zinc-600">
         The item may have been rented out for good, sold or taken down. Have a look at what&apos;s available now.
+        <span lang="fr-CA" className="mt-2 block text-base">L&apos;article a peut-être été vendu ou retiré. Jetez un coup d&apos;œil à ce qui est offert maintenant.</span>
       </p>
       <div className="mt-2 flex flex-wrap justify-center gap-3">
-        <Link href="/browse" className="press inline-flex h-12 items-center rounded-lg bg-ink px-6 font-semibold text-white">Browse items</Link>
-        <Link href="/" className="press inline-flex h-12 items-center rounded-lg border border-line-strong px-6 font-semibold hover:border-ink">Go home</Link>
+        <Link href="/browse" className="press inline-flex h-12 items-center rounded-lg bg-ink px-6 font-semibold text-white">Browse items · <span lang="fr-CA">Parcourir</span></Link>
+        <Link href="/" className="press inline-flex h-12 items-center rounded-lg border border-line-strong px-6 font-semibold hover:border-ink">Go home · <span lang="fr-CA">Accueil</span></Link>
       </div>
     </main>
   );

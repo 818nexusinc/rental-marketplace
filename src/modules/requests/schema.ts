@@ -35,6 +35,7 @@ export function modeForWants(wants: readonly string[]): "rent" | "sell" | "give"
 }
 
 export const REQUEST_ERRORS: Record<string, [string, string]> = {
+  rate_limited: ["That's a lot of requests today. Please try again tomorrow.", "Beaucoup de demandes aujourd'hui. Réessayez demain."],
   postal_code_invalid: ["Enter a postal code like E1B 2C3.", "Entrez un code postal comme E1B 2C3."],
   region_not_open: ["Requests are open in New Brunswick only for now.", "Les demandes sont offertes au Nouveau-Brunswick seulement pour l'instant."],
   category_invalid: ["Pick a category from the list.", "Choisissez une catégorie de la liste."],

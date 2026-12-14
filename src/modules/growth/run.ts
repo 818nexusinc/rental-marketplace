@@ -6,8 +6,8 @@ import { aiProviderOn, runAgent } from "@/modules/ai/runner";
 import { searchListings } from "@/modules/catalogue/browse";
 import { parseBrowseFilters } from "@/modules/catalogue/filters";
 import { latestRequests } from "@/modules/requests/service";
-import { GROWTH_AGENTS, growthAgent, QUEUE_CAP, type DraftKind, type GrowthAgentKey } from "./agents";
-import { TEMPLATES, type CtxListing, type CtxProspect, type CtxStore, type DraftInput, type GrowthContext, type Metrics } from "./templates";
+import { growthAgent, QUEUE_CAP, TEAM_ORDER, type DraftKind, type GrowthAgentKey } from "./agents";
+import { TEMPLATES, teamAssignments, type CtxListing, type CtxProspect, type CtxStore, type DraftInput, type GrowthContext, type Metrics, type Priority, type TeamBrief } from "./templates";
 
 const DAY = 864e5;
 const daysSince = (iso: string | null, now: number) => (iso ? Math.floor((now - new Date(iso).getTime()) / DAY) : null);
@@ -16,7 +16,8 @@ const daysSince = (iso: string | null, now: number) => (iso ? Math.floor((now - 
 export async function gatherContext(staffId: string | null, now = Date.now()): Promise<GrowthContext> {
   const db = createSupabaseAdminClient();
   const since30 = new Date(now - 30 * DAY).toISOString();
-  const [metrics, listings, requests, orgs, products, shares, sales, prospects, pending] = await Promise.all([
+  const since7 = new Date(now - 7 * DAY).toISOString();
+  const [metrics, listings, requests, orgs, products, shares, sales, prospects, pending, plan, recent] = await Promise.all([
     db.rpc("growth_metrics", { p_staff: staffId, p_days: 7 }),
     searchListings(parseBrowseFilters({})).catch(() => ({ items: [], total: 0 })),
     latestRequests(20).catch(() => []),
@@ -26,6 +27,8 @@ export async function gatherContext(staffId: string | null, now = Date.now()): P
     db.from("vendor_orders").select("organization_id").gte("created_at", since30).limit(5000),
     db.from("outreach_prospects").select("id, name, kind, city, email, consent_basis, status, last_contacted_at").order("created_at", { ascending: false }).limit(200),
     db.from("growth_drafts").select("agent_key").eq("status", "draft").limit(1000),
+    db.from("growth_drafts").select("meta").eq("kind", "plan").gte("created_at", since7).order("created_at", { ascending: false }).limit(1),
+    db.from("growth_drafts").select("agent_key, kind, title, status, published_ref").in("status", ["approved", "published", "done"]).gte("created_at", since7).order("created_at", { ascending: false }).limit(30),
   ]);
   if (metrics.error) throw new Error(`growth metrics: ${metrics.error.message}`);
 
@@ -45,8 +48,24 @@ export async function gatherContext(staffId: string | null, now = Date.now()): P
   const pend: Partial<Record<GrowthAgentKey, number>> = {};
   for (const r of (pending.data ?? []) as { agent_key: GrowthAgentKey }[]) pend[r.agent_key] = (pend[r.agent_key] ?? 0) + 1;
 
+  // Pages the SEO writer made: which are live on the site now (the owner publishes them).
+  const recentRows = (recent.data ?? []) as { agent_key: string; kind: DraftKind; title: string; status: string; published_ref: string | null }[];
+  const pageIds = recentRows.map((r) => /^site_page:([0-9a-f-]{36})$/.exec(r.published_ref ?? "")?.[1]).filter((x): x is string => Boolean(x));
+  const { data: pages } = pageIds.length ? await db.from("site_pages").select("id, slug, is_published").in("id", pageIds) : { data: [] };
+  const pageById = new Map(((pages ?? []) as { id: string; slug: string; is_published: boolean }[]).map((p) => [p.id, p]));
+  const planMeta = ((plan.data ?? []) as { meta: { priority?: Priority; assignments?: Partial<Record<GrowthAgentKey, string>> } }[])[0]?.meta ?? {};
+  const team: TeamBrief = {
+    priority: planMeta.priority ?? null,
+    assignments: planMeta.assignments ?? {},
+    recent: recentRows.map((r) => {
+      const page = pageById.get(/^site_page:(.+)$/.exec(r.published_ref ?? "")?.[1] ?? "");
+      return { agent: r.agent_key, kind: r.kind, title: r.title, slug: page?.slug ?? null, status: page ? (page.is_published ? "live" : "unpublished") : r.status };
+    }),
+  };
+
   return {
     siteUrl: siteUrl(),
+    team,
     date: new Date(now).toISOString().slice(0, 10),
     metrics: metrics.data as Metrics,
     listings: listings.items.slice(0, 12).map((l): CtxListing => ({
@@ -135,12 +154,23 @@ export async function runGrowthAgent(key: GrowthAgentKey, opts: { staffId: strin
     return { ok: false, error: "failed" };
   }
 
+  // No plan this week yet: work from the same rules the Director uses.
+  if (!ctx.team?.priority) {
+    const t = teamAssignments(ctx);
+    ctx.team = { recent: ctx.team?.recent ?? [], priority: t.priority, assignments: t.assignments };
+  }
+
   let drafts: DraftInput[] = [];
   let source: "ai" | "template" = "template";
   if (aiProviderOn()) {
     const res = await runAgent({
       key, profileId: opts.staffId, schema: aiSchema, maxTokens: 6000, system: systemPrompt(key),
-      prompt: `Context (JSON):\n${JSON.stringify(ctx)}\n\nWrite today's drafts.`,
+      prompt: [
+        `Today's team priority: ${ctx.team?.priority}. Your assignment from the Growth Director: ${ctx.team?.assignments[key] ?? "use your judgement"}.`,
+        key === "orchestrator" ? "Write the plan and end it with one line per teammate saying what they should do today." : "Build on what teammates recently made (team.recent in the context) instead of repeating it.",
+        `Context (JSON):\n${JSON.stringify(ctx)}`,
+        "Write today's drafts.",
+      ].join("\n\n"),
     });
     if (res.ok) {
       source = "ai";
@@ -156,6 +186,11 @@ export async function runGrowthAgent(key: GrowthAgentKey, opts: { staffId: strin
     }
   }
   drafts = checkDrafts(key, drafts, ctx);
+  // The Director's plan always carries the structured assignments the others read.
+  if (key === "orchestrator" && source === "ai") {
+    const t = teamAssignments(ctx);
+    drafts = drafts.map((d) => (d.kind === "plan" ? { ...d, meta: { ...d.meta, priority: t.priority, assignments: t.assignments } } : d));
+  }
   if (!drafts.length) {
     source = "template";
     drafts = checkDrafts(key, TEMPLATES[key](ctx), ctx);
@@ -174,10 +209,11 @@ export async function runGrowthAgent(key: GrowthAgentKey, opts: { staffId: strin
   return { ok: true, created: drafts.length, source };
 }
 
-/** The daily job: every agent the owner switched on and scheduled. Drafts only. */
+/** The daily job: every agent the owner switched on and scheduled, in team order. Drafts only. */
 export async function runScheduledGrowthAgents() {
   const { data } = await createSupabaseAdminClient().from("ai_agents").select("key").eq("enabled", true).eq("auto_daily", true);
-  const keys = ((data ?? []) as { key: string }[]).map((r) => r.key).filter((k): k is GrowthAgentKey => GROWTH_AGENTS.some((a) => a.key === k));
+  const on = new Set(((data ?? []) as { key: string }[]).map((r) => r.key));
+  const keys = TEAM_ORDER.filter((k) => on.has(k));
   const out: Record<string, string> = {};
   for (const key of keys) {
     const r = await runGrowthAgent(key, { staffId: null, trigger: "daily" });

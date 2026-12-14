@@ -53,7 +53,7 @@ async function Compare({ searchParams }: { searchParams: SP }) {
                         <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="size-full" />
                       ) : null}
                     </span>
-                    <span className="font-semibold text-ink underline">{l.title}</span>
+                    <span title={l.title} className="block truncate font-semibold text-ink underline">{l.title}</span>
                   </Link>
                 </th>
               ))}

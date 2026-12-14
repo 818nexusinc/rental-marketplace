@@ -2,7 +2,7 @@ import { siteSettings } from "@/modules/content/content";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { BrandMark } from "@/components/brand-mark";
+import { SiteLogo } from "@/components/site-logo";
 import { LanguageSwitch } from "@/components/language-switch";
 import { HtmlLang } from "@/components/html-lang";
 import { getCurrentUser } from "@/lib/auth";
@@ -57,7 +57,8 @@ async function HeaderBody() {
   const fr = locale === "fr-CA";
   const home = fr ? "/?lang=fr" : "/";
   const menuLink = "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-ink hover:bg-fog";
-  const navExtra = (await siteSettings()).nav_header.slice(0, 4);
+  const settings = await siteSettings();
+  const navExtra = settings.nav_header.slice(0, 4);
   // The AI growth team is for the owner (admin and super admin staff) only.
   const owner = user ? hasAny(await myStaffRoles(user.id).catch(() => []), ["admin", "super_admin"]) : false;
 
@@ -67,7 +68,7 @@ async function HeaderBody() {
       {/* Wide screens: logo, search, account. */}
       <div className="hidden h-[72px] items-center gap-6 lg:flex">
         <Link href={home} className="flex shrink-0 items-center gap-2.5 rounded-lg text-lg font-bold tracking-tight">
-          <BrandMark />{fr ? "Marché de location" : "Rental Marketplace"}
+          <SiteLogo brand={settings.brand} fr={fr} />
         </Link>
         <div className="flex max-w-2xl flex-1"><SearchForm fr={fr} /></div>
         <div className="ml-auto flex items-center gap-1">
@@ -103,7 +104,7 @@ async function HeaderBody() {
       </div>
       {/* Phones and tablets: logo and search; account lives in the bottom tab bar. */}
       <div className="flex items-center gap-3 pt-3 lg:hidden">
-        <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><BrandMark className="h-10 w-10" /></Link>
+        <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><SiteLogo brand={settings.brand} fr={fr} size="lg" nameless /></Link>
         <SearchForm fr={fr} compact />
         {user ? <Link href="/cart" aria-label={fr ? "Panier" : "Cart"} className="grid h-12 w-10 shrink-0 place-items-center rounded-lg hover:bg-fog"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.8l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></svg></Link> : null}
       </div>

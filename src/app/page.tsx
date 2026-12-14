@@ -139,9 +139,9 @@ function HomeView({ locale, rent, buy, free, wanted }: { locale: Locale; rent: S
   );
 }
 
-async function LocalizedHome() {
+async function LocalizedHome({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const user = await getCurrentUser().catch(() => null);
-  const locale = await requestLocale(null, user?.locale);
+  const locale = await requestLocale((await searchParams).lang, user?.locale);
   const empty = { items: [] as Card[], total: 0 };
   const [rent, buy, free, wanted] = await Promise.all([
     searchListings(parseBrowseFilters({ mode: "rent" })).catch(() => empty),
@@ -153,11 +153,11 @@ async function LocalizedHome() {
     buy={{ items: buy.items, total: buy.total ?? buy.items.length }} free={{ items: free.items, total: free.total ?? free.items.length }} wanted={wanted} />;
 }
 
-export default function Home() {
+export default function Home({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   return (
     <main data-bleed className="flex w-full flex-1 flex-col">
       <Suspense fallback={<div className="min-h-[80vh]" />}>
-        <LocalizedHome />
+        <LocalizedHome searchParams={searchParams} />
       </Suspense>
     </main>
   );

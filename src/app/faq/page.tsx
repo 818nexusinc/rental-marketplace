@@ -28,13 +28,15 @@ async function FaqPageInner({ searchParams }: { searchParams: Promise<{ lang?: s
   return (
     <>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: items.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })) }} />
-      <header className="flex flex-col gap-3 py-6 sm:py-10">
+      <header className="flex flex-col gap-2 pb-2 pt-8 sm:pt-12">
         <p className="text-sm font-bold uppercase tracking-wider text-zinc-500">FAQ</p>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{fr ? "Questions et réponses" : "Questions and answers"}</h1>
-        <p className="max-w-2xl text-lg text-zinc-600">{fr
-          ? `${items.length} réponses sur la location, l'achat, les dons, les demandes, la vente, l'argent et la sécurité.`
-          : `${items.length} answers about renting, buying, free items, requests, selling, money and safety.`}{" "}
-          <Link href={fr ? "/how-it-works?lang=fr" : "/how-it-works"} className="font-semibold text-rent underline">{fr ? "Voir le guide étape par étape" : "See the step-by-step guide"}</Link></p>
+        <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{fr ? "Questions et réponses" : "Questions and answers"}</h1>
+        <p className="max-w-2xl text-lg leading-relaxed text-zinc-600">
+          {fr
+            ? `${items.length} réponses sur la location, l'achat, les dons, les demandes, la vente, l'argent et la sécurité.`
+            : `${items.length} answers about renting, buying, free items, requests, selling, money and safety.`}{" "}
+          <Link href={fr ? "/how-it-works?lang=fr" : "/how-it-works"} className="font-semibold text-rent underline underline-offset-2">{fr ? "Voir le guide étape par étape" : "See the step-by-step guide"}</Link>
+        </p>
       </header>
       <FaqBrowser tabs={tabs} items={items} fr={fr} />
     </>
@@ -43,7 +45,7 @@ async function FaqPageInner({ searchParams }: { searchParams: Promise<{ lang?: s
 
 export default function FaqPage(props: { searchParams: Promise<{ lang?: string }> }) {
   return (
-    <main className="flex w-full flex-col gap-6 pb-16">
+    <main className="flex w-full flex-col gap-8 pb-16">
       <Suspense fallback={<p className="py-10 text-zinc-500">…</p>}><FaqPageInner {...props} /></Suspense>
     </main>
   );

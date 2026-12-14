@@ -9,6 +9,10 @@ import { safeNext, TERMS_VERSION } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LANG_COOKIE } from "@/modules/sharing/format";
+import { humanCheck, looksLikeBot, rateLimit, visitorKey } from "@/lib/security/guard";
+
+/** Shown for bots and for too many tries; it says nothing about which check failed. */
+const slowDown = (fr: boolean) => fr ? "Trop de tentatives. Attendez quelques minutes et réessayez." : "Too many tries. Please wait a few minutes and try again.";
 
 export type AuthFormState = { error?: string; message?: string; fieldErrors?: Record<string, string[] | undefined> };
 
@@ -35,6 +39,9 @@ async function rememberLanguage(locale: string | null | undefined) {
 
 export async function signUp(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const fr = isFr(form);
+  // Spam accounts: hidden-field trap, Turnstile when set up, and 5 sign-ups an hour per network.
+  if (looksLikeBot(form) || !(await humanCheck(form))) return { error: slowDown(fr) };
+  if (!(await rateLimit("signup", await visitorKey(), 5, 3600))) return { error: slowDown(fr) };
   const parsed = signUpSchema(fr).safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   const next = safeNext(form.get("next")?.toString(), "/account");
@@ -70,8 +77,15 @@ export async function signIn(_prev: AuthFormState, form: FormData): Promise<Auth
   const fr = isFr(form);
   const parsed = signInSchema(fr).safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  // Password guessing: 20 tries per network and 8 per email address every 15 minutes.
+  if (looksLikeBot(form) || !(await humanCheck(form))) return { error: slowDown(fr) };
+  const [byIp, byEmail] = await Promise.all([
+    rateLimit("signin_ip", await visitorKey(), 20, 900),
+    rateLimit("signin_email", parsed.data.email.toLowerCase(), 8, 900),
+  ]);
+  if (!byIp || !byEmail) return { error: slowDown(fr) };
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
   if (error) {
     if (error.code === "email_not_confirmed") {
       return { error: fr ? "Confirmez d'abord votre courriel. Le lien se trouve dans votre boîte de réception." : "Please confirm your email first. Check your inbox for the link." };

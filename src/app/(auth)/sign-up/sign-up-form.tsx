@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { BotTrap } from "@/components/bot-trap";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/form";
 import { FormSteps } from "@/components/form-steps";
 import { signUp, type AuthFormState } from "../actions";
@@ -13,6 +14,7 @@ export function SignUpForm({ next, fr }: { next: string; fr: boolean }) {
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="ui" value={fr ? "fr" : "en"} />
+      <BotTrap fr={fr} />
       <FormMessage error={state.error} />
       <FormSteps compact fr={fr} errorFields={Object.keys(state.fieldErrors ?? {})}
         steps={[

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEMPLATES, pageSlug, type GrowthContext } from "./templates";
+import { TEMPLATES, pageSlug, teamAssignments, type GrowthContext } from "./templates";
 
 const base: GrowthContext = {
   siteUrl: "https://example.test",
@@ -83,5 +83,25 @@ describe("growth templates", () => {
   it("slugs are valid site page slugs", () => {
     expect(pageSlug("Rent Tools & DIY Moncton")).toBe("rent-tools-and-diy-moncton");
     for (const d of TEMPLATES.content_seo(base)) expect(String(d.meta?.slug)).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+
+  it("the Director sets one priority and a job for every agent", () => {
+    const t = teamAssignments(base);
+    expect(t.priority).toBe("supply"); // 12 listings < 50
+    expect(Object.keys(t.assignments)).toHaveLength(8);
+    const [plan] = TEMPLATES.orchestrator(base);
+    expect(plan.meta?.priority).toBe("supply");
+    expect(plan.body).toContain("Team assignments:");
+  });
+
+  it("the social manager promotes a teammate's live page and asks for supply when supply is the priority", () => {
+    const ctx: GrowthContext = { ...base, team: { priority: "supply", assignments: {}, recent: [
+      { agent: "content_seo", kind: "seo_page", title: "Rent tools in Moncton", slug: "rent-tools-moncton", status: "live" },
+      { agent: "content_seo", kind: "blog_post", title: "Draft only", slug: "draft-only", status: "unpublished" },
+    ] } };
+    const posts = TEMPLATES.social(ctx);
+    expect(posts[0].body).toContain("/p/rent-tools-moncton");
+    expect(posts.some((p) => p.body.includes("draft-only"))).toBe(false);
+    expect(posts.some((p) => p.title.includes("Rent them out"))).toBe(true);
   });
 });

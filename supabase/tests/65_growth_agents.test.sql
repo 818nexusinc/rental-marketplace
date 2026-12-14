@@ -73,5 +73,5 @@ end $$;
 reset role;
 do $$ begin
   assert (select status from store_tips where id = (select v::uuid from ga where k = 'tip')) = 'done', 'tip done';
-  assert public.schema_version() = 73, 'schema version';
+  assert public.schema_version() >= 73, 'schema version';
 end $$;

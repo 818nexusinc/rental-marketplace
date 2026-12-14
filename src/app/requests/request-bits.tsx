@@ -29,7 +29,7 @@ export function RequestCard({ r, fr }: { r: ItemRequest; fr: boolean }) {
   return (
     <Link href={`/requests/${r.id}`} className="press flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 hover:border-line-strong">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold leading-snug text-ink">{r.title}</h2>
+        <h2 title={r.title} className="min-w-0 truncate text-lg font-semibold leading-snug text-ink">{r.title}</h2>
         <WantChips wants={r.wants} fr={fr} />
       </div>
       {r.details ? <p className="line-clamp-2 text-sm text-zinc-600">{r.details}</p> : null}

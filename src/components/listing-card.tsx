@@ -24,7 +24,7 @@ const VerifiedIcon = () => (
   </svg>
 );
 
-export function ListingCard({ listing, locale, href: hrefOverride }: { listing: Card; locale: Locale; href?: string }) {
+export function ListingCard({ listing, locale, href: hrefOverride, imageClassName = "aspect-square w-full" }: { listing: Card; locale: Locale; href?: string; imageClassName?: string }) {
   const fr = locale === "fr-CA";
   const verified = badgeLabels(listing.vendor_badges, locale).length > 0;
   const href = hrefOverride ?? (fr ? `/l/${listing.share_code}?lang=fr` : `/l/${listing.share_code}`);
@@ -39,11 +39,11 @@ export function ListingCard({ listing, locale, href: hrefOverride }: { listing: 
       <div className="relative overflow-hidden rounded-xl bg-fog">
         {listing.photo_paths[0] ? (
           <ViewTransition name={`photo-${listing.share_code}`} share="morph" default="none">
-            <FitImage src={publicStorageUrl(listing.photo_paths[0])} alt="" className="aspect-square w-full"
+            <FitImage src={publicStorageUrl(listing.photo_paths[0])} alt="" className={imageClassName}
               imgClassName="transition-transform duration-500 group-hover:scale-[1.04]" />
           </ViewTransition>
         ) : (
-          <div className="flex aspect-square w-full items-center justify-center" aria-hidden="true">
+          <div className={`flex items-center justify-center ${imageClassName}`} aria-hidden="true">
             <svg viewBox="0 0 48 48" className="h-12 w-12 text-zinc-300"><path d="M8 14h32v24H8zM16 14l4-6h8l4 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" /><circle cx="24" cy="26" r="6" fill="none" stroke="currentColor" strokeWidth="2.5" /></svg>
           </div>
         )}
@@ -52,7 +52,7 @@ export function ListingCard({ listing, locale, href: hrefOverride }: { listing: 
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-0.5 pt-3">
-        <span className="truncate text-[15px] font-semibold text-ink group-hover:underline">{listing.title}</span>
+        <span title={listing.title} className="truncate text-[15px] font-semibold text-ink group-hover:underline">{listing.title}</span>
         <span className="flex min-w-0 items-center gap-1.5 text-sm text-zinc-600">
           {verified ? <VerifiedIcon /> : null}
           <span className="truncate">

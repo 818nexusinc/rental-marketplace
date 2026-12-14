@@ -5,6 +5,11 @@
  */
 import type { DraftKind, GrowthAgentKey } from "./agents";
 
+const AGENT_NAMES: Record<GrowthAgentKey, string> = {
+  orchestrator: "Growth Director", marketplace: "Market Insights", matchmaker: "Demand Matcher", content_seo: "SEO and Content",
+  social: "Social Media", growth: "Outreach", seller_coach: "Seller Coach", community: "Community",
+};
+
 export interface Metrics {
   days: number; members: number; members_new: number; stores: number; stores_new: number; stores_payouts: number;
   listings: number; listings_new: number; rent_offers: number; sale_offers: number; free_offers: number;
@@ -20,8 +25,18 @@ export interface CtxRequest { id: string; title: string; city: string; wants: st
 export interface CtxStore { id: string; name: string; handle: string | null; listings: number; one_photo: number; payouts: boolean; shares30: number; orders30: number; age_days: number }
 export interface CtxProspect { id: string; name: string; kind: string; city: string | null; email: string | null; consent: string; status: string; last_contacted_days: number | null }
 
+/** What the rest of the team is doing: today's assignments and recent approved work. */
+export interface TeamBrief {
+  priority: Priority | null;
+  assignments: Partial<Record<GrowthAgentKey, string>>;
+  /** status "live" = a page or article that is published on the site now. */
+  recent: { agent: string; kind: DraftKind; title: string; slug: string | null; status: string }[];
+}
+export type Priority = "supply" | "demand" | "activation" | "trust" | "reach";
+
 export interface GrowthContext {
   siteUrl: string;
+  team?: TeamBrief;
   date: string; // YYYY-MM-DD
   metrics: Metrics;
   listings: CtxListing[];
@@ -63,6 +78,41 @@ function gaps(ctx: GrowthContext) {
   return ctx.metrics.top_categories.filter((c) => c.requests > 0 && c.listings < 3).sort((a, b) => b.requests - a.requests);
 }
 
+/**
+ * Today's single priority and a job for every agent, from the numbers. Pure, so it is tested;
+ * the plan stores it and every other agent reads its own line.
+ */
+export function teamAssignments(ctx: GrowthContext): { priority: Priority; assignments: Record<GrowthAgentKey, string> } {
+  const m = ctx.metrics;
+  const gap = gaps(ctx)[0]?.name_en;
+  const town = m.towns[0]?.city ?? "Moncton";
+  const nextTown = ["Moncton", "Dieppe", "Riverview", "Fredericton", "Saint John", "Shediac", "Sackville"].find((t) => !m.towns.some((x) => x.city === t)) ?? "Fredericton";
+  const priority: Priority = m.listings < 50 ? "supply" : m.requests_unanswered > 3 ? "demand" : m.stores_payouts < m.stores ? "trust" : m.orders < 10 ? "activation" : "reach";
+  const why: Record<Priority, string> = {
+    supply: `Supply first: ${m.listings} live listings, aim for 50.`,
+    demand: `Answer demand: ${m.requests_unanswered} requests are waiting.`,
+    trust: `Get stores paid: ${m.stores - m.stores_payouts} can't receive payouts yet.`,
+    activation: `First orders: ${m.orders} paid this week.`,
+    reach: "Reach: grow visits and new towns.",
+  };
+  return {
+    priority,
+    assignments: {
+      orchestrator: why[priority],
+      marketplace: priority === "supply" ? "Find which categories and towns have the fewest listings." : "Report what grew this week and where visitors drop off.",
+      matchmaker: m.requests_unanswered ? `Chase the ${m.requests_unanswered} unanswered requests${gap ? `, starting with ${gap}` : ""}.` : "Look for categories people search for but nobody lists.",
+      content_seo: `Write the landing page for ${priority === "reach" ? nextTown : town}${gap ? ` and ${gap.toLowerCase()}` : ""}.`,
+      social: priority === "supply" ? "Posts that ask people to list what they own (rent it out, earn 90%)." : "Posts featuring the newest listings and any new landing page.",
+      growth: priority === "supply" || gap ? `Invite local businesses${gap ? ` in ${gap.toLowerCase()}` : ""} to list.` : "Follow up with everyone contacted 7+ days ago.",
+      seller_coach: priority === "trust" ? "Get every store's payouts switched on." : "Help stuck stores get their first booking.",
+      community: priority === "activation" ? "A campaign that gets the first 10 orders: friends, groups, a giveaway drive." : `A local campaign in ${town} for this season.`,
+    },
+  };
+}
+
+/** One line for an agent's prompt or page: its job today. */
+export const myAssignment = (ctx: GrowthContext, key: GrowthAgentKey) => ctx.team?.assignments[key] ?? null;
+
 export function planDraft(ctx: GrowthContext): DraftInput[] {
   const m = ctx.metrics;
   const moves: string[] = [];
@@ -85,11 +135,38 @@ export function planDraft(ctx: GrowthContext): DraftInput[] {
     "",
     waiting ? `Waiting for your approval: ${waiting}.` : "Nothing is waiting for your approval.",
   ].join("\n");
-  return [{ kind: "plan", title: `Growth plan for ${ctx.date}`, body }];
+  const team = teamAssignments(ctx);
+  const jobs = (Object.entries(team.assignments) as [GrowthAgentKey, string][]).filter(([k]) => k !== "orchestrator")
+    .map(([k, v]) => `• ${AGENT_NAMES[k]}: ${v}`);
+  return [{
+    kind: "plan", title: `Growth plan for ${ctx.date}`,
+    body: `${body}
+
+Today's priority: ${team.assignments.orchestrator}
+
+Team assignments:
+${jobs.join("\n")}`,
+    meta: { priority: team.priority, assignments: team.assignments },
+  }];
 }
 
 export function socialDrafts(ctx: GrowthContext): DraftInput[] {
   const out: DraftInput[] = [];
+  // Hand-off from the SEO writer: promote pages the owner just saved or published.
+  for (const p of (ctx.team?.recent ?? []).filter((r) => (r.kind === "seo_page" || r.kind === "blog_post") && r.slug && r.status === "live").slice(0, 1)) {
+    out.push({
+      kind: "social_post", channel: "facebook", meta: { from_agent: "content_seo", slug: p.slug },
+      title: `New guide: ${p.title}`,
+      body: `New on the site: ${p.title}. Everything you need to know, in plain words.\n\nNouveau sur le site : ${p.title}.\n\n${link(ctx, `${p.kind === "seo_page" ? "/p/" : "/blog/"}${p.slug}`, "facebook")}`,
+    });
+  }
+  if (ctx.team?.priority === "supply") {
+    out.push({
+      kind: "social_post", channel: "facebook", meta: { from_agent: "orchestrator" },
+      title: "Got things in the garage? Rent them out",
+      body: `That pressure washer, tent or party speaker you use twice a year could pay for itself. List it in a minute, set your price, and keep 90% of every rental. Payments and deposits are handled in the app.\n\nVous avez des choses qui dorment au garage? Louez-les et gardez 90 % de chaque location.\n\n${link(ctx, "/post?mode=rent", "facebook")}`,
+    });
+  }
   const picks = ctx.listings.slice(0, 3);
   for (const l of picks) {
     const url = link(ctx, `/l/${l.share_code}`, "facebook");

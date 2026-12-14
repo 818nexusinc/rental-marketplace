@@ -1,14 +1,14 @@
 import { ImageResponse } from "next/og";
 import { getPublicStorefront } from "@/modules/sharing/queries";
 
-export const alt = "Store preview";
+export const alt = "Store preview · Aperçu de la boutique";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const result = await getPublicStorefront(handle);
-  const name = result?.store.display_name ?? "Store not available";
+  const name = result?.store.display_name ?? "Store not available · Boutique non disponible";
   const verified = result?.store.badges.some((b) => b === "identity_document" || b === "business");
   return new ImageResponse(
     (

@@ -4,20 +4,24 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { DashNav, DashNavView, type DashNavProps } from "@/components/dashboard/dash-nav";
 import { getCurrentUser } from "@/lib/auth";
 import { createSupabaseAdminClient, serviceKeyProblem } from "@/lib/supabase/admin";
-import { GROWTH_AGENTS } from "@/modules/growth/agents";
+import { agentText, GROWTH_AGENTS } from "@/modules/growth/agents";
+import { staffFr } from "@/lib/staff-lang";
 import { isOwner } from "./access";
 
-const NAV: DashNavProps = {
-  label: "AI agents menu",
-  action: { href: "/agents/queue", label: "Approval queue" },
-  items: [
-    { key: "home", href: "/agents", label: "Command center", icon: "overview", exact: true },
-    { key: "queue", href: "/agents/queue", label: "Approval queue", icon: "check" },
-    { key: "outreach", href: "/agents/outreach", label: "Outreach list", icon: "emails" },
-    ...GROWTH_AGENTS.map((a) => ({ key: a.key, href: `/agents/${a.key}`, label: a.name, icon: "sparkle" as const, section: "Your team" })),
-    { key: "all", href: "/admin/ai", label: "All AI agents", icon: "wrench", section: "Settings" },
-    { key: "admin", href: "/admin", label: "Staff area", icon: "team", section: "Settings" },
-  ],
+const nav = (fr: boolean): DashNavProps => {
+  const t = (en: string, f: string) => (fr ? f : en);
+  return {
+    label: t("AI agents menu", "Menu des agents IA"),
+    action: { href: "/agents/queue", label: t("Approval queue", "File d'approbation") },
+    items: [
+      { key: "home", href: "/agents", label: t("Command center", "Centre de commande"), icon: "overview", exact: true },
+      { key: "queue", href: "/agents/queue", label: t("Approval queue", "File d'approbation"), icon: "check" },
+      { key: "outreach", href: "/agents/outreach", label: t("Outreach list", "Liste de démarchage"), icon: "emails" },
+      ...GROWTH_AGENTS.map((a) => ({ key: a.key, href: `/agents/${a.key}`, label: agentText(a, fr).name, icon: "sparkle" as const, section: t("Your team", "Votre équipe") })),
+      { key: "all", href: "/admin/ai", label: t("All AI agents", "Tous les agents IA"), icon: "wrench", section: t("Settings", "Réglages") },
+      { key: "admin", href: "/admin", label: t("Staff area", "Espace du personnel"), icon: "team", section: t("Settings", "Réglages") },
+    ],
+  };
 };
 
 async function Side() {
@@ -28,7 +32,8 @@ async function Side() {
     const { data } = await createSupabaseAdminClient().from("growth_drafts").select("agent_key").eq("status", "draft").limit(1000);
     for (const r of (data ?? []) as { agent_key: string }[]) { badges[r.agent_key] = (badges[r.agent_key] ?? 0) + 1; badges.queue = (badges.queue ?? 0) + 1; }
   }
-  const props: DashNavProps = { ...NAV, badges: { "": badges }, contexts: [{ id: "", name: "AI Growth Team", sub: "Drafts wait for your approval" }] };
+  const fr = await staffFr();
+  const props: DashNavProps = { ...nav(fr), badges: { "": badges }, contexts: [{ id: "", name: fr ? "Équipe de croissance IA" : "AI Growth Team", sub: fr ? "Les brouillons attendent votre approbation" : "Drafts wait for your approval" }] };
   return (
     <Suspense fallback={<DashNavView {...props} path="" current={null} />}>
       <DashNav {...props} />

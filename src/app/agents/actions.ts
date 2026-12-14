@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { GROWTH_AGENTS, isGrowthAgentKey } from "@/modules/growth/agents";
+import { GROWTH_AGENTS, isGrowthAgentKey, TEAM_ORDER } from "@/modules/growth/agents";
 import { runGrowthAgent } from "@/modules/growth/run";
 import { pageSlug } from "@/modules/growth/templates";
 import { requireOwner } from "./access";
@@ -31,10 +31,10 @@ export async function runAgentAction(form: FormData) {
 export async function runTeamAction(form: FormData) {
   const user = await requireOwner("/agents");
   const { data } = await createSupabaseAdminClient().from("ai_agents").select("key").eq("enabled", true);
-  const keys = ((data ?? []) as { key: string }[]).map((r) => r.key).filter(isGrowthAgentKey);
+  const on = new Set(((data ?? []) as { key: string }[]).map((r) => r.key));
+  // Team order: the Director plans and assigns first, then everyone works from that plan.
+  const keys = TEAM_ORDER.filter((k) => on.has(k));
   if (!keys.length) go(back(form), "none_on");
-  // The plan goes last so it can see what the others prepared.
-  keys.sort((a, b) => (a === "orchestrator" ? 1 : b === "orchestrator" ? -1 : 0));
   let made = 0;
   for (const key of keys) {
     const r = await runGrowthAgent(key, { staffId: user.id, trigger: "manual" });

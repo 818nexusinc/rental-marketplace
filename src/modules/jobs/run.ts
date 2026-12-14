@@ -54,6 +54,11 @@ export function runHousekeeping() {
     lapsedHolds: releaseLapsedHolds,
     // Only kinds a super admin approved are cleaned; the rest just report what's due.
     retention: applyRetention,
+    // Spam-limit counters older than two days.
+    rateCounters: async () => {
+      const { data } = await createSupabaseAdminClient().rpc("prune_rate_hits");
+      return data ?? 0;
+    },
   });
 }
 

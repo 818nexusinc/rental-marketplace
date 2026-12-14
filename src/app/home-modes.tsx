@@ -5,11 +5,12 @@ import { ListingCard } from "@/components/listing-card";
 import type { ListingCard as Card } from "@/modules/catalogue/browse";
 import type { ItemRequest } from "@/modules/requests/service";
 import type { Locale } from "@/modules/sharing/format";
-import { RequestCard } from "./requests/request-bits";
-import { DEMO, DemoCard } from "./home-demo";
+import { DEMO, DemoCard, WantedCard } from "./home-demo";
 
 /** Cards per band: two rows of three on wide screens. Examples fill the rest. */
 const PER_BAND = 12;
+/** Card photos: square on phones; on wide screens sized so two rows fit the band (see .band in globals.css). */
+const CARD_IMG = "aspect-square w-full lg:aspect-auto lg:h-[var(--band-card-img)]";
 
 type Text = { en: string; fr: string };
 type Mode = "rent" | "buy" | "free" | "want";
@@ -51,11 +52,11 @@ const BANDS: Band[] = [
     emptyCta: { en: "Rent something out", fr: "Mettre en location" }, emptyHref: "/post?mode=rent",
     href: "/browse?mode=rent",
     images: [
-      { src: "/images/hero-rent.webp", alt: { en: "A tent set up in the woods", fr: "Une tente montée en forêt" }, caption: { en: "Camping this weekend? Rent the tent.", fr: "Camping ce week-end? Louez la tente." } },
+      { src: "/images/hero-rent.webp", alt: { en: "A tent set up in the woods", fr: "Une tente montée en forêt" }, caption: { en: "Camping this weekend? Rent the tent.", fr: "Du camping cette fin de semaine? Louez la tente." } },
       { src: "/images/feature-tools-diy.webp", alt: { en: "A cordless drill", fr: "Une perceuse sans fil" }, caption: { en: "One shelf to hang? Borrow a drill for a day.", fr: "Une étagère à poser? Louez une perceuse pour la journée." } },
-      { src: "/images/feature-party-event.webp", alt: { en: "A party speaker", fr: "Une enceinte de fête" }, caption: { en: "Party on Saturday? Rent the sound.", fr: "Fête samedi? Louez le son." } },
+      { src: "/images/feature-party-event.webp", alt: { en: "A party speaker", fr: "Une enceinte de fête" }, caption: { en: "Party on Saturday? Rent the sound.", fr: "Un party samedi? Louez le son." } },
       { src: "/images/feature-photo-video.webp", alt: { en: "A camera", fr: "Un appareil photo" }, caption: { en: "Big day coming? Rent a real camera.", fr: "Grand jour à venir? Louez un vrai appareil photo." } },
-      { src: "/images/feature-moving-handling.webp", alt: { en: "A camper trailer at dusk", fr: "Une roulotte au crépuscule" }, caption: { en: "Road trip? Rent the camper, not the payments.", fr: "Road trip? Louez la roulotte, sans les mensualités." } },
+      { src: "/images/feature-moving-handling.webp", alt: { en: "A camper trailer at dusk", fr: "Une roulotte au crépuscule" }, caption: { en: "Road trip? Rent the camper, not the payments.", fr: "Une virée sur la route? Louez la roulotte, sans les paiements." } },
     ],
   },
   {
@@ -77,7 +78,7 @@ const BANDS: Band[] = [
       { src: "/images/hero-buy.webp", alt: { en: "Items for sale", fr: "Articles à vendre" }, caption: { en: "Treasures from your neighbours, close to home.", fr: "Des trouvailles de vos voisins, près de chez vous." } },
       { src: "/images/feature-furniture.webp", alt: { en: "A green sofa", fr: "Un canapé vert" }, caption: { en: "Moving in? Furnish it for less.", fr: "Vous emménagez? Meublez pour moins cher." } },
       { src: "/images/feature-electronics.webp", alt: { en: "Headphones", fr: "Un casque d'écoute" }, caption: { en: "Good tech, second-hand prices.", fr: "De la bonne techno à prix d'occasion." } },
-      { src: "/images/feature-fashion-accessories.webp", alt: { en: "A handbag", fr: "Un sac à main" }, caption: { en: "Pre-loved style, picked up today.", fr: "Du style seconde main, récupéré aujourd'hui." } },
+      { src: "/images/feature-fashion-accessories.webp", alt: { en: "A handbag", fr: "Un sac à main" }, caption: { en: "Pre-loved style, picked up today.", fr: "Du style usagé, ramassé aujourd'hui." } },
     ],
   },
   {
@@ -97,8 +98,8 @@ const BANDS: Band[] = [
     href: "/browse?mode=free",
     images: [
       { src: "/images/hero-give.webp", alt: { en: "A box handed from one person to another", fr: "Une boîte remise d'une personne à une autre" }, caption: { en: "Too good to throw out? Pass it on.", fr: "Trop beau pour jeter? Donnez-le." } },
-      { src: "/images/feature-baby-kids.webp", alt: { en: "A child playing with a toy", fr: "Un enfant qui joue avec un jouet" }, caption: { en: "Kids outgrew it? Another family needs it.", fr: "Les enfants l'ont dépassé? Une autre famille en a besoin." } },
-      { src: "/images/feature-home-garden.webp", alt: { en: "A garden trowel and soil", fr: "Une truelle et du terreau" }, caption: { en: "Spring clean-out? Free to a good home.", fr: "Grand ménage? Gratuit pour une bonne maison." } },
+      { src: "/images/feature-baby-kids.webp", alt: { en: "A child playing with a toy", fr: "Un enfant qui joue avec un jouet" }, caption: { en: "Kids outgrew it? Another family needs it.", fr: "Les enfants ont grandi? Une autre famille en a besoin." } },
+      { src: "/images/feature-home-garden.webp", alt: { en: "A garden trowel and soil", fr: "Une truelle et du terreau" }, caption: { en: "Spring clean-out? Free to a good home.", fr: "Grand ménage du printemps? Gratuit pour une bonne famille." } },
       { src: "/images/feature-arts-crafts.webp", alt: { en: "An instant camera", fr: "Un appareil photo instantané" }, caption: { en: "One person's clutter, another's find.", fr: "Le surplus des uns fait le bonheur des autres." } },
     ],
   },
@@ -151,33 +152,35 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
         const showAll = withLang(b.href);
         const id = `band-${b.mode}`;
         return (
-          <section key={b.mode} aria-labelledby={id} className={`page-x py-10 sm:py-14 ${i > 0 ? "border-t border-line" : ""}`}>
-            <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
+          <section key={b.mode} aria-labelledby={id}
+            className={`band page-x py-10 sm:py-14 lg:flex lg:h-[var(--band-h)] lg:items-stretch lg:py-6 ${i > 0 ? "border-t border-line" : ""}`}>
+            <div className="grid w-full gap-6 lg:grid-cols-12 lg:gap-10">
               {/* The story panel: always on the left, in the section's own colour. */}
-              <article className={`flex flex-col overflow-hidden rounded-3xl text-white shadow-card lg:col-span-5 ${b.panel}`}>
-                <FeatureSlides label={t(b.title)} images={b.images.map((img) => ({ src: img.src, alt: t(img.alt), caption: t(img.caption) }))} />
-                <div className="flex flex-col gap-5 p-6 sm:p-8">
-                  <div className="flex flex-col gap-2">
+              <article className={`flex flex-col overflow-hidden rounded-3xl text-white shadow-card lg:col-span-5 lg:h-full ${b.panel}`}>
+                <FeatureSlides label={t(b.title)} className="aspect-[16/11] lg:aspect-auto lg:min-h-0 lg:flex-1"
+                  images={b.images.map((img) => ({ src: img.src, alt: t(img.alt), caption: t(img.caption) }))} />
+                <div className="flex shrink-0 flex-col gap-4 p-6 lg:gap-3 lg:p-6 xl:p-7 lg:[@media(max-height:820px)]:p-5">
+                  <div className="flex flex-col gap-1.5">
                     <span className="inline-flex w-fit items-center rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">{t(b.label)}</span>
-                    <h2 id={id} className="text-3xl font-bold leading-tight sm:text-[2.1rem]">{t(b.title)}</h2>
-                    <p className="text-[17px] leading-relaxed text-white/90">{t(b.line)}</p>
+                    <h2 id={id} className="text-3xl font-bold leading-tight lg:text-[1.75rem] xl:text-[2rem]">{t(b.title)}</h2>
+                    <p className="text-[17px] leading-relaxed text-white/90 lg:text-base lg:[@media(max-height:820px)]:hidden">{t(b.line)}</p>
                   </div>
-                  <ol className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3" aria-label={fr ? "Comment ça marche" : "How it works"}>
+                  <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label={fr ? "Comment ça marche" : "How it works"}>
                     {b.steps.map((step, n) => (
-                      <li key={n} className="flex items-start gap-3 rounded-2xl bg-white/12 p-3 xl:flex-col xl:gap-2">
-                        <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold ${b.ink}`}>{n + 1}</span>
-                        <span className="text-[15px] font-medium leading-snug">{t(step)}</span>
+                      <li key={n} className="flex items-start gap-2.5 rounded-xl bg-white/12 p-2.5">
+                        <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full bg-white text-sm font-bold ${b.ink}`}>{n + 1}</span>
+                        <span className="text-sm font-medium leading-snug lg:[@media(max-height:820px)]:text-[13px]">{t(step)}</span>
                       </li>
                     ))}
                   </ol>
                   <div className="flex flex-wrap gap-3">
-                    <Link href={showAll} className={`press inline-flex h-12 items-center gap-2 rounded-full bg-white pl-5 pr-2 font-semibold hover:bg-zinc-100 ${b.ink}`}>
+                    <Link href={showAll} className={`press inline-flex h-11 items-center gap-2 rounded-full bg-white pl-5 pr-1.5 font-semibold hover:bg-zinc-100 ${b.ink}`}>
                       {fr ? "Tout voir" : "Show all"}{d.total ? <span className="text-sm font-medium opacity-80">({d.total})</span> : null}
                       <span aria-hidden="true" className={`grid size-8 place-items-center rounded-full text-white ${b.chip}`}>
                         <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
                       </span>
                     </Link>
-                    <Link href={b.actionHref} className="press inline-flex h-12 items-center rounded-full border-2 border-white/70 px-5 font-semibold text-white hover:border-white hover:bg-white/10">
+                    <Link href={b.actionHref} className="press inline-flex h-11 items-center rounded-full border-2 border-white/70 px-5 font-semibold text-white hover:border-white hover:bg-white/10">
                       {t(b.action)}
                     </Link>
                   </div>
@@ -185,26 +188,16 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
               </article>
 
               {/* What's available: two rows of three, real items first, then examples. */}
-              <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
+              <div className="flex min-w-0 flex-col justify-center lg:col-span-7 lg:h-full">
                 <CardCarousel fr={fr} label={t(b.shelf)} rows={2}
-                  header={
-                    <div>
-                      <p className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${b.ink}`}>
-                        <span aria-hidden="true" className={`size-2 rounded-full ${b.chip}`} />{t(b.label)}
-                      </p>
-                      <h3 className="text-2xl font-bold">{t(b.shelf)}
-                        {d.total > count ? <span className="ml-2 text-base font-medium text-zinc-500">{fr ? `${d.total} au total` : `${d.total} in all`}</span> : null}
-                      </h3>
-                    </div>
-                  }
                   footer={
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <Link href={showAll} className={`inline-flex items-center gap-1.5 font-semibold hover:underline ${b.ink}`}>
+                    <div className="flex min-w-0 items-center gap-x-5">
+                      <Link href={showAll} className={`inline-flex shrink-0 items-center gap-1.5 font-semibold hover:underline ${b.ink}`}>
                         {fr ? "Tout voir" : `See all ${b.mode === "want" ? "requests" : b.mode === "free" ? "free items" : b.mode === "buy" ? "items for sale" : "rentals"}`}
                         <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
                       </Link>
                       {count < PER_BAND ? (
-                        <p className="text-sm text-zinc-600">
+                        <p className="hidden min-w-0 truncate text-sm text-zinc-600 sm:block">
                           {count === 0 ? t(b.empty) : fr ? "Les cartes « Exemple » montrent ce qu'on peut trouver ici." : "Cards marked “Example” show the kind of thing you'll find here."}{" "}
                           <Link href={b.emptyHref} className={`font-semibold underline ${b.ink}`}>{t(b.emptyCta)}</Link>
                         </p>
@@ -213,10 +206,10 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
                   }>
                   {[
                     ...(d.listings
-                      ? d.listings.map((x) => <ListingCard key={x.share_code} listing={x} locale={locale} />)
-                      : d.requests!.map((r) => <RequestCard key={r.id} r={r} fr={fr} />)),
+                      ? d.listings.map((x) => <ListingCard key={x.share_code} listing={x} locale={locale} imageClassName={CARD_IMG} />)
+                      : d.requests!.map((r) => <WantedCard key={r.id} r={r} fr={fr} imageClassName={CARD_IMG} />)),
                     ...DEMO[b.mode].slice(0, Math.max(0, PER_BAND - count)).map((item, n) => (
-                      <DemoCard key={`demo-${n}`} item={item} mode={b.mode} href={showAll} fr={fr} />
+                      <DemoCard key={`demo-${n}`} item={item} mode={b.mode} href={showAll} fr={fr} imageClassName={CARD_IMG} />
                     )),
                   ]}
                 </CardCarousel>

@@ -549,3 +549,27 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   `public/images/demo`, credits in CREDITS.md) fill each band to 12 and link to the real browse page, never to a fake listing.
 - **Share panel** redesigned: link field with Copy link, the phone's share sheet, one tile per app, and a picture + caption step for
   Instagram and TikTok; sizes to its container.
+
+## Founder requests, 2026-12-13 evening (migration 0074)
+
+- **Home bands**: titles above the 2×3 carousels removed (arrows moved under the cards); every product and request title is one line
+  (full title on hover); on desktop each band fills the screen under the sticky header (`.band`, `--band-h`, `--site-header-h` in
+  globals.css; tested at 1440×900 and 1280×720). Real "wanted" requests now use a card shaped like the listings (category photo).
+- **FAQ**: two columns (topics and search on the left, answers on the right), even padding, no stray whitespace.
+- **Site editor** (`/admin/site-editor`): upload a PNG/JPEG/WebP logo (≤1 MB, SVG refused), site name and tagline in EN/FR, "show
+  name next to logo"; header, phone header and footer use it (`components/site-logo.tsx`, `site_settings.brand`, `site-assets` bucket).
+- **Clear data for launch** (`/admin/launch`, super admin only): preview of what goes and what stays, a tick box and typing
+  CLEAR ALL DATA. `reset_marketplace_data` truncates everything except an explicit keep-list (settings, content, categories,
+  catalog, plans, templates, staff, AI agent setup, outreach list, platform ledger accounts); refused once any real payment or real
+  paid order exists; deletes non-staff accounts; recorded in the audit log; then uploaded files are removed from the user buckets.
+- **Security**: database rate limits on inserts per person (messages, requests, offers, reviews, quotes, listings, stores, catalog
+  requests, cart items) that the API can't bypass; per-network limits on sign-up (5/h) and sign-in (20 per 15 min, 8 per email);
+  hidden bot trap and too-fast check on sign-in and sign-up; optional Cloudflare Turnstile (off until `TURNSTILE_SECRET_KEY` and
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are set; CSP opens for it only then); share-tracking API capped per network; extra headers;
+  robots exclude /agents. Counters older than 2 days are pruned hourly. Raw IPs are never stored (salted hash).
+- **AI team works together**: the Growth Director sets one priority (supply, demand, trust, activation, reach) and a job for each
+  agent (`teamAssignments`); runs go in team order (Director first); every agent gets its job and teammates' recent approved work
+  (e.g. the Social Media Manager promotes landing pages once they're published). Shown on the Command center and agent pages.
+- **Canadian French everywhere**: the staff area and AI agents area are now bilingual (`lib/staff-lang.ts`; language switch or
+  account language), plus Canadian wording fixes ("fin de semaine", "party", "usagé"), a bilingual 404, and `?lang=fr` links now set
+  the language for the whole page (proxy), including the home page.

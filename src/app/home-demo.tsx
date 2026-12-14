@@ -60,7 +60,7 @@ export const DEMO: Record<"rent" | "buy" | "free" | "want", DemoItem[]> = {
     d("drill", "Hammer drill for one weekend", "Perceuse à percussion pour une fin de semaine", "Dieppe", 40, { en: "Rent", fr: "Louer" }),
     d("smartwatch-black", "Fitness watch", "Montre de sport", "Riverview", 100, { en: "Buy", fr: "Acheter" }),
     d("toys", "Toys for a playgroup", "Jouets pour un groupe de jeu", "Shediac", undefined, { en: "Free", fr: "Gratuit" }),
-    d("campfire-kit", "Camping gear for a long weekend", "Équipement de camping pour un long week-end", "Fredericton", 80, { en: "Rent", fr: "Louer" }),
+    d("campfire-kit", "Camping gear for a long weekend", "Équipement de camping pour une longue fin de semaine", "Fredericton", 80, { en: "Rent", fr: "Louer" }),
     d("dresser", "Dresser for a kid's room", "Commode pour une chambre d'enfant", "Moncton", 120, { en: "Buy or free", fr: "Acheter ou gratuit" }),
     d("smart-tv", "TV for a community hall", "Téléviseur pour une salle communautaire", "Saint John", undefined, { en: "Rent or free", fr: "Louer ou gratuit" }),
     d("dslr", "Camera for a wedding", "Appareil photo pour un mariage", "Dieppe", 90, { en: "Rent", fr: "Louer" }),
@@ -79,7 +79,7 @@ const KIND = {
 } as const;
 
 /** A card that looks like a listing but says "Example" and leads to the section's real listings. */
-export function DemoCard({ item, mode, href, fr }: { item: DemoItem; mode: keyof typeof DEMO; href: string; fr: boolean }) {
+export function DemoCard({ item, mode, href, fr, imageClassName = "aspect-square w-full" }: { item: DemoItem; mode: keyof typeof DEMO; href: string; fr: boolean; imageClassName?: string }) {
   const k = KIND[mode];
   const cad = (n: number) => (fr ? `${n} $` : `$${n}`);
   const title = fr ? item.title.fr : item.title.en;
@@ -87,7 +87,7 @@ export function DemoCard({ item, mode, href, fr }: { item: DemoItem; mode: keyof
     <Link href={href} className="group flex h-full min-w-0 flex-col rounded-xl"
       aria-label={`${fr ? "Exemple" : "Example"}: ${title}. ${fr ? "Voir les vraies annonces" : "See real listings"}`}>
       <div className="relative overflow-hidden rounded-xl">
-        <FitImage src={item.img} alt="" className="aspect-square w-full" imgClassName="transition-transform duration-500 group-hover:scale-[1.04]" />
+        <FitImage src={item.img} alt="" className={imageClassName} imgClassName="transition-transform duration-500 group-hover:scale-[1.04]" />
         <span className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-xs font-bold shadow-ink-sm ${k.text}`}>
           {k.mark ? <span className={`mark ${k.mark}`} aria-hidden="true" /> : <span aria-hidden="true" className="size-2 rounded-full bg-want" />}
           {fr ? k.fr : k.en}
@@ -95,7 +95,7 @@ export function DemoCard({ item, mode, href, fr }: { item: DemoItem; mode: keyof
         <span className="absolute right-2.5 top-2.5 rounded-md bg-ink/80 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-white">{fr ? "Exemple" : "Example"}</span>
       </div>
       <div className="flex flex-1 flex-col gap-0.5 pt-3">
-        <span className="truncate text-[15px] font-semibold text-ink group-hover:underline">{title}</span>
+        <span title={title} className="truncate text-[15px] font-semibold text-ink group-hover:underline">{title}</span>
         <span className="truncate text-sm text-zinc-600">{mode === "want" ? (fr ? "Recherché à " : "Wanted in ") : ""}{item.town}</span>
         <span className="mt-1 text-base font-bold text-ink">
           {mode === "want" ? (
@@ -104,6 +104,45 @@ export function DemoCard({ item, mode, href, fr }: { item: DemoItem; mode: keyof
             <>{cad(item.price!)}{item.unit === "day" ? <span className="text-sm font-normal text-zinc-600">{fr ? " / jour" : " / day"}</span> : null}</>
           )}
         </span>
+      </div>
+    </Link>
+  );
+}
+
+/** Categories with a photo in public/images (cat-<slug>.webp). */
+const CATEGORY_PHOTOS = new Set([
+  "tools-diy", "camping-outdoor", "photo-video", "audio-dj-lighting", "party-event", "sports-fitness", "furniture", "baby-kids",
+  "home-garden", "electronics", "fashion-accessories", "cleaning", "kitchen-catering", "moving-handling", "arts-crafts", "education-training",
+]);
+
+/**
+ * A real "wanted" request shaped like the listing cards (picture, one-line title, town, what they
+ * want), so the band's rows line up. The picture is the category's photo, never the asker's.
+ */
+export function WantedCard({ r, fr, imageClassName = "aspect-square w-full" }: {
+  r: { id: string; title: string; city: string; wants: string[]; budget_cents: number | null; category_slug: string | null };
+  fr: boolean; imageClassName?: string;
+}) {
+  const WANT: Record<string, [string, string]> = { rent: ["Rent", "Louer"], buy: ["Buy", "Acheter"], free: ["Free", "Gratuit"] };
+  const wants = r.wants.map((w) => (WANT[w] ?? [w, w])[fr ? 1 : 0]).join(fr ? " ou " : " or ");
+  const img = r.category_slug && CATEGORY_PHOTOS.has(r.category_slug) ? `/images/cat-${r.category_slug}.webp` : null;
+  const cad = (c: number) => (fr ? `${Math.round(c / 100)} $` : `$${Math.round(c / 100)}`);
+  return (
+    <Link href={`/requests/${r.id}${fr ? "?lang=fr" : ""}`} className="group flex h-full min-w-0 flex-col rounded-xl">
+      <div className="relative overflow-hidden rounded-xl">
+        {img ? <FitImage src={img} alt="" className={imageClassName} imgClassName="transition-transform duration-500 group-hover:scale-[1.04]" /> : (
+          <div aria-hidden="true" className={`grid place-items-center bg-want-soft text-want ${imageClassName}`}>
+            <svg viewBox="0 0 48 48" className="size-14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><circle cx="21" cy="21" r="12" /><path d="m30 30 9 9" /><path d="M21 15v12M15 21h12" /></svg>
+          </div>
+        )}
+        <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-xs font-bold text-want shadow-ink-sm">
+          <span aria-hidden="true" className="size-2 rounded-full bg-want" />{fr ? "Recherché" : "Wanted"}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-0.5 pt-3">
+        <span title={r.title} className="truncate text-[15px] font-semibold text-ink group-hover:underline">{r.title}</span>
+        <span className="truncate text-sm text-zinc-600">{fr ? "Recherché à " : "Wanted in "}{r.city}</span>
+        <span className="mt-1 truncate text-base font-bold text-ink">{wants}{r.budget_cents != null ? <span className="text-sm font-normal text-zinc-600"> · budget {cad(r.budget_cents)}</span> : null}</span>
       </div>
     </Link>
   );

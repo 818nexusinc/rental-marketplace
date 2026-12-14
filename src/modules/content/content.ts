@@ -9,9 +9,18 @@ export interface Banner { title_en: string; title_fr: string; text_en?: string; 
 export interface NavLink { label_en: string; label_fr: string; href: string }
 export interface SeoDefaults { title_en: string; title_fr: string; description_en: string; description_fr: string }
 export type Theme = "none" | "winter" | "spring" | "summer" | "autumn" | "holiday";
-export interface SiteSettings { banners: Banner[]; theme: Theme; nav_header: NavLink[]; nav_footer: NavLink[]; social: Record<string, string>; seo: SeoDefaults }
+/** Site name, tagline and logo (Site editor). logo_path is in the public site-assets bucket. */
+export interface Brand { name_en: string; name_fr: string; tagline_en: string; tagline_fr: string; logo_path: string | null; show_name: boolean }
+export interface SiteSettings { banners: Banner[]; theme: Theme; nav_header: NavLink[]; nav_footer: NavLink[]; social: Record<string, string>; seo: SeoDefaults; brand: Brand }
 
-const DEFAULTS: SiteSettings = { banners: [], theme: "none", nav_header: [], nav_footer: [], social: {},
+export const DEFAULT_BRAND: Brand = {
+  name_en: "Rental Marketplace", name_fr: "Marché de location",
+  tagline_en: "Rent, buy or give away with checked members and local stores across New Brunswick.",
+  tagline_fr: "Louez, achetez ou donnez auprès de membres vérifiés et de boutiques locales partout au Nouveau-Brunswick.",
+  logo_path: null, show_name: true,
+};
+
+const DEFAULTS: SiteSettings = { banners: [], theme: "none", nav_header: [], nav_footer: [], social: {}, brand: DEFAULT_BRAND,
   seo: { title_en: "Rental Marketplace", title_fr: "Marché de location", description_en: "", description_fr: "" } };
 
 export async function siteSettings(): Promise<SiteSettings> {
@@ -22,6 +31,7 @@ export async function siteSettings(): Promise<SiteSettings> {
   const out = { ...DEFAULTS } as Record<string, unknown>;
   if (error) return DEFAULTS; // database not migrated yet: plain defaults
   for (const r of data ?? []) out[r.key as string] = r.value;
+  out.brand = { ...DEFAULT_BRAND, ...((out.brand as Partial<Brand> | undefined) ?? {}) };
   return out as unknown as SiteSettings;
 }
 

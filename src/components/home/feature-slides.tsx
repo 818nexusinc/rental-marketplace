@@ -15,8 +15,8 @@ function subscribeMotion(onChange: () => void) {
  * short story caption on a solid tag so it reads on any photo. It keeps going under the pointer,
  * only runs while on screen, and stays on the first photo for people who prefer less motion.
  */
-export function FeatureSlides({ images, label, interval = 5000 }: {
-  images: { src: string; alt: string; caption: string }[]; label: string; interval?: number;
+export function FeatureSlides({ images, label, interval = 5000, className = "aspect-[16/11]" }: {
+  images: { src: string; alt: string; caption: string }[]; label: string; interval?: number; className?: string;
 }) {
   const [active, setActive] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -39,7 +39,7 @@ export function FeatureSlides({ images, label, interval = 5000 }: {
 
   return (
     <div ref={box} role="group" aria-roledescription="slideshow" aria-label={label}
-      className="relative isolate aspect-[16/11] overflow-hidden bg-black/20">
+      className={`relative isolate overflow-hidden bg-black/20 ${className}`}>
       {images.map((img, i) => (
         <div key={img.src} aria-hidden={i !== active} className={`absolute inset-0 transition-opacity duration-1000 ease-out ${i === active ? "opacity-100" : "opacity-0"}`}>
           <Image src={img.src} alt={i === active ? img.alt : ""} fill sizes="(min-width: 1024px) 40vw, 100vw"

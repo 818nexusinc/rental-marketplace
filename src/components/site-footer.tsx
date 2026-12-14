@@ -1,27 +1,23 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BrandMark } from "@/components/brand-mark";
+import { SiteLogo } from "@/components/site-logo";
 import { LanguageSwitch } from "@/components/language-switch";
 import { requestLocale } from "@/lib/locale";
 import type { Locale } from "@/modules/sharing/format";
-import { siteSettings, type NavLink } from "@/modules/content/content";
+import { DEFAULT_BRAND, siteSettings, type Brand, type NavLink } from "@/modules/content/content";
 
 const link = "block py-1 text-zinc-600 transition-colors hover:text-ink";
 const head = "mb-2 text-sm font-semibold text-ink";
 
-function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: { locale: Locale; languageSwitch?: boolean; links?: NavLink[]; social?: Record<string, string> }) {
+function FooterBody({ locale, languageSwitch = true, links = [], social = {}, brand = DEFAULT_BRAND }: { locale: Locale; languageSwitch?: boolean; links?: NavLink[]; social?: Record<string, string>; brand?: Brand }) {
   const fr = locale === "fr-CA";
   const l = fr ? "&lang=fr" : "";
   return (
     <div className="page-x py-12 text-[15px]">
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
-          <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><BrandMark className="h-7 w-7" />{fr ? "Marché de location" : "Rental Marketplace"}</span>
-          <p className="max-w-xs text-zinc-600">
-            {fr
-              ? "Louez, achetez ou donnez auprès de membres vérifiés et de boutiques locales partout au Nouveau-Brunswick."
-              : "Rent, buy or give away with checked members and local stores across New Brunswick."}
-          </p>
+          <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><SiteLogo brand={brand} fr={fr} size="sm" /></span>
+          <p className="max-w-xs text-zinc-600">{fr ? brand.tagline_fr : brand.tagline_en}</p>
         </div>
         <nav aria-label={fr ? "Marché" : "Marketplace"}>
           <h2 className={head}>{fr ? "Marché" : "Marketplace"}</h2>
@@ -71,7 +67,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: 
 
 async function LocalizedFooter() {
   const [locale, settings] = await Promise.all([requestLocale(), siteSettings()]);
-  return <FooterBody locale={locale} links={settings.nav_footer} social={settings.social} />;
+  return <FooterBody locale={locale} links={settings.nav_footer} social={settings.social} brand={settings.brand} />;
 }
 
 export function SiteFooter() {

@@ -11,16 +11,18 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 const isPreview = process.env.VERCEL_ENV === "preview";
 const vercelLive = isPreview ? " https://vercel.live" : "";
+// Cloudflare Turnstile (anti-bot) is allowed only once its site key is set.
+const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
 
 function csp(frameAncestors: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}${turnstile}`,
     `style-src 'self' 'unsafe-inline'${vercelLive}`,
     `img-src 'self' blob: data: https://*.supabase.co https://tile.openstreetmap.org${vercelLive} https://vercel.com`,
     `font-src 'self'${vercelLive}`,
-    `connect-src 'self'${isDev ? " ws: wss:" : ""}${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
-    `frame-src 'self'${vercelLive}`,
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}${turnstile}`,
+    `frame-src 'self'${vercelLive}${turnstile}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://checkout.stripe.com https://connect.stripe.com",
@@ -36,6 +38,9 @@ const common = [
   // Location is asked for on purpose ("near me"); the camera only by this site, for scanning barcodes and QR labels.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  // Old browsers' XSS auditors did more harm than good; modern ones use the CSP above.
+  { key: "X-XSS-Protection", value: "0" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
 ];
 
 const nextConfig: NextConfig = {

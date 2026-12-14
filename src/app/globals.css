@@ -264,3 +264,13 @@ select:not([multiple]):not([size]):focus {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.75 10 12.25l4.5-4.5'/%3E%3C/svg%3E");
 }
 select:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* Home bands: on wide screens each one fills the screen under the sticky header (two rows of cards). */
+:root { --site-header-h: 4.5rem; }
+@media (min-width: 64rem) { :root { --site-header-h: 7.8125rem; } }
+.band {
+  --band-h: clamp(36rem, calc(100svh - var(--site-header-h)), 58rem);
+  /* band height − padding (3rem) − footer row (2.75rem + 1rem gap) − row gap (1.25rem) − two text blocks (2 × 5.25rem) */
+  --band-card-img: calc((var(--band-h) - 3rem - 3.75rem - 1.25rem - 10.5rem) / 2);
+  scroll-margin-top: var(--site-header-h);
+}

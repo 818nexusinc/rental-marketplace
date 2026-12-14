@@ -3,7 +3,7 @@ import { publicStorageUrl } from "@/lib/supabase/public";
 import { formatCad } from "@/modules/sharing/format";
 import { getPublicListing } from "@/modules/sharing/queries";
 
-export const alt = "Listing preview";
+export const alt = "Listing preview · Aperçu de l’annonce";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -11,7 +11,7 @@ export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const l = await getPublicListing(code);
-  const title = l?.title ?? "Listing not available";
+  const title = l?.title ?? "Listing not available · Annonce non disponible";
   const prices = l
     ? [l.daily_rate_cents != null ? `Rent ${formatCad(l.daily_rate_cents)}/day` : null, l.sale_price_cents === 0 ? "FREE · giveaway" : l.sale_price_cents != null ? `Buy ${formatCad(l.sale_price_cents)}` : null]
         .filter(Boolean).join("  ·  ")

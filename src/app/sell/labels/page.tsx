@@ -38,7 +38,7 @@ async function Labels({ searchParams }: { searchParams: SP }) {
           {labels.map((l) => (
             <li key={l.id} className="flex break-inside-avoid flex-col items-center gap-1 rounded-lg border border-line p-3 text-center text-xs">
               <div className="w-28" dangerouslySetInnerHTML={{ __html: l.svg }} />
-              <span className="line-clamp-2 font-semibold">{l.title}</span>
+              <span title={l.title} className="truncate font-semibold">{l.title}</span>
               <span className="font-mono text-zinc-600">{l.sku ?? l.code}</span>
             </li>
           ))}

@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { channelFromSource, isHandle, isShareCode } from "@/modules/sharing/links";
 import { recordShareEvent } from "@/modules/sharing/attribution";
+import { rateLimit, visitorKey } from "@/lib/security/guard";
 
 const body = z.object({
   target: z.union([
@@ -19,6 +20,8 @@ export async function POST(request: Request) {
   const channel = channelFromSource(parsed.data.channel) ?? "other";
   const userAgent = request.headers.get("user-agent") ?? "";
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+  // Stops one machine from inflating share stats: 60 a minute is far more than a person taps.
+  if (!(await rateLimit("share_events", await visitorKey(request.headers), 60, 60))) return new Response(null, { status: 202 });
   after(() =>
     recordShareEvent({ target: parsed.data.target, channel, event: "share_clicked", locale: parsed.data.locale, userAgent, ip }),
   );
