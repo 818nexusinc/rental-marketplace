@@ -589,6 +589,6 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 - 0075 (applied): pinned `app.reset_keep_tables()` search path.
 - 0076: `public_listings` / `public_storefronts` are now SECURITY INVOKER views over curated
   projections in the private `public_read` schema (not exposed by the Data API); both are select-only.
-  Visitors' write/truncate grants on PostGIS's `spatial_ref_sys` are revoked. That table's
-  "RLS disabled" notice remains: it is owned by the platform admin and PostGIS can't be relocated
-  without dropping the geography columns. Test 67 covers this.
+  Applied to Supabase 2026-12-13. The `spatial_ref_sys` revoke is a no-op on hosted Supabase: those
+  grants were made by `supabase_admin`, so `postgres` cannot remove them (and cannot enable RLS on it);
+  needs Supabase support. PostGIS can't be relocated without dropping the geography columns. Test 67 covers the views.
