@@ -82,23 +82,47 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
     };
   }
 
-  /** Listing ids linked from a page (Your listings shows each of the seller's listings). */
+  /** Listing ids from a page's links and its embedded data (Facebook changes which it uses). */
+  var ID_KEYS = /"(?:listing_id|marketplace_listing_id|product_item_id|for_sale_item_id|target_listing_id|commerce_listing_id)":"?(\d{8,20})/g;
+  var ID_TYPED = /"__typename":"(?:GroupCommerceProductItem|MarketplaceListing|MarketplaceProductItem|MarketplaceProductListing)","id":"(\d{8,20})"|"id":"(\d{8,20})","__typename":"(?:GroupCommerceProductItem|MarketplaceListing|MarketplaceProductItem|MarketplaceProductListing)"/g;
   function idsFrom(hrefs, html) {
-    var ids = [], m, i, re;
+    var ids = [], m, i;
+    function add(x) { if (x && ids.indexOf(x) < 0) ids.push(x); }
     for (i = 0; i < hrefs.length; i++) {
-      m = String(hrefs[i]).match(/\/marketplace\/(?:item|selling\/item)\/(\d{6,})|[?&]listing_id=(\d{6,})/);
-      if (m) { var x = m[1] || m[2]; if (ids.indexOf(x) < 0) ids.push(x); }
+      var h = String(hrefs[i] || "");
+      m = h.match(/\/marketplace\/(?:item|selling\/item|you\/selling\/item|edit\/item)\/(\d{6,})|[?&](?:listing_id|item_id|product_id)=(\d{6,})|\/commerce\/listing\/(\d{6,})/);
+      if (m) add(m[1] || m[2] || m[3]);
     }
-    re = /"listing_id":"(\d{6,})"/g;
-    while ((m = re.exec(html || ""))) if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
+    html = html || "";
+    ID_KEYS.lastIndex = 0; while ((m = ID_KEYS.exec(html))) add(m[1]);
+    ID_TYPED.lastIndex = 0; while ((m = ID_TYPED.exec(html))) add(m[1] || m[2]);
     return ids;
   }
 
-  if (TEST) return { extractItem: extractItem, idsFrom: idsFrom };
+  var PRICE = /(?:CA\s?)?\$\s?\d[\d,]*(?:\.\d{2})?|\d[\d\s,]*(?:,\d{2})?\s?\$|\b(?:Free|Gratuit)\b/i;
+  var NOT_TITLE = /^(active|sold|vendu|pending|en attente|draft|brouillon|expired|expiré|in stock|out of stock|listed\b.*|publié\b.*|mark as (sold|available|pending)|marquer comme.*|share|partager|boost.*|promouvoir.*|renew.*|renouveler.*|relist.*|delete|supprimer|edit( listing)?|modifier.*|more|plus|see (details|more)|voir.*|\d[\d,.]*\s*(clicks?|views?|saves?|clics?|vues?)\b.*|.*\b(ago|il y a)\b.*|\d{1,2}\/\d{1,2}(\/\d{2,4})?)$/i;
+  /** Title, price and whether it's sold, from the lines of text on one listing card. */
+  function cardFromText(text) {
+    var lines = String(text || "").split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var priceText = "", title = "", sold = false;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (/^(sold|vendu)(\s|·|$)/i.test(l)) { sold = true; continue; }
+      var pm = l.match(PRICE);
+      if (!priceText && pm && l.length <= pm[0].length + 12) { priceText = pm[0]; continue; }
+      if (!title && l.length >= 2 && l.length <= 150 && /[A-Za-zÀ-ÿ]/.test(l) && !NOT_TITLE.test(l)) title = l;
+    }
+    var amount = null;
+    if (/free|gratuit/i.test(priceText)) amount = 0;
+    else if (priceText) { var n = priceText.replace(/[^\d.,]/g, "").replace(/,(\d{2})$/, ".$1").replace(/,/g, ""); amount = n ? Number(n) : null; }
+    return { title: title, priceText: priceText, price: amount, sold: sold };
+  }
+
+  if (TEST) return { extractItem: extractItem, idsFrom: idsFrom, cardFromText: cardFromText };
 
   // ---- In the seller's Facebook tab ----
   var doc = document, box, line, stop = false;
-  function ui(text, sub) {
+  function ui(text, sub, details) {
     if (!box) {
       box = doc.createElement("div");
       box.style.cssText = "position:fixed;z-index:2147483647;right:20px;bottom:20px;width:320px;padding:18px 20px;border-radius:16px;background:#0B2636;color:#fff;font:15px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35)";
@@ -111,11 +135,73 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
     }
     line.textContent = text;
     doc.getElementById("pluvo-sub").textContent = sub || "";
+    var old = doc.getElementById("pluvo-copy"); if (old) old.remove();
+    if (details) {
+      var c = doc.createElement("button"); c.id = "pluvo-copy"; c.textContent = "Copy details for Pluvo";
+      c.style.cssText = "margin:12px 0 0 8px;padding:6px 12px;border-radius:999px;border:0;background:#22C55E;color:#0B2636;font-weight:700;cursor:pointer";
+      c.onclick = function () {
+        var txt = JSON.stringify(details);
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { c.textContent = "Copied: paste it to Pluvo support"; }, function () { window.prompt("Copy this and send it to Pluvo:", txt); });
+      };
+      box.appendChild(c);
+    }
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function viewerId() { var m = doc.cookie.match(/(?:^|;\s*)c_user=(\d+)/); return m ? m[1] : ""; }
   /** Your own listing page shows buttons only the seller sees. */
   function ownerButtons() { return /Mark as sold|Mark as available|Edit listing|Marquer comme vendu|Marquer comme disponible|Modifier l.annonce/i.test(doc.body.innerText || ""); }
+  /** The page itself, or the inner panel Facebook scrolls the list in. */
+  function scrollAll() {
+    window.scrollTo(0, doc.body.scrollHeight);
+    var best = null, most = 0;
+    Array.prototype.forEach.call(doc.querySelectorAll("div"), function (d) {
+      var extra = d.scrollHeight - d.clientHeight;
+      if (extra > 200 && extra > most) { var oy = getComputedStyle(d).overflowY; if (oy === "auto" || oy === "scroll") { best = d; most = extra; } }
+    });
+    if (best) best.scrollTop = best.scrollHeight;
+  }
+  function bigFbImages(root) {
+    return Array.prototype.filter.call(root.querySelectorAll("img"), function (img) {
+      var src = img.currentSrc || img.src || "", r = img.getBoundingClientRect();
+      return /\.fbcdn\.net\//.test(src) && r.width >= 60 && r.height >= 60;
+    });
+  }
+  /** Last resort: the listing cards on screen (title, price, one photo; no description). */
+  function cardsOnPage() {
+    var out = [], used = [];
+    bigFbImages(doc).forEach(function (img) {
+      var el = img, card = null;
+      for (var up = 0; up < 10 && el.parentElement; up++) {
+        el = el.parentElement;
+        if (bigFbImages(el).length > 1) break;
+        var txt = el.innerText || "";
+        if (txt.length > 700) break;
+        if (PRICE.test(txt) && /[A-Za-zÀ-ÿ]{3}/.test(txt)) { card = el; break; }
+      }
+      if (!card || used.indexOf(card) >= 0) return;
+      used.push(card);
+      var c = cardFromText(card.innerText);
+      if (!c.title) return;
+      var links = Array.prototype.map.call(card.querySelectorAll("a[href]"), function (a) { return a.getAttribute("href"); });
+      var id = idsFrom(links, card.outerHTML.slice(0, 20000))[0] || "";
+      out.push({ id: id, title: c.title, description: "", price: c.price, priceText: c.priceText, condition: null, conditionText: "",
+        place: "", photos: [img.currentSrc || img.src], seller: "", sold: c.sold, viewerIsSeller: null, partial: true });
+    });
+    return out;
+  }
+  /** What the page looks like, with no personal details: link shapes and counts only. */
+  function diagnostics(html) {
+    var market = hrefs().filter(function (h) { return /marketplace|listing|commerce/.test(h || ""); });
+    var keys = {};
+    ["listing_id", "marketplace_listing_title", "marketplace_listing_id", "GroupCommerceProductItem", "MarketplaceListing", "MarketplaceProductItem", "for_sale_item", "product_item", "listing_price", "redacted_description"].forEach(function (k) {
+      keys[k] = (html.split(k).length - 1);
+    });
+    return {
+      v: 2, path: location.pathname.replace(/\d{5,}/g, "#"), links: hrefs().length, roleLinks: doc.querySelectorAll("[role=link]").length,
+      marketLinks: market.length, samples: market.slice(0, 12).map(function (h) { return String(h).split("?")[0].replace(/\d{5,}/g, "#"); }),
+      fbImages: bigFbImages(doc).length, cards: cardsOnPage().length, keys: keys
+    };
+  }
   function hrefs() { return Array.prototype.map.call(doc.querySelectorAll("a[href]"), function (a) { return a.getAttribute("href"); }); }
 
   async function main() {
@@ -131,9 +217,10 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
       var seen = -1;
       for (var k = 0; k < 15 && !stop; k++) {
         ids = idsFrom(hrefs(), doc.documentElement.innerHTML);
-        if (ids.length === seen) break;
-        seen = ids.length;
-        window.scrollTo(0, doc.body.scrollHeight);
+        var cardCount = cardsOnPage().length;
+        if (ids.length + cardCount === seen) break;
+        seen = ids.length + cardCount;
+        scrollAll();
         await wait(1200);
       }
       ids = idsFrom(hrefs(), doc.documentElement.innerHTML);
@@ -143,7 +230,19 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
       location.href = "https://www.facebook.com/marketplace/you/selling";
       return;
     }
-    if (!ids.length) { ui("No listings found here", "Open Marketplace → Your listings, wait for them to show, then click the bookmark again."); return; }
+    function send(list) {
+      ui("Sending " + list.length + " listing" + (list.length > 1 ? "s" : "") + " to Pluvo…", "Your tab opens Pluvo, where you check and import them.");
+      setTimeout(function () {
+        location.href = ORIGIN + "/import/facebook#" + encodeURIComponent(JSON.stringify({ v: 1, from: "facebook", at: Date.now(), items: list }));
+      }, 600);
+    }
+    if (!ids.length) {
+      // No listing numbers on this page: take what the cards on screen show.
+      var cards = single ? [] : cardsOnPage().slice(0, MAX);
+      if (cards.length) { send(cards); return; }
+      ui("No listings found here", "Open Marketplace → Your listings and wait for them to show. Still nothing? Copy the details below and send them to Pluvo.", diagnostics(doc.documentElement.innerHTML));
+      return;
+    }
     ids = ids.slice(0, MAX);
 
     var me = viewerId(), items = [], skipped = 0;
@@ -160,13 +259,24 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
       await wait(700 + Math.round(Math.random() * 600));
     }
     if (stop) return;
-    if (!items.length) { ui(skipped ? "Only your own listings can be imported" : "We couldn't read those listings", skipped ? "Open Your listings (your own items) and try again." : "Try again in a minute, or use screenshots on Pluvo."); return; }
-    ui("Sending " + items.length + " listing" + (items.length > 1 ? "s" : "") + " to Pluvo…", "Your tab opens Pluvo, where you check and import them.");
-    await wait(600);
-    location.href = ORIGIN + "/import/facebook#" + encodeURIComponent(JSON.stringify({ v: 1, from: "facebook", at: Date.now(), items: items }));
+    if (!items.length && !skipped && !single) {
+      // The listing pages didn't give their details: fall back to the cards on screen.
+      var fallback = cardsOnPage().slice(0, MAX);
+      if (fallback.length) { send(fallback); return; }
+    }
+    if (!items.length) {
+      ui(skipped ? "Only your own listings can be imported" : "We couldn't read those listings",
+        skipped ? "Open Your listings (your own items) and try again." : "Copy the details below and send them to Pluvo, or use screenshots for now.",
+        skipped ? null : diagnostics(doc.documentElement.innerHTML));
+      return;
+    }
+    send(items);
   }
   main();
 })`;
+
+/** Bump when the collector changes: the code lives inside each seller's bookmark, so they re-add it. */
+export const COLLECTOR_VERSION = 2;
 
 /** Where /import/facebook keeps arriving listings on the device until the importer opens them. */
 export const FB_IMPORT_KEY = "pluvo-fb-import";
@@ -183,6 +293,8 @@ export interface CollectedListing {
   price: number | null; priceText: string;
   condition: "new" | "like_new" | "good" | "fair" | null; conditionText: string;
   place: string; photos: string[]; seller: string; sold: boolean; viewerIsSeller: boolean | null;
+  /** Read from the listing card only (no description, one photo). */
+  partial?: boolean;
 }
 
 /** Only Facebook's photo servers, over https. Everything else is refused. */
@@ -215,6 +327,7 @@ export function readCollected(raw: unknown): CollectedListing[] {
       conditionText: str(o.conditionText, 60), place: str(o.place, 80),
       photos: (Array.isArray(o.photos) ? o.photos : []).filter((p): p is string => typeof p === "string" && p.length < 2000 && isFacebookPhotoUrl(p)).slice(0, 10),
       seller: str(o.seller, 30), sold: o.sold === true, viewerIsSeller: typeof o.viewerIsSeller === "boolean" ? o.viewerIsSeller : null,
+      partial: o.partial === true,
     }];
   });
 }

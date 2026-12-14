@@ -653,3 +653,12 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   screenshot reader. Promoted on the home strip, footer, /post, the seller dashboard, How it works,
   FAQ and the growth team's outreach and social drafts. Verified end to end against a mock
   Facebook (Playwright route interception); needs a real-account check.
+
+## Facebook bookmark v2 (2026-12-14); migration 0077 applied
+
+- 0077 applied to Supabase (schema 77): Delete / Restore / Archived tab live.
+- Real "Your listings" pages didn't expose item links. v2 finds listing numbers in more link shapes
+  and in Facebook's embedded data (GroupCommerceProductItem ids, listing_id keys), scrolls the inner
+  list panel, and if no numbers are found, imports the cards on screen (title, price, photo; marked
+  "Description not included"). When nothing is found it offers "Copy details for Pluvo": counts and
+  link shapes only (no names or numbers), to tune the collector. Sellers must re-add the bookmark (v2).

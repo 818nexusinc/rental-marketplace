@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bookmarkletHref, COLLECTOR_JS, isFacebookPhotoUrl, readCollected, type CollectedListing } from "./facebook-collector";
 
-type Api = { extractItem: (html: string, id?: string) => CollectedListing; idsFrom: (hrefs: string[], html?: string) => string[] };
+type Api = { extractItem: (html: string, id?: string) => CollectedListing; idsFrom: (hrefs: string[], html?: string) => string[]; cardFromText: (t: string) => { title: string; priceText: string; price: number | null; sold: boolean } };
 // The same code that goes in the bookmark, run in test mode.
 const api = new Function(`return ${COLLECTOR_JS}`)()("https://pluvo.ca", true) as Api;
 const page = readFileSync(new URL("./__fixtures__/fb-item-page.html", import.meta.url), "utf8");
@@ -45,6 +45,22 @@ describe("Facebook collector: reading a listing page", () => {
   });
 });
 
+describe("Facebook collector: Your listings page", () => {
+  it("finds listing numbers in other link shapes and in the page's data", () => {
+    expect(api.idsFrom(["/marketplace/you/selling/item/123456789012/", "https://www.facebook.com/marketplace/edit/?item_id=234567890123&ref=x", "/commerce/listing/345678901234/"],
+      '{"__typename":"GroupCommerceProductItem","id":"456789012345"} {"id":"567890123456","__typename":"MarketplaceListing"} {"marketplace_listing_id":"678901234567"} {"id":"999","__typename":"User"}'))
+      .toEqual(["123456789012", "234567890123", "345678901234", "678901234567", "456789012345", "567890123456"]);
+  });
+
+  it("reads title, price and sold from a listing card's text", () => {
+    expect(api.cardFromText("Coleman 6-person tent\nCA$120\nActive\nListed on 12/02\n14 clicks on listing\nMark as sold\nShare")).toEqual({ title: "Coleman 6-person tent", priceText: "CA$120", price: 120, sold: false });
+    expect(api.cardFromText("Sold\nOak table\n$1,250")).toEqual({ title: "Oak table", priceText: "$1,250", price: 1250, sold: true });
+    expect(api.cardFromText("Snow blower\nCA$400\nSold · Listed on 12/02").sold).toBe(true);
+    expect(api.cardFromText("Jouets pour enfants\nGratuit\nActif")).toEqual({ title: "Jouets pour enfants", priceText: "Gratuit", price: 0, sold: false });
+    expect(api.cardFromText("Vélo de route\n250 $\nPublié il y a 3 jours")).toEqual({ title: "Vélo de route", priceText: "250 $", price: 250, sold: false });
+  });
+});
+
 describe("Facebook collector: the bookmark and what Pluvo accepts", () => {
   it("builds a bookmark that points back to this site and is valid JavaScript", () => {
     const href = bookmarkletHref("https://pluvo.ca/");
@@ -70,7 +86,8 @@ describe("Facebook collector: the bookmark and what Pluvo accepts", () => {
     expect(got).toHaveLength(2);
     expect(got[0].description).toHaveLength(6000);
     expect(got[0].photos).toEqual(["https://scontent.fbcdn.net/a.jpg"]);
-    expect(got[1]).toMatchObject({ title: "Chair", price: null, condition: null });
+    expect(got[1]).toMatchObject({ title: "Chair", price: null, condition: null, partial: false });
+    expect(readCollected({ items: [{ title: "Card only", partial: true }] })[0].partial).toBe(true);
     expect(readCollected(null)).toEqual([]);
   });
 });

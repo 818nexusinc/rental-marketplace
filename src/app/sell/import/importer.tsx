@@ -24,6 +24,8 @@ interface Row extends ImportedListing {
   blobs: Blob[];
   /** Photo addresses on Facebook's image servers (one-click import); copied over on import. */
   remote: string[];
+  /** Read from Facebook's listing card only: no description yet. */
+  partial?: boolean;
   status?: { ok: true; productId: string } | { ok: false; error: string } | "working";
 }
 export interface CategoryChoice { slug: string; name: string }
@@ -58,7 +60,7 @@ function fromCollected(c: CollectedListing): Row {
     source: "facebook", title, description: d.text.slice(0, 4000), priceCents, photos: [],
     category: guessCategory(d.text, undefined, title), likelyOwn: !c.sold, removed: t.removed + d.removed,
   });
-  return { ...row, remote: c.photos, condition: c.condition ?? conditionFrom(`${c.conditionText} ${c.description}`) };
+  return { ...row, remote: c.photos, partial: c.partial, condition: c.condition ?? conditionFrom(`${c.conditionText} ${c.description}`) };
 }
 
 export function Importer({ organizationId, categories, fr }: { organizationId: string; categories: CategoryChoice[]; fr: boolean }) {
@@ -345,6 +347,7 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
                       <span>{t(`${r.blobs.length + r.remote.length} photo(s)`, `${r.blobs.length + r.remote.length} photo(s)`)}</span>
                       {r.source === "facebook" ? <span className="font-semibold text-[#1877F2]">{t("From Facebook", "De Facebook")}</span> : null}
+                      {r.partial ? <span className="text-warn">{t("Description not included: add it before publishing", "Description non incluse : ajoutez-la avant de publier")}</span> : null}
                       {r.source === "pasted" || r.source === "screenshot" || r.source === "facebook" ? (
                         <label className="cursor-pointer font-semibold text-rent underline">
                           {r.blobs.length ? t("Add more photos", "Ajouter d'autres photos") : t("Add photos", "Ajouter des photos")}
