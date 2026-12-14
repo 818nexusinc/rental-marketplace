@@ -192,7 +192,7 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
 
               {/* What's available: two rows of three, real items first, then examples. */}
               <div className="flex min-w-0 flex-col justify-center lg:col-span-7 lg:h-full">
-                <CardCarousel fr={fr} label={t(b.shelf)} rows={2}>
+                <CardCarousel fr={fr} label={t(b.shelf)} rows={2} sideArrows>
                   {[
                     ...(d.listings
                       ? d.listings.map((x) => <ListingCard key={x.share_code} listing={x} locale={locale} imageClassName={CARD_IMG} />)

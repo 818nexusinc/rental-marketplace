@@ -17,7 +17,9 @@ const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? " https://challen
 function csp(frameAncestors: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}${turnstile}`,
+    // 'wasm-unsafe-eval' lets the on-device screenshot reader (public/ocr, WebAssembly) run; it doesn't allow eval().
+    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}${turnstile}`,
+    "worker-src 'self' blob:",
     `style-src 'self' 'unsafe-inline'${vercelLive}`,
     `img-src 'self' blob: data: https://*.supabase.co https://tile.openstreetmap.org${vercelLive} https://vercel.com`,
     `font-src 'self'${vercelLive}`,

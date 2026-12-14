@@ -8,6 +8,7 @@ import { conditionFrom, dedupe, listingsFromJson, parsePastedListing, priceToCen
 import { preparePhoto } from "../listings/photo-picker";
 import { uploadPhoto } from "../listings/actions";
 import { importListingsAction, type ImportItem } from "./actions";
+import { prepareReader, readScreenshot, stopReader } from "./screenshot-reader";
 
 type Mode = "sell" | "rent" | "give";
 type Condition = "new" | "like_new" | "good" | "fair";
@@ -49,6 +50,10 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
   const [paste, setPaste] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Screenshots being read: how many done of how many. */
+  const [reading, setReading] = useState<{ done: number; total: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => () => { void stopReader(); }, []);
   const known = useMemo(() => new Set(categories.map((c) => c.slug)), [categories]);
 
   // Thumbnails for photos read from the ZIP.
@@ -93,8 +98,36 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
     setRows((rs) => [...rs, ...found]);
   }
 
+  /** Each screenshot becomes a draft: text read on this device, the item's photo cut out of it. */
+  async function readScreenshots(list: FileList | File[] | null) {
+    const files = [...(list ?? [])].filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return;
+    setNote(null);
+    setReading({ done: 0, total: files.length });
+    const unread: string[] = [];
+    for (const [i, file] of files.entries()) {
+      try {
+        const { listing, photo } = await readScreenshot(file);
+        if (listing) {
+          const row = toRow(fit({ ...listing, source: "screenshot" }), photo ? [photo] : []);
+          setRows((rs) => [...rs, { ...row, condition: listing.condition }]);
+        } else unread.push(file.name);
+      } catch {
+        setNote(t("The screenshot reader couldn't start. Check your connection and try again, or paste the listing's text below.", "Le lecteur de captures n'a pas pu démarrer. Vérifiez votre connexion et réessayez, ou collez le texte de l'annonce plus bas."));
+        break;
+      }
+      setReading({ done: i + 1, total: files.length });
+    }
+    setReading(null);
+    if (unread.length) setNote(t(`We couldn't find a listing in ${unread.join(", ")}. Make sure the title and price show in the screenshot.`, `Aucune annonce trouvée dans ${unread.join(", ")}. Assurez-vous que le titre et le prix sont visibles dans la capture.`));
+  }
+
+  /** People will paste a Facebook link; explain the faster way instead of doing nothing. */
+  const pastedLink = /facebook\.com\/(marketplace|share|commerce)|fb\.me\/|m\.facebook\.com/i.test(paste);
+
   function addPasted() {
-    const it = parsePastedListing(paste);
+    const text = paste.split(/\r?\n/).filter((l) => !/^\s*https?:\/\//i.test(l)).join("\n");
+    const it = parsePastedListing(text);
     if (!it) return;
     setRows((rs) => [...rs, toRow(fit(it))]);
     setPaste("");
@@ -138,9 +171,69 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
 
   return (
     <div className="flex flex-col gap-8">
+      {/* 1. Screenshots: the quickest way, especially on a phone. */}
+      <section className="flex flex-col gap-5 rounded-3xl bg-rent-soft/60 p-5 ring-1 ring-rent/15 sm:p-7">
+        {/* On phones the button comes right after the heading, the how-to after it. */}
+        <div className="order-1 flex flex-col gap-2">
+          <span className="w-fit rounded-full bg-rent px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">{t("Easiest", "Le plus simple")}</span>
+          <h2 className="text-2xl font-bold tracking-tight">{t("1. Screenshot your Facebook listings", "1. Faites une capture de vos annonces Facebook")}</h2>
+          <p className="max-w-2xl text-zinc-700">{t("We read the title, price, condition and description, and cut out the item's photo. Add as many screenshots as you like, one per listing.", "Nous lisons le titre, le prix, l'état et la description, et découpons la photo de l'article. Ajoutez autant de captures que vous voulez, une par annonce.")}</p>
+        </div>
+        <ol className="order-3 grid gap-3 sm:order-2 sm:grid-cols-3">
+          {[
+            t("Open one of your listings on Facebook Marketplace.", "Ouvrez une de vos annonces sur Facebook Marketplace."),
+            t("Take a screenshot showing the photo, title and price (description too, if it fits).", "Faites une capture montrant la photo, le titre et le prix (et la description, si elle tient)."),
+            t("Add your screenshots here, several at once. Check the drafts and import.", "Ajoutez vos captures ici, plusieurs à la fois. Vérifiez les brouillons et importez."),
+          ].map((step, n) => (
+            <li key={n} className="flex items-start gap-3 rounded-2xl bg-white p-3.5 text-sm font-medium shadow-sm">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-rent text-sm font-bold text-white">{n + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+        <label
+          onMouseEnter={prepareReader} onFocus={prepareReader} onTouchStart={prepareReader}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); void readScreenshots(e.dataTransfer.files); }}
+          className={`order-2 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed bg-white px-6 py-8 sm:order-3 text-center transition ${dragging ? "border-rent bg-rent-soft/40" : "border-rent/40 hover:border-rent"} ${reading ? "pointer-events-none opacity-70" : ""}`}>
+          <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-rent text-white">
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="10.5" r="1.8" /><path d="m21 16-5-5-9 8" /></svg>
+          </span>
+          <span className="text-lg font-semibold">{reading ? t(`Reading screenshot ${Math.min(reading.done + 1, reading.total)} of ${reading.total}…`, `Lecture de la capture ${Math.min(reading.done + 1, reading.total)} sur ${reading.total}…`) : t("Add screenshots", "Ajouter des captures")}</span>
+          <span className="text-sm text-zinc-600">{reading ? t("The first one takes a few extra seconds while the reader gets ready.", "La première prend quelques secondes de plus, le temps de préparer le lecteur.") : t("Choose from your photos, or drop them here", "Choisissez dans vos photos, ou déposez-les ici")}</span>
+          {reading ? (
+            <span className="mt-1 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={reading.total} aria-valuenow={reading.done}>
+              <span className="block h-full rounded-full bg-rent transition-[width] duration-500" style={{ width: `${Math.max(8, (reading.done / reading.total) * 100)}%` }} />
+            </span>
+          ) : null}
+          <input type="file" accept="image/*" multiple className="sr-only" disabled={Boolean(reading)} onChange={(e) => { void readScreenshots(e.currentTarget.files); e.currentTarget.value = ""; }} />
+        </label>
+        <details className="order-3 text-sm text-zinc-700 sm:order-4">
+          <summary className="cursor-pointer font-semibold text-rent-dark">{t("How do I take a screenshot?", "Comment faire une capture d'écran?")}</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>{t("iPhone: press the side button and volume up together.", "iPhone : appuyez en même temps sur le bouton latéral et le volume +.")}</li>
+            <li>{t("Android: press the power button and volume down together.", "Android : appuyez en même temps sur le bouton d'alimentation et le volume -.")}</li>
+            <li>{t("Windows: Windows + Shift + S. Mac: Command + Shift + 4.", "Windows : Windows + Maj + S. Mac : Commande + Maj + 4.")}</li>
+          </ul>
+        </details>
+        <p className="order-4 text-xs text-zinc-600 sm:order-5">{t("Screenshots are read on your device and never uploaded. Only the drafts you import are sent.", "Les captures sont lues sur votre appareil et ne sont jamais téléversées. Seuls les brouillons importés sont envoyés.")}</p>
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
-          <h2 className="text-lg font-semibold">{t("1. Your Facebook download", "1. Votre téléchargement Facebook")}</h2>
+          <h2 className="text-lg font-semibold">{t("2. Paste the text", "2. Collez le texte")}</h2>
+          <p className="text-sm text-zinc-600">{t("On a computer: open your listing, select the title, price and description, copy and paste here. Add the photos after.", "Sur un ordinateur : ouvrez votre annonce, sélectionnez le titre, le prix et la description, copiez et collez ici. Ajoutez les photos ensuite.")}</p>
+          <textarea value={paste} onChange={(e) => setPaste(e.currentTarget.value)} rows={6} className={inputClass} placeholder={t("Coleman 6-person tent\nCA$120\nUsed twice, all poles included.", "Tente Coleman 6 personnes\n120 $\nUtilisée deux fois, piquets inclus.")} />
+          {pastedLink ? (
+            <p role="status" className="rounded-lg bg-give-soft p-3 text-sm text-ink">
+              {t("Facebook doesn't let other apps open its listing links. Take a screenshot of the listing and add it in step 1 instead: it's quicker, and the photo comes too.", "Facebook ne permet pas aux autres applications d'ouvrir ses liens d'annonces. Faites plutôt une capture de l'annonce et ajoutez-la à l'étape 1 : c'est plus rapide, et la photo suit.")}
+            </p>
+          ) : null}
+          <button type="button" onClick={addPasted} disabled={!paste.trim() || (pastedLink && !paste.replace(/^\s*https?:\/\/\S+\s*$/gim, "").trim())} className={`${buttonClass} w-fit disabled:opacity-50`}>{t("Add to the list", "Ajouter à la liste")}</button>
+        </div>
+        <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+          <h2 className="text-lg font-semibold">{t("3. Everything at once", "3. Tout d'un coup")}</h2>
+          <p className="text-sm text-zinc-600">{t("Many listings? Facebook can send you a file with all of them and their photos. It can take Facebook a few hours to prepare.", "Beaucoup d'annonces? Facebook peut vous envoyer un fichier avec toutes vos annonces et leurs photos. Sa préparation peut prendre quelques heures.")}</p>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-600">
             <li>{t("On Facebook, open Settings, then Accounts Centre, then Your information and permissions, then Download your information.", "Sur Facebook, ouvrez Paramètres, puis Espace Comptes, puis Vos informations et autorisations, puis Télécharger vos informations.")}</li>
             <li>{t("Choose only Marketplace, format JSON, and media quality you like.", "Choisissez seulement Marketplace, le format JSON et la qualité des médias.")}</li>
@@ -151,12 +244,6 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
             <span className="text-zinc-500">{t("It's read on your device; only the listings you import are sent.", "Il est lu sur votre appareil; seules les annonces importées sont envoyées.")}</span>
             <input type="file" accept=".zip,.json,application/zip,application/json" multiple className="sr-only" onChange={(e) => { void readFiles(e.currentTarget.files); e.currentTarget.value = ""; }} />
           </label>
-        </div>
-        <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
-          <h2 className="text-lg font-semibold">{t("2. Or paste a listing", "2. Ou collez une annonce")}</h2>
-          <p className="text-sm text-zinc-600">{t("Open your listing on Facebook, select its title, price and description, copy, and paste here. Add the photos after.", "Ouvrez votre annonce sur Facebook, sélectionnez le titre, le prix et la description, copiez et collez ici. Ajoutez les photos ensuite.")}</p>
-          <textarea value={paste} onChange={(e) => setPaste(e.currentTarget.value)} rows={6} className={inputClass} placeholder={t("Coleman 6-person tent\nCA$120\nUsed twice, all poles included.", "Tente Coleman 6 personnes\n120 $\nUtilisée deux fois, piquets inclus.")} />
-          <button type="button" onClick={addPasted} disabled={!paste.trim()} className={`${buttonClass} w-fit disabled:opacity-50`}>{t("Add to the list", "Ajouter à la liste")}</button>
         </div>
       </section>
 
@@ -208,9 +295,9 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
                     {r.description ? <p className="line-clamp-2 text-sm text-zinc-600">{r.description}</p> : null}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
                       <span>{t(`${r.blobs.length} photo(s)`, `${r.blobs.length} photo(s)`)}</span>
-                      {r.source === "pasted" ? (
+                      {r.source === "pasted" || r.source === "screenshot" ? (
                         <label className="cursor-pointer font-semibold text-rent underline">
-                          {t("Add photos", "Ajouter des photos")}
+                          {r.blobs.length ? t("Add more photos", "Ajouter d'autres photos") : t("Add photos", "Ajouter des photos")}
                           <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const f = e.currentTarget.files; if (f) update(r.id, { blobs: [...r.blobs, ...f].slice(0, 10) }); }} />
                         </label>
                       ) : null}

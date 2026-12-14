@@ -300,8 +300,9 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
 @media (min-width: 64rem) {
   .band {
     --band-h: clamp(36rem, var(--screen-h), 58rem);
-    /* band height − padding (3rem) − footer row (2.75rem + 1rem gap) − row gap (1.25rem) − two text blocks (2 × 5.25rem) */
-    --band-card-img: calc((var(--band-h) - 3rem - 3.75rem - 1.25rem - 10.5rem) / 2);
+    /* band height − padding (3rem) − row gap (1.25rem) − two text blocks (2 × 5.25rem); the arrows
+       float at the sides, so the two rows of cards fill the band beside the story panel, centred. */
+    --band-card-img: calc((var(--band-h) - 3rem - 1.25rem - 10.8rem) / 2);
   }
 }
 

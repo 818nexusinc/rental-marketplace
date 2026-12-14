@@ -628,3 +628,15 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 - Bands: removed the "See all … / Got something …" line under the cards. Main button now names its
   destination with the count (e.g. "Browse rentals 12"); the secondary action is a quiet "+ …" link.
   Phones hide the tag, steps, secondary link and carousel arrows so everything fits one screen.
+
+## Home cards centred; Facebook screenshot import (2026-12-14)
+
+- Home bands: the 2×3 cards now fill the band beside the story panel, vertically centred (same top
+  and bottom); carousel arrows float at the sides (hidden on phones, which swipe).
+- `/sell/import`: option 1 is now "Screenshot your Facebook listings" (marked Easiest): add one or
+  many screenshots; each becomes a draft with title, price, condition, description and the item's
+  photo cut from the screenshot, read on the device (≈2 s per screenshot after a one-time ~4 MB
+  load). Pasting a Facebook link explains to use a screenshot instead. Paste text and the download
+  file remain as options 2 and 3. `/post` links to it ("Already listed on Facebook Marketplace?").
+- Tests: `screenshot-import.test.ts` (OCR output fixtures from phone and desktop mock screenshots,
+  photo detection on synthetic pages). Verified end to end in Chromium with the real CSP.

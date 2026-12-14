@@ -131,3 +131,13 @@ Choices made while completing the buildable parts of every phase; each can be ch
 - **Reward points are earned but can't be spent yet**, because spending them changes order totals and needs a ledger account the founder should agree to.
 - **Map view shows approximate points** (2 decimal places, about 1 km), never a store's street address.
 - **Requests are answered with listings, not messages.** A reply is always a real listing (new or existing), so price, availability, payment and protection go through the same checked path, and no private chat or contact swap is needed. Requests go live without review; staff can take them down.
+- **Facebook import adds screenshots, read on the device.** Still no access to Facebook accounts or
+  links (their terms). The easiest path for sellers, especially on phones, is a screenshot of their
+  own listing: tesseract.js (English + French data, self-hosted under `/ocr`, copied from npm by
+  `scripts/copy-ocr-assets.mjs`) reads it in the browser; pure functions in
+  `modules/listings/screenshot-import.ts` pick the title (largest text), price, condition, place and
+  description, drop Facebook's UI text and contact details, and find the photo as the largest
+  text-free area with plain borders trimmed. Screenshots are never uploaded; only drafts the person
+  imports. Chosen over an AI vision model because it costs nothing per use and needs no API key;
+  an AI clean-up could be layered on later when the assistant is switched on. CSP gains
+  `'wasm-unsafe-eval'` (WebAssembly only, not eval) and `worker-src 'self' blob:`.
