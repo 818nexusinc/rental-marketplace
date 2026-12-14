@@ -7,19 +7,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
 import { searchListings, type ListingCard as Card } from "@/modules/catalogue/browse";
 import { parseBrowseFilters } from "@/modules/catalogue/filters";
-import { listCategories, type CategoryOption } from "@/modules/listings/service";
 import type { Locale } from "@/modules/sharing/format";
 import { latestRequests, type ItemRequest } from "@/modules/requests/service";
-import { HowItWorks } from "./how-it-works";
 import { HeroCycle } from "./hero-cycle";
 
 type Text = { en: string; fr: string };
-
-/** Categories with a photo in public/images (see CREDITS.md there). */
-const CATEGORY_PHOTOS = new Set([
-  "tools-diy", "camping-outdoor", "photo-video", "audio-dj-lighting", "party-event", "sports-fitness", "furniture", "baby-kids",
-  "home-garden", "electronics", "fashion-accessories", "cleaning", "kitchen-catering", "moving-handling", "arts-crafts", "education-training",
-]);
 
 const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: Text; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
   {
@@ -88,11 +80,10 @@ function Section({ id, title, action, children }: { id: string; title: string; a
 
 type Shelf = { items: Card[]; total: number };
 
-function HomeView({ locale, categories, rent, buy, free, wanted }: { locale: Locale; categories: CategoryOption[]; rent: Shelf; buy: Shelf; free: Shelf; wanted: ItemRequest[] }) {
+function HomeView({ locale, rent, buy, free, wanted }: { locale: Locale; rent: Shelf; buy: Shelf; free: Shelf; wanted: ItemRequest[] }) {
   const fr = locale === "fr-CA";
   const t = (x: Text) => (fr ? x.fr : x.en);
   const l = fr ? "&lang=fr" : "";
-  const shown = categories.filter((c) => CATEGORY_PHOTOS.has(c.slug)).slice(0, 8);
 
   return (
     <>
@@ -108,31 +99,9 @@ function HomeView({ locale, categories, rent, buy, free, wanted }: { locale: Loc
       <HomeModes locale={locale} rent={rent} buy={buy} free={free} wanted={wanted} />
       <Suspense fallback={null}><HomeBanners fr={fr} /></Suspense>
 
-      {shown.length ? (
-        <Section id="categories" title={fr ? "Parcourir par catégorie" : "Browse by category"}
-          action={<Link href={fr ? "/browse?lang=fr" : "/browse"} className="text-[15px] font-semibold text-rent hover:underline">{fr ? "Toutes les catégories" : "All categories"}</Link>}>
-          <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-8">
-            {shown.map((c) => (
-              <li key={c.slug} className="w-28 shrink-0 sm:w-auto">
-                <Link href={`/browse?category=${c.slug}${l}`} className="group flex flex-col gap-2 text-center text-sm font-semibold">
-                  <span className="relative aspect-square overflow-hidden rounded-xl bg-fog">
-                    <Image src={`/images/cat-${c.slug}.webp`} alt="" fill sizes="(min-width: 1024px) 12vw, (min-width: 640px) 25vw, 112px"
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
-                  </span>
-                  {fr ? c.name_fr : c.name_en}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
 
       <Suspense fallback={null}><HomeFeatured locale={locale} /></Suspense>
       <Suspense fallback={null}><HomeCollections locale={locale} /></Suspense>
-
-      <Section id="how" title={fr ? "Comment ça marche" : "How it works"}>
-        <HowItWorks fr={fr} />
-      </Section>
 
       <Section id="protection" title={fr ? "La protection, en mots simples" : "Protection, in plain words"}>
         <dl className="grid gap-6 border-t border-line pt-6 md:grid-cols-3 md:gap-10">
@@ -174,14 +143,13 @@ async function LocalizedHome() {
   const user = await getCurrentUser().catch(() => null);
   const locale = await requestLocale(null, user?.locale);
   const empty = { items: [] as Card[], total: 0 };
-  const [categories, rent, buy, free, wanted] = await Promise.all([
-    listCategories(),
+  const [rent, buy, free, wanted] = await Promise.all([
     searchListings(parseBrowseFilters({ mode: "rent" })).catch(() => empty),
     searchListings(parseBrowseFilters({ mode: "buy" })).catch(() => empty),
     searchListings(parseBrowseFilters({ mode: "free" })).catch(() => empty),
     latestRequests(12).catch(() => [] as ItemRequest[]),
   ]);
-  return <HomeView locale={locale} categories={categories} rent={{ items: rent.items, total: rent.total ?? rent.items.length }}
+  return <HomeView locale={locale} rent={{ items: rent.items, total: rent.total ?? rent.items.length }}
     buy={{ items: buy.items, total: buy.total ?? buy.items.length }} free={{ items: free.items, total: free.total ?? free.items.length }} wanted={wanted} />;
 }
 

@@ -523,3 +523,29 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
       peek on phones), each with "Show all" to /browse?mode=… or /requests. Empty
       sections invite people to post. Wanted has its own colour (violet, `--color-want`).
 - [x] The mixed "New near you" shelf and the separate "Wanted nearby" strip were replaced by these.
+
+## AI Growth Team, guides and demo cards (2026-12-13, migration 0073)
+
+- **AI Growth Team** (`/agents`, admins and super admins only; "AI Agents" in the account menu, "AI growth team" in the staff menu).
+  Eight agents: Growth Director (daily plan), Social Media Manager, SEO and Content Writer, Outreach and Partnerships,
+  Demand Matcher, Seller Success Coach, Community and Referrals, Market Insights Analyst (`src/modules/growth`).
+  - Command center: 7-day numbers, today's plan, launch playbook (8 milestones), team cards, waiting drafts, recent runs.
+  - Each agent's page: mission, what it reads and prepares, its rules, settings (on/off, daily run, level, run limit), drafts and history.
+  - Approval queue with agent/type filters; outreach list with pipeline, add one, paste a list, CASL consent basis, permanent "do not contact".
+  - Every output is a draft in `growth_drafts`. Approving does one owner-controlled thing: pages and articles go to Site content
+    **unpublished**; store tips appear on that store's `/sell` dashboard (max 5 open, contact details blocked, internal links only);
+    emails open in the owner's own mail app and are only recorded as sent; social posts are copied and recorded as posted.
+    Agents never send email/SMS, post, publish, spend money, or touch orders, payouts, identity or claims.
+  - With `ANTHROPIC_MODE` + `ANTHROPIC_API_KEY` set the AI writes (structured output, checked: kinds per agent, tips only for real
+    stores, emails only for prospects with a consent basis). Without a key, built-in writers produce drafts from the same real data
+    and are labelled "Built-in writer". All agents start **off**; "Switch on the whole team" turns them on at level 1 with a daily run.
+  - Daily: `runReminders` runs scheduled agents (skips an agent with 20+ waiting drafts or over its daily run limit).
+  - DB: `growth_drafts`, `outreach_prospects`, `store_tips`, `ai_agents.auto_daily`, RPCs `decide_growth_draft`, `save_outreach_prospect`,
+    `set_prospect_status`, `add_store_tip`, `set_store_tip_status`, `set_agent_schedule`, `growth_metrics`; test 65.
+- **How it works** (`/how-it-works`) and **FAQ** (`/faq`) rebuilt from `src/modules/content/guides.ts`: six use cases with numbered
+  steps, "good to know" and calls to action, a money summary, EN/FR; 31 grouped answers with search and topic tabs plus FAQs from
+  Site content. Linked from the header and footer. The home page's category grid and How-it-works section were removed.
+- **Home bands**: two rows of three cards per section. Real items come first; "Example" cards (35 uncropped demo photos in
+  `public/images/demo`, credits in CREDITS.md) fill each band to 12 and link to the real browse page, never to a fake listing.
+- **Share panel** redesigned: link field with Copy link, the phone's share sheet, one tile per app, and a picture + caption step for
+  Instagram and TikTok; sizes to its container.

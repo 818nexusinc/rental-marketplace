@@ -40,6 +40,7 @@ async function Agents({ searchParams }: { searchParams: SP }) {
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">AI agents</h1>
         <p className="text-sm text-zinc-600">Provider: {aiProviderOn() ? "on (ANTHROPIC_MODE and key set)" : "off (set ANTHROPIC_MODE and ANTHROPIC_API_KEY)"}. Agents start off and are capped at level 2: they suggest and prepare; people approve; deterministic code makes the change. They never touch money, identity, claims or accounts.</p>
       </header>
+      <p className="rounded-xl border border-line bg-white p-4 text-[15px]">The growth team (marketing, outreach, SEO, seller coaching) has its own area: <Link href="/agents" className="font-semibold text-rent underline">AI Growth Team</Link>.</p>
       {notice && NOTICES[notice] ? <p role="status" className="rounded-lg bg-zinc-50 p-3 text-sm">{NOTICES[notice]}</p> : null}
       <ul className="flex flex-col gap-3">
         {((agents ?? []) as Agent[]).map((a) => (

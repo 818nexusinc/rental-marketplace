@@ -7,6 +7,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { HtmlLang } from "@/components/html-lang";
 import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
+import { hasAny, myStaffRoles } from "@/modules/admin/staff";
 import { ModeLinks, ModeLinksStatic } from "@/components/mode-links";
 
 const SearchIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string }) => (
@@ -57,6 +58,8 @@ async function HeaderBody() {
   const home = fr ? "/?lang=fr" : "/";
   const menuLink = "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-ink hover:bg-fog";
   const navExtra = (await siteSettings()).nav_header.slice(0, 4);
+  // The AI growth team is for the owner (admin and super admin staff) only.
+  const owner = user ? hasAny(await myStaffRoles(user.id).catch(() => []), ["admin", "super_admin"]) : false;
 
   return (
     <>
@@ -84,6 +87,7 @@ async function HeaderBody() {
                 <Link href="/account" className={menuLink}>{fr ? "Tableau de bord" : "Dashboard"}</Link>
                 <Link href="/orders" className={menuLink}>{fr ? "Commandes" : "Orders"}</Link>
                 <Link href="/sell" className={menuLink}>{fr ? "Votre boutique" : "Your store"}</Link>
+                {owner ? <Link href="/agents" className={menuLink}>{fr ? "Agents IA" : "AI Agents"}</Link> : null}
                 <form action={signOut} className="mt-1 border-t border-line pt-1">
                   <button type="submit" className={`${menuLink} w-full text-zinc-600`}>{fr ? "Déconnexion" : "Sign out"}</button>
                 </form>
@@ -111,6 +115,8 @@ async function HeaderBody() {
         <Link href={fr ? "/browse?lang=fr" : "/browse"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Toutes les catégories" : "All categories"}</Link>
         <Link href="/give" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Donner un article" : "Give something away"}</Link>
         <Link href="/requests" className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? "Recherché" : "Wanted"}</Link>
+        <Link href={fr ? "/how-it-works?lang=fr" : "/how-it-works"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink xl:flex">{fr ? "Comment ça marche" : "How it works"}</Link>
+        <Link href={fr ? "/faq?lang=fr" : "/faq"} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink xl:flex">FAQ</Link>
         {navExtra.map((x) => <Link key={x.href} href={x.href} className="hidden h-10 items-center rounded-lg px-3 text-[15px] text-zinc-600 hover:bg-fog hover:text-ink lg:flex">{fr ? x.label_fr : x.label_en}</Link>)}
       </nav>
     </>

@@ -7,7 +7,9 @@ import { modeFromEnv } from "@/modules/integrations/registry";
 
 export const AI_MODEL = "claude-opus-5-5";
 
-export type AgentKey = "concierge" | "pricing" | "vendor_success" | "catalogue";
+export type AgentKey = "concierge" | "pricing" | "vendor_success" | "catalogue"
+  // The growth team (src/modules/growth).
+  | "orchestrator" | "social" | "content_seo" | "growth" | "matchmaker" | "seller_coach" | "community" | "marketplace";
 
 /** The provider is configured (mode + key). Each agent also needs its switch on (ai_agents). */
 export function aiProviderOn(env: Record<string, string | undefined> = process.env): boolean {

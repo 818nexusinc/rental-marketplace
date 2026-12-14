@@ -24,7 +24,8 @@ const NAV: DashNavProps = {
     { key: "marketing", href: "/admin/marketing", label: "Marketing", icon: "sparkle", section: "System" },
     { key: "content", href: "/admin/content", label: "Site content", icon: "listings", section: "System" },
     { key: "corporate-insurance", href: "/admin/corporate-insurance", label: "Corporate insurance", icon: "insurance", section: "System" },
-    { key: "ai", href: "/admin/ai", label: "AI agents", icon: "sparkle", section: "System" },
+    { key: "growth", href: "/agents", label: "AI growth team", icon: "sparkle", section: "System" },
+    { key: "ai", href: "/admin/ai", label: "All AI agents", icon: "sparkle", section: "System" },
     { key: "staff", href: "/admin/staff", label: "Staff roles", icon: "team", section: "System" },
   ],
 };

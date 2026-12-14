@@ -6,6 +6,10 @@ import type { ListingCard as Card } from "@/modules/catalogue/browse";
 import type { ItemRequest } from "@/modules/requests/service";
 import type { Locale } from "@/modules/sharing/format";
 import { RequestCard } from "./requests/request-bits";
+import { DEMO, DemoCard } from "./home-demo";
+
+/** Cards per band: two rows of three on wide screens. Examples fill the rest. */
+const PER_BAND = 12;
 
 type Text = { en: string; fr: string };
 type Mode = "rent" | "buy" | "free" | "want";
@@ -133,10 +137,10 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
   const t = (x: Text) => (fr ? x.fr : x.en);
   const withLang = (href: string) => (fr ? `${href}${href.includes("?") ? "&" : "?"}lang=fr` : href);
   const data: Record<Mode, { listings?: Card[]; requests?: ItemRequest[]; total: number }> = {
-    rent: { listings: rent.items.slice(0, 12), total: rent.total },
-    buy: { listings: buy.items.slice(0, 12), total: buy.total },
-    free: { listings: free.items.slice(0, 12), total: free.total },
-    want: { requests: wanted.slice(0, 12), total: wanted.length },
+    rent: { listings: rent.items.slice(0, PER_BAND), total: rent.total },
+    buy: { listings: buy.items.slice(0, PER_BAND), total: buy.total },
+    free: { listings: free.items.slice(0, PER_BAND), total: free.total },
+    want: { requests: wanted.slice(0, PER_BAND), total: wanted.length },
   };
 
   return (
@@ -180,39 +184,42 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
                 </div>
               </article>
 
-              {/* What's available, three across. */}
+              {/* What's available: two rows of three, real items first, then examples. */}
               <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
-                {count ? (
-                  <CardCarousel fr={fr} label={t(b.shelf)}
-                    header={
-                      <div>
-                        <p className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${b.ink}`}>
-                          <span aria-hidden="true" className={`size-2 rounded-full ${b.chip}`} />{t(b.label)}
-                        </p>
-                        <h3 className="text-2xl font-bold">{t(b.shelf)}
-                          {d.total > count ? <span className="ml-2 text-base font-medium text-zinc-500">{fr ? `${d.total} au total` : `${d.total} in all`}</span> : null}
-                        </h3>
-                      </div>
-                    }
-                    footer={
+                <CardCarousel fr={fr} label={t(b.shelf)} rows={2}
+                  header={
+                    <div>
+                      <p className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${b.ink}`}>
+                        <span aria-hidden="true" className={`size-2 rounded-full ${b.chip}`} />{t(b.label)}
+                      </p>
+                      <h3 className="text-2xl font-bold">{t(b.shelf)}
+                        {d.total > count ? <span className="ml-2 text-base font-medium text-zinc-500">{fr ? `${d.total} au total` : `${d.total} in all`}</span> : null}
+                      </h3>
+                    </div>
+                  }
+                  footer={
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <Link href={showAll} className={`inline-flex items-center gap-1.5 font-semibold hover:underline ${b.ink}`}>
                         {fr ? "Tout voir" : `See all ${b.mode === "want" ? "requests" : b.mode === "free" ? "free items" : b.mode === "buy" ? "items for sale" : "rentals"}`}
                         <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
                       </Link>
-                    }>
-                    {d.listings
+                      {count < PER_BAND ? (
+                        <p className="text-sm text-zinc-600">
+                          {count === 0 ? t(b.empty) : fr ? "Les cartes « Exemple » montrent ce qu'on peut trouver ici." : "Cards marked “Example” show the kind of thing you'll find here."}{" "}
+                          <Link href={b.emptyHref} className={`font-semibold underline ${b.ink}`}>{t(b.emptyCta)}</Link>
+                        </p>
+                      ) : null}
+                    </div>
+                  }>
+                  {[
+                    ...(d.listings
                       ? d.listings.map((x) => <ListingCard key={x.share_code} listing={x} locale={locale} />)
-                      : d.requests!.map((r) => <RequestCard key={r.id} r={r} fr={fr} />)}
-                  </CardCarousel>
-                ) : (
-                  <div className="flex flex-col items-start gap-3 rounded-3xl border-2 border-dashed border-line-strong p-8">
-                    <p className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${b.ink}`}>
-                      <span aria-hidden="true" className={`size-2 rounded-full ${b.chip}`} />{t(b.shelf)}
-                    </p>
-                    <p className="max-w-lg text-lg text-zinc-700">{t(b.empty)}</p>
-                    <Link href={b.emptyHref} className={`press inline-flex h-11 items-center rounded-lg px-5 font-semibold text-white ${b.button}`}>{t(b.emptyCta)}</Link>
-                  </div>
-                )}
+                      : d.requests!.map((r) => <RequestCard key={r.id} r={r} fr={fr} />)),
+                    ...DEMO[b.mode].slice(0, Math.max(0, PER_BAND - count)).map((item, n) => (
+                      <DemoCard key={`demo-${n}`} item={item} mode={b.mode} href={showAll} fr={fr} />
+                    )),
+                  ]}
+                </CardCarousel>
               </div>
             </div>
           </section>

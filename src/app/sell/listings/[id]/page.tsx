@@ -91,6 +91,7 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
             })}
             imagePath={`/l/${listing.share_code}/opengraph-image`}
             locale={user.locale}
+          framed={false}
           />
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer font-medium">{user.locale === "fr-CA" ? "Afficher sur votre propre site web" : "Show it on your own website"}</summary>

@@ -44,6 +44,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {} }: 
           <Link href="/account" className={link}>{fr ? "Tableau de bord" : "Dashboard"}</Link>
           <Link href="/orders" className={link}>{fr ? "Commandes" : "Orders"}</Link>
           <Link href="/account/privacy" className={link}>{fr ? "Confidentialité" : "Privacy"}</Link>
+          <Link href={fr ? "/how-it-works?lang=fr" : "/how-it-works"} className={link}>{fr ? "Comment ça marche" : "How it works"}</Link>
           <Link href={fr ? "/faq?lang=fr" : "/faq"} className={link}>{fr ? "Questions et réponses" : "Questions and answers"}</Link>
           <Link href={fr ? "/blog?lang=fr" : "/blog"} className={link}>{fr ? "Blogue" : "Blog"}</Link>
           {links.map((x) => <Link key={x.href} href={x.href} className={link}>{fr ? x.label_fr : x.label_en}</Link>)}

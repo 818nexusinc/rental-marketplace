@@ -99,6 +99,7 @@ async function StorefrontView({ params, searchParams }: Props) {
               text={fr ? `Découvrez ${store.display_name}` : `Check out ${store.display_name}`}
               imagePath={`/v/${store.handle}/opengraph-image`}
               locale={locale}
+            framed={false}
             />
           </div>
         </div>

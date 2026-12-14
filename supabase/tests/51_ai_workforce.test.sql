@@ -10,7 +10,7 @@ insert into aw select 'owner', m.profile_id::text from organization_members m wh
 insert into aw select 'rate', daily_rate_cents::text from product_offers where id = (select v::uuid from aw where k = 'offer');
 
 do $$ begin
-  assert (select count(*) from ai_agents) = 23, 'registry has the 23 agents';
+  assert (select count(*) from ai_agents) = 27, 'registry has the 23 agents plus 4 growth agents (0073)';
   assert not exists (select 1 from ai_agents where enabled), 'all off';
   assert not exists (select 1 from ai_agents where max_autonomy > 2), 'capped at prepare';
 end $$;

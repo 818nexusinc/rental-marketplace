@@ -8,6 +8,7 @@ import {
 import { notifyAbandonedCarts, notifyGiveawayReleased, notifyRentalOverdue, notifyRentalReminder } from "@/modules/notifications/events";
 import { expireCertificates } from "@/modules/protection/insurance";
 import { applyRetention } from "@/modules/privacy/closure";
+import { runScheduledGrowthAgents } from "@/modules/growth/run";
 
 export type JobName = "housekeeping" | "reminders";
 
@@ -56,7 +57,7 @@ export function runHousekeeping() {
   });
 }
 
-/** Daily: pick-up and return reminders for today and tomorrow; late-return nudges and staff cases. */
+/** Daily: pick-up and return reminders for today and tomorrow; late-return nudges and staff cases; scheduled growth-agent drafts. */
 export function runReminders() {
   return logged("reminders", {
     rentalReminders: async () => {
@@ -75,5 +76,7 @@ export function runReminders() {
     },
     // One reminder per cart left for a day (dates and stock aren't held until payment).
     cartReminders: notifyAbandonedCarts,
+    // Growth agents the owner scheduled: drafts only, nothing is sent or posted.
+    growthAgents: runScheduledGrowthAgents,
   });
 }

@@ -5,9 +5,10 @@ import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 /**
  * Cards in a row that slide: three at a time on wide screens, two on tablets, one and a peek on
  * phones. Swipe or use the arrows; the row snaps to whole cards. `header` sits left of the arrows.
+ * With `rows={2}` each slide holds two cards stacked, so the carousel shows two rows of three.
  */
-export function CardCarousel({ children, header, footer, label, fr = false }: {
-  children: ReactNode; header?: ReactNode; footer?: ReactNode; label: string; fr?: boolean;
+export function CardCarousel({ children, header, footer, label, fr = false, rows = 1 }: {
+  children: ReactNode; header?: ReactNode; footer?: ReactNode; label: string; fr?: boolean; rows?: 1 | 2;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -31,7 +32,9 @@ export function CardCarousel({ children, header, footer, label, fr = false }: {
     el.scrollBy({ left: dir * step * perView, behavior: "smooth" });
   };
 
-  const items = Children.toArray(children);
+  const all = Children.toArray(children);
+  const items: ReactNode[][] = [];
+  for (let i = 0; i < all.length; i += rows) items.push(all.slice(i, i + rows));
   const arrow = "press grid size-11 place-items-center rounded-full border border-line-strong bg-white text-ink transition hover:border-ink disabled:cursor-default disabled:opacity-35 disabled:hover:border-line-strong";
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -51,7 +54,7 @@ export function CardCarousel({ children, header, footer, label, fr = false }: {
       <ul ref={row} aria-label={label} tabIndex={0}
         className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ink sm:mx-0 sm:scroll-px-0 sm:px-0">
         {items.map((item, i) => (
-          <li key={i} className="flex shrink-0 basis-[82%] snap-start sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-2.5rem)/3)] [&>*]:w-full">
+          <li key={i} className="flex shrink-0 basis-[82%] snap-start flex-col gap-6 sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-2.5rem)/3)] [&>*]:w-full">
             {item}
           </li>
         ))}

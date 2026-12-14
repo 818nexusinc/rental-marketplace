@@ -14,6 +14,7 @@ import { publicStorageUrl } from "@/lib/supabase/public";
 import { formatCad, type Locale } from "@/modules/sharing/format";
 import { getActiveStore, getShareStats } from "@/modules/vendors/service";
 import { requestsForStore } from "@/modules/requests/service";
+import { StoreTips } from "./store-tips";
 import { locateStore } from "@/modules/geo/stores";
 import { myConversations } from "@/modules/messages/messages";
 import { listBookingRequests, listVendorBookings } from "@/modules/booking/handover";
@@ -198,6 +199,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
         </div>
       </header>
 
+      <Suspense fallback={null}><StoreTips orgId={org.id} fr={fr} /></Suspense>
       <Suspense fallback={null}><StoreRequests orgId={org.id} fr={fr} /></Suspense>
 
       {welcome ? (
@@ -352,7 +354,7 @@ async function Overview({ searchParams }: { searchParams: SP }) {
 
           {org.handle ? (
             <section id="share" aria-label={t("Share your store", "Partagez votre boutique")} className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-              <SharePanel baseUrl={baseUrl} target={{ kind: "storefront", handle: org.handle }} text={fr ? `Découvrez ${org.display_name}` : `Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={locale} />
+              <SharePanel baseUrl={baseUrl} target={{ kind: "storefront", handle: org.handle }} text={fr ? `Découvrez ${org.display_name}` : `Check out ${org.display_name}`} imagePath={`/v/${org.handle}/opengraph-image`} locale={locale} framed={false} />
             </section>
           ) : null}
 

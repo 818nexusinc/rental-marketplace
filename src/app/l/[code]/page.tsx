@@ -197,18 +197,13 @@ async function ListingView({ params, searchParams }: Props) {
 
           <div className="lg:hidden">{vendor}</div>
 
-          <details className="rounded-2xl border border-line bg-white">
-            <summary className="flex min-h-12 cursor-pointer items-center px-5 font-semibold text-ink">{fr ? "Partager cet article" : "Share this item"}</summary>
-            <div className="border-t border-line p-5">
-              <SharePanel
-                baseUrl={siteUrl()}
-                target={{ kind: "listing", shareCode: listing.share_code }}
-                text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy, giveaway })}
-                imagePath={`/l/${listing.share_code}/opengraph-image`}
-                locale={locale}
-              />
-            </div>
-          </details>
+          <SharePanel
+            baseUrl={siteUrl()}
+            target={{ kind: "listing", shareCode: listing.share_code }}
+            text={defaultShareText(locale, { title: listing.title, vendorName: listing.vendor_name, canRent, canBuy, giveaway })}
+            imagePath={`/l/${listing.share_code}/opengraph-image`}
+            locale={locale}
+          />
           <Suspense fallback={null}>
             <VisitTracker target={{ kind: "listing", shareCode: listing.share_code }} searchParams={searchParams} locale={locale} />
           </Suspense>
