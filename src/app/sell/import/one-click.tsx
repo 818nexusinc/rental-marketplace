@@ -27,7 +27,7 @@ export function OneClickImport({ fr }: { fr: boolean }) {
             <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8a1 1 0 0 1 1 1v13l-5-3-5 3V4a1 1 0 0 1 1-1Z" /></svg>
             {t(`Pluvo: import from Facebook (v${COLLECTOR_VERSION})`, `Pluvo : importer de Facebook (v${COLLECTOR_VERSION})`)}
           </a>
-          <span className="rounded-lg bg-give-soft px-2.5 py-1 text-xs font-medium text-ink">{t("Updated: if you added this button before 14 December, delete the old bookmark and drag this one.", "Mis à jour : si vous avez ajouté ce bouton avant le 14 décembre, supprimez l'ancien favori et glissez celui-ci.")}</span>
+          <span className="rounded-lg bg-give-soft px-2.5 py-1 text-xs font-medium text-ink">{t("Updated (v3): if you added this button before, delete the old bookmark and drag this one.", "Mis à jour (v3) : si vous avez déjà ajouté ce bouton, supprimez l'ancien favori et glissez celui-ci.")}</span>
           <span className={`text-xs ${nudge ? "font-semibold text-ink" : "text-zinc-600"}`}>
             {nudge ? t("Drag it (don't click it here) up to your bookmarks bar.", "Glissez-le (sans cliquer ici) vers votre barre de favoris.")
               : t("No bookmarks bar? Press Ctrl+Shift+B (Windows) or ⌘+Shift+B (Mac). You only do this once.", "Pas de barre de favoris? Appuyez sur Ctrl+Maj+B (Windows) ou ⌘+Maj+B (Mac). À faire une seule fois.")}

@@ -662,3 +662,14 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   list panel, and if no numbers are found, imports the cards on screen (title, price, photo; marked
   "Description not included"). When nothing is found it offers "Copy details for Pluvo": counts and
   link shapes only (no names or numbers), to tune the collector. Sellers must re-add the bookmark (v2).
+
+## Facebook bookmark v3 (2026-12-14)
+
+- Real "Your listings" gave card-only imports (one photo, no description). v3 opens a small helper
+  window at the click and loads each listing there like a person would, so Facebook sends the full
+  page; it reads the embedded data and the rendered page (all photos ≥200 px, description, price,
+  condition, place), then closes the window. Listing numbers hidden in card markup are tried and
+  only used when the opened listing's title matches the card. If no listing can be opened it asks:
+  "Import the cards anyway" or "Copy details for Pluvo" (now with card structure and how the last
+  read went; still counts and field names only). Verified on mocks where background requests get a
+  bare shell and only the opened page has the details. Sellers re-add the bookmark (v3).

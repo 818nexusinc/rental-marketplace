@@ -122,7 +122,7 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
 
   // ---- In the seller's Facebook tab ----
   var doc = document, box, line, stop = false;
-  function ui(text, sub, details) {
+  function ui(text, sub, details, actions) {
     if (!box) {
       box = doc.createElement("div");
       box.style.cssText = "position:fixed;z-index:2147483647;right:20px;bottom:20px;width:320px;padding:18px 20px;border-radius:16px;background:#0B2636;color:#fff;font:15px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35)";
@@ -136,6 +136,12 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
     line.textContent = text;
     doc.getElementById("pluvo-sub").textContent = sub || "";
     var old = doc.getElementById("pluvo-copy"); if (old) old.remove();
+    Array.prototype.forEach.call(box.querySelectorAll(".pluvo-act"), function (b) { b.remove(); });
+    (actions || []).forEach(function (a) {
+      var b = doc.createElement("button"); b.className = "pluvo-act"; b.textContent = a.label;
+      b.style.cssText = "margin:12px 8px 0 0;padding:6px 12px;border-radius:999px;border:0;background:#fff;color:#0B2636;font-weight:700;cursor:pointer";
+      b.onclick = a.run; box.appendChild(b);
+    });
     if (details) {
       var c = doc.createElement("button"); c.id = "pluvo-copy"; c.textContent = "Copy details for Pluvo";
       c.style.cssText = "margin:12px 0 0 8px;padding:6px 12px;border-radius:999px;border:0;background:#22C55E;color:#0B2636;font-weight:700;cursor:pointer";
@@ -149,7 +155,7 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function viewerId() { var m = doc.cookie.match(/(?:^|;\s*)c_user=(\d+)/); return m ? m[1] : ""; }
   /** Your own listing page shows buttons only the seller sees. */
-  function ownerButtons() { return /Mark as sold|Mark as available|Edit listing|Marquer comme vendu|Marquer comme disponible|Modifier l.annonce/i.test(doc.body.innerText || ""); }
+  function ownerButtons(d) { d = d || doc; return /Mark as sold|Mark as available|Edit listing|Marquer comme vendu|Marquer comme disponible|Modifier l.annonce/i.test((d.body && d.body.innerText) || ""); }
   /** The page itself, or the inner panel Facebook scrolls the list in. */
   function scrollAll() {
     window.scrollTo(0, doc.body.scrollHeight);
@@ -167,6 +173,7 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
     });
   }
   /** Last resort: the listing cards on screen (title, price, one photo; no description). */
+  function cardElements() { return cardsOnPage().map(function (c) { return c.el; }); }
   function cardsOnPage() {
     var out = [], used = [];
     bigFbImages(doc).forEach(function (img) {
@@ -185,11 +192,99 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
       var links = Array.prototype.map.call(card.querySelectorAll("a[href]"), function (a) { return a.getAttribute("href"); });
       var id = idsFrom(links, card.outerHTML.slice(0, 20000))[0] || "";
       out.push({ id: id, title: c.title, description: "", price: c.price, priceText: c.priceText, condition: null, conditionText: "",
-        place: "", photos: [img.currentSrc || img.src], seller: "", sold: c.sold, viewerIsSeller: null, partial: true });
+        place: "", photos: [img.currentSrc || img.src], seller: "", sold: c.sold, viewerIsSeller: null, partial: true, el: card });
     });
     return out;
   }
-  /** What the page looks like, with no personal details: link shapes and counts only. */
+  /** A small window that opens each listing like a person would, so Facebook sends the full page. */
+  var reader = null;
+  function openReader() {
+    try { reader = window.open("about:blank", "pluvo-reader", "width=480,height=640,left=40,top=40"); } catch (e) { reader = null; }
+    try { if (reader && reader.document) { reader.document.title = "Pluvo is reading your listing…"; } } catch (e) { reader = null; }
+  }
+  function domDetails(d, it) {
+    // Photos as shown on the page (all of them), and the description text if the data didn't have it.
+    var imgs = [];
+    Array.prototype.forEach.call(d.querySelectorAll("img"), function (img) {
+      var src = img.currentSrc || img.src || "", w = img.naturalWidth || img.width || 0;
+      if (/\.fbcdn\.net\//.test(src) && w >= 200 && imgs.indexOf(src) < 0) imgs.push(src);
+    });
+    if (it.photos.length < imgs.length) it.photos = imgs.slice(0, 10);
+    if (!it.description) {
+      var best = "";
+      Array.prototype.forEach.call(d.querySelectorAll("[dir=auto]"), function (el) {
+        var t = (el.innerText || "").trim();
+        if (t.length > best.length && t.length >= 30 && t.length <= 6000 && t !== it.title && !/^(send seller a message|hi, is this|seller information|today's picks)/i.test(t)) best = t;
+      });
+      it.description = best;
+    }
+    if (!it.title) { var h = d.querySelector("h1"); if (h) it.title = (h.innerText || "").trim(); }
+    // Price, condition and place as shown on the page, when the data didn't carry them.
+    var texts = Array.prototype.map.call(d.querySelectorAll("[dir=auto]"), function (el) { return (el.innerText || "").trim(); });
+    if (it.price == null) {
+      for (var i = 0; i < texts.length; i++) {
+        if (/^(?:CA\s?)?\$\s?\d[\d,]*(?:\.\d{2})?$|^\d[\d\s,]*(?:,\d{2})?\s?\$$|^(?:Free|Gratuit)$/i.test(texts[i])) { var pc = cardFromText(texts[i]); it.price = pc.price; it.priceText = pc.priceText; break; }
+      }
+    }
+    if (!it.condition) {
+      var CM = { "new": "new", "neuf": "new", "used - like new": "like_new", "usagé - comme neuf": "like_new", "used - good": "good", "usagé - bon état": "good", "used - fair": "fair", "usagé - état passable": "fair" };
+      for (var j = 0; j < texts.length; j++) { var key = texts[j].toLowerCase(); if (CM[key]) { it.condition = CM[key]; it.conditionText = texts[j]; break; } }
+    }
+    if (!it.place) {
+      for (var q = 0; q < texts.length; q++) { var pm = texts[q].match(/^(?:listed|publié).*?\s(?:in|à)\s+(.+)$/i); if (pm) { it.place = pm[1]; break; } }
+    }
+    return it;
+  }
+  var lastRead = null;
+  async function readListing(id) {
+    var url = "/marketplace/item/" + id + "/";
+    if (reader && !reader.closed) {
+      try {
+        reader.location.href = url;
+        await wait(900);
+        for (var t = 0; t < 24; t++) {
+          var d = reader.document;
+          if (d && d.readyState === "complete" && /\/marketplace\/item\//.test(reader.location.pathname)) {
+            var html = d.documentElement.innerHTML;
+            var it = extractItem(html, id);
+            if (it.title || d.querySelector("h1")) {
+              await wait(700); // let the photo carousel render
+              it = domDetails(reader.document, extractItem(reader.document.documentElement.innerHTML, id));
+              it.owner = ownerButtons(reader.document);
+              lastRead = { via: "window", length: html.length, title: !!it.title, description: !!it.description, photos: it.photos.length, keys: keyCounts(html) };
+              return it;
+            }
+          }
+          await wait(500);
+        }
+      } catch (e) { /* the window was closed or blocked: read in the background instead */ }
+    }
+    var res = await fetch(url, { credentials: "include" });
+    var body = await res.text();
+    var got = extractItem(body, id);
+    lastRead = { via: "fetch", status: res.status, length: body.length, title: !!got.title, description: !!got.description, photos: got.photos.length, keys: keyCounts(body) };
+    return got;
+  }
+  function keyCounts(html) {
+    var keys = {};
+    ["listing_id", "marketplace_listing_title", "marketplace_listing_id", "GroupCommerceProductItem", "MarketplaceListing", "MarketplaceProductItem", "for_sale_item", "product_item", "listing_price", "redacted_description", "listing_photos", "og:title"].forEach(function (k) {
+      keys[k] = (html.split(k).length - 1);
+    });
+    return keys;
+  }
+  /** Long numbers inside a card that might be its listing number (checked before use). */
+  function cardCandidates(card) {
+    var found = card.outerHTML.slice(0, 40000).match(/\d{13,20}/g) || [];
+    var out = [];
+    found.forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); });
+    return out.slice(0, 4);
+  }
+  function sameTitle(a, b) {
+    var n = function (x) { return String(x || "").toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, " ").trim(); };
+    a = n(a); b = n(b);
+    return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0);
+  }
+  /** What the page looks like, with no personal details: link shapes, field names and counts only. */
   function diagnostics(html) {
     var market = hrefs().filter(function (h) { return /marketplace|listing|commerce/.test(h || ""); });
     var keys = {};
@@ -197,9 +292,17 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
       keys[k] = (html.split(k).length - 1);
     });
     return {
-      v: 2, path: location.pathname.replace(/\d{5,}/g, "#"), links: hrefs().length, roleLinks: doc.querySelectorAll("[role=link]").length,
+      v: 3, path: location.pathname.replace(/\d{5,}/g, "#"), links: hrefs().length, roleLinks: doc.querySelectorAll("[role=link]").length,
       marketLinks: market.length, samples: market.slice(0, 12).map(function (h) { return String(h).split("?")[0].replace(/\d{5,}/g, "#"); }),
-      fbImages: bigFbImages(doc).length, cards: cardsOnPage().length, keys: keys
+      fbImages: bigFbImages(doc).length, cards: cardsOnPage().length, keys: keys, v3: true,
+      cardShape: (function () {
+        var c = cardElements()[0]; if (!c) return null;
+        var attrs = {};
+        Array.prototype.forEach.call(c.querySelectorAll("*"), function (el) { Array.prototype.forEach.call(el.attributes, function (a) { attrs[a.name] = (attrs[a.name] || 0) + 1; }); });
+        return { links: c.querySelectorAll("a[href]").length, hrefs: Array.prototype.map.call(c.querySelectorAll("a[href]"), function (a) { return String(a.getAttribute("href")).split("?")[0].replace(/\d{5,}/g, "#"); }).slice(0, 6),
+          roleLinks: c.querySelectorAll("[role=link]").length, longNumbers: (c.outerHTML.match(/\d{13,20}/g) || []).length, attributes: attrs };
+      })(),
+      lastRead: lastRead
     };
   }
   function hrefs() { return Array.prototype.map.call(doc.querySelectorAll("a[href]"), function (a) { return a.getAttribute("href"); }); }
@@ -210,59 +313,100 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
       return;
     }
     var path = location.pathname, single = path.match(/\/marketplace\/item\/(\d{6,})/);
-    var ids = [];
-    if (single) ids = [single[1]];
-    else if (/\/marketplace\/you\//.test(path) || /\/marketplace\/selling/.test(path)) {
-      ui("Finding your listings…", "Scrolling through Your listings so none are missed.");
-      var seen = -1;
-      for (var k = 0; k < 15 && !stop; k++) {
-        ids = idsFrom(hrefs(), doc.documentElement.innerHTML);
-        var cardCount = cardsOnPage().length;
-        if (ids.length + cardCount === seen) break;
-        seen = ids.length + cardCount;
-        scrollAll();
-        await wait(1200);
-      }
-      ids = idsFrom(hrefs(), doc.documentElement.innerHTML);
-    } else {
+    var onList = /\/marketplace\/you\//.test(path) || /\/marketplace\/selling/.test(path);
+    if (!single && !onList) {
       ui("Open Your listings", "Taking you to your Marketplace listings. Click the bookmark again there.");
       await wait(1800);
       location.href = "https://www.facebook.com/marketplace/you/selling";
       return;
     }
+    // Opened right away, while the click still counts (browsers block windows opened later).
+    if (!single) openReader();
+
+    function clean(it) { var o = {}; for (var k in it) if (k !== "el" && k !== "owner") o[k] = it[k]; return o; }
     function send(list) {
+      if (reader && !reader.closed) try { reader.close(); } catch (e) {}
       ui("Sending " + list.length + " listing" + (list.length > 1 ? "s" : "") + " to Pluvo…", "Your tab opens Pluvo, where you check and import them.");
       setTimeout(function () {
-        location.href = ORIGIN + "/import/facebook#" + encodeURIComponent(JSON.stringify({ v: 1, from: "facebook", at: Date.now(), items: list }));
+        location.href = ORIGIN + "/import/facebook#" + encodeURIComponent(JSON.stringify({ v: 1, from: "facebook", at: Date.now(), items: list.map(clean) }));
       }, 600);
     }
-    if (!ids.length) {
-      // No listing numbers on this page: take what the cards on screen show.
-      var cards = single ? [] : cardsOnPage().slice(0, MAX);
-      if (cards.length) { send(cards); return; }
-      ui("No listings found here", "Open Marketplace → Your listings and wait for them to show. Still nothing? Copy the details below and send them to Pluvo.", diagnostics(doc.documentElement.innerHTML));
-      return;
+    function askAboutCards(cards, why) {
+      if (reader && !reader.closed) try { reader.close(); } catch (e) {}
+      ui("Found " + cards.length + " listing" + (cards.length > 1 ? "s" : "") + ", but only their cards", why + " Import the cards (title, price, one photo) or send the details to Pluvo so we can read everything.",
+        diagnostics(doc.documentElement.innerHTML), [{ label: "Import the cards anyway", run: function () { send(cards); } }]);
     }
-    ids = ids.slice(0, MAX);
+
+    var ids = [];
+    if (single) ids = [single[1]];
+    else {
+      ui("Finding your listings…", "Scrolling through Your listings so none are missed.");
+      var seen = -1;
+      for (var k = 0; k < 15 && !stop; k++) {
+        ids = idsFrom(hrefs(), doc.documentElement.innerHTML);
+        var count = ids.length + cardsOnPage().length;
+        if (count === seen) break;
+        seen = count;
+        scrollAll();
+        await wait(1200);
+      }
+      ids = idsFrom(hrefs(), doc.documentElement.innerHTML);
+    }
+    if (stop) return;
 
     var me = viewerId(), items = [], skipped = 0;
+    function isMine(it) {
+      return it.viewerIsSeller === true || (me && it.seller && it.seller === me) || it.owner === true
+        || (it.viewerIsSeller !== false && (!it.seller || !me) && (!single || ownerButtons(doc)));
+    }
+
+    if (!ids.length && !single) {
+      // No listing numbers in links or data: look inside each card, and check any candidate
+      // by opening it and comparing the title, so a wrong number is never used.
+      var cards = cardsOnPage().slice(0, MAX);
+      if (!cards.length) {
+        ui("No listings found here", "Open Marketplace → Your listings and wait for them to show. Still nothing? Copy the details below and send them to Pluvo.", diagnostics(doc.documentElement.innerHTML));
+        return;
+      }
+      for (var c = 0; c < cards.length && !stop; c++) {
+        ui("Matching listing " + (c + 1) + " of " + cards.length + "…", "Opening each one to get its description and photos. Keep this tab open.");
+        var cands = cardCandidates(cards[c].el);
+        for (var j = 0; j < cands.length && !stop; j++) {
+          try {
+            var got = await readListing(cands[j]);
+            if (got.title && sameTitle(got.title, cards[c].title)) {
+              if (got.price == null) { got.price = cards[c].price; got.priceText = cards[c].priceText; }
+              if (!got.photos.length) got.photos = cards[c].photos;
+              got.sold = got.sold || cards[c].sold;
+              if (isMine(got)) items.push(got); else skipped++;
+              cards[c].matched = true; break;
+            }
+          } catch (e) { /* try the next number */ }
+          await wait(400);
+        }
+      }
+      if (stop) return;
+      if (!items.length) { askAboutCards(cards, "Facebook doesn't show their listing numbers here."); return; }
+      // Cards that couldn't be matched still come along as cards.
+      cards.forEach(function (x) { if (!x.matched) items.push(x); });
+      send(items);
+      return;
+    }
+
+    ids = ids.slice(0, MAX);
     for (var i = 0; i < ids.length && !stop; i++) {
       ui("Reading listing " + (i + 1) + " of " + ids.length + "…", "Descriptions, prices and photos. Keep this tab open.");
       try {
-        var res = await fetch("/marketplace/item/" + ids[i] + "/", { credentials: "include" });
-        var it = extractItem(await res.text(), ids[i]);
-        var mine = it.viewerIsSeller === true || (me && it.seller && it.seller === me)
-          || (it.viewerIsSeller !== false && (!it.seller || !me) && (!single || ownerButtons()));
-        if (!mine) { skipped++; }
+        var it = await readListing(ids[i]);
+        if (!isMine(it)) skipped++;
         else if (it.title) items.push(it);
       } catch (e) { /* one listing that fails doesn't stop the rest */ }
-      await wait(700 + Math.round(Math.random() * 600));
+      await wait(500 + Math.round(Math.random() * 500));
     }
     if (stop) return;
     if (!items.length && !skipped && !single) {
-      // The listing pages didn't give their details: fall back to the cards on screen.
       var fallback = cardsOnPage().slice(0, MAX);
-      if (fallback.length) { send(fallback); return; }
+      if (fallback.length) { askAboutCards(fallback, "Their listing pages didn't open for reading."); return; }
     }
     if (!items.length) {
       ui(skipped ? "Only your own listings can be imported" : "We couldn't read those listings",
@@ -276,7 +420,7 @@ export const COLLECTOR_JS = String.raw`(function (ORIGIN, TEST) {
 })`;
 
 /** Bump when the collector changes: the code lives inside each seller's bookmark, so they re-add it. */
-export const COLLECTOR_VERSION = 2;
+export const COLLECTOR_VERSION = 3;
 
 /** Where /import/facebook keeps arriving listings on the device until the importer opens them. */
 export const FB_IMPORT_KEY = "pluvo-fb-import";
