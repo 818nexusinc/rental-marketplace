@@ -583,3 +583,12 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 - Phones and tablets show one row of example cards (two side by side per swipe), a compact story panel
   whose photo flexes to fill the rest; desktop keeps the 2-row × 3-column layout.
 - Checked with no overflow at 1920×1080, 1440×900, 1280×720, 1024×768, 768×1024, 390×844, 360×740 and 360×640.
+
+## Security advisor errors (2026-12-13, migrations 0075–0076)
+
+- 0075 (applied): pinned `app.reset_keep_tables()` search path.
+- 0076: `public_listings` / `public_storefronts` are now SECURITY INVOKER views over curated
+  projections in the private `public_read` schema (not exposed by the Data API); both are select-only.
+  Visitors' write/truncate grants on PostGIS's `spatial_ref_sys` are revoked. That table's
+  "RLS disabled" notice remains: it is owned by the platform admin and PostGIS can't be relocated
+  without dropping the geography columns. Test 67 covers this.
