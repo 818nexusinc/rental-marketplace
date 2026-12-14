@@ -14,6 +14,7 @@ function nav(fr: boolean): DashNavProps {
     label: t("Staff menu", "Menu du personnel"),
     items: [
       { key: "overview", href: "/admin", label: t("Overview", "Vue d'ensemble"), icon: "overview", exact: true },
+      { key: "site-editor", href: "/admin/site-editor", label: t("Logo and branding", "Logo et image de marque"), icon: "store" },
       { key: "approvals", href: "/admin/approvals", label: t("Listing and store approvals", "Approbation des annonces et boutiques"), icon: "listings", section: review },
       { key: "users", href: "/admin/users", label: t("People and stores", "Personnes et boutiques"), icon: "team", section: review },
       { key: "insurance", href: "/admin/insurance", label: t("Insurance certificates", "Certificats d'assurance"), icon: "insurance", section: review },
@@ -27,7 +28,6 @@ function nav(fr: boolean): DashNavProps {
       { key: "emails", href: "/admin/emails", label: t("Emails sent", "Courriels envoyés"), icon: "emails", section: system },
       { key: "jobs", href: "/admin/jobs", label: t("Scheduled jobs", "Tâches planifiées"), icon: "jobs", section: system },
       { key: "marketing", href: "/admin/marketing", label: t("Marketing", "Marketing"), icon: "sparkle", section: system },
-      { key: "site-editor", href: "/admin/site-editor", label: t("Site editor (logo)", "Éditeur du site (logo)"), icon: "store", section: system },
       { key: "content", href: "/admin/content", label: t("Site content", "Contenu du site"), icon: "listings", section: system },
       { key: "corporate-insurance", href: "/admin/corporate-insurance", label: t("Corporate insurance", "Assurance de l'entreprise"), icon: "insurance", section: system },
       { key: "growth", href: "/agents", label: t("AI growth team", "Équipe de croissance IA"), icon: "sparkle", section: system },

@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hasAny, requireStaff } from "@/modules/admin/staff";
 import { DEFAULT_BRAND, siteSettings, type Brand } from "@/modules/content/content";
-import { PHOTO_MIME, sniffPhotoType } from "@/modules/listings/photos";
+import { prepareLogo } from "@/modules/admin/logo";
 
 function done(notice: string): never {
   updateTag("content");
@@ -41,7 +41,7 @@ export async function saveBrandTextAction(form: FormData) {
   done("saved");
 }
 
-/** A PNG, JPEG or WebP logo up to 1 MB. SVG is refused: it can carry scripts. */
+/** A PNG, JPEG, WebP or SVG logo up to 1 MB. An SVG is safety-checked and converted to PNG (modules/admin/logo). */
 export async function saveLogoAction(form: FormData) {
   await owner();
   const cur = (await siteSettings()).brand;
@@ -53,14 +53,12 @@ export async function saveLogoAction(form: FormData) {
   }
   const file = form.get("logo");
   if (!(file instanceof File) || file.size === 0) done("logo_missing");
-  if (file.size > 1_000_000) done("logo_too_big");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = sniffPhotoType(bytes);
-  if (!type) done("logo_type");
-  const path = `brand/logo-${Date.now().toString(36)}.${type}`;
-  const up = await db.storage.from("site-assets").upload(path, bytes, { contentType: PHOTO_MIME[type], upsert: false, cacheControl: "31536000" });
+  const logo = await prepareLogo(file);
+  if (!logo.ok) done(logo.reason);
+  const path = `brand/logo-${Date.now().toString(36)}.${logo.ext}`;
+  const up = await db.storage.from("site-assets").upload(path, logo.bytes, { contentType: logo.mime, upsert: false, cacheControl: "31536000" });
   if (up.error) done(/bucket/i.test(up.error.message) ? "needs_migration" : "failed");
   await saveBrand({ ...cur, logo_path: path });
   if (cur.logo_path) await db.storage.from("site-assets").remove([cur.logo_path]);
-  done("logo_saved");
+  done(logo.converted ? "logo_saved_svg" : "logo_saved");
 }

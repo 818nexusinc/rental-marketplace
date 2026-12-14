@@ -41,10 +41,13 @@ async function Cases({ searchParams }: { searchParams: Promise<{ notice?: string
           <p className="text-sm text-zinc-500">{t("Signed in as", "Connecté en tant que")} {roles.join(", ").replace(/_/g, " ")}</p>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{t("Staff overview", "Vue d'ensemble du personnel")}</h1>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <Link href="/admin/site-editor" className="inline-flex h-11 items-center rounded-lg border border-line-strong px-4 font-semibold whitespace-nowrap hover:border-ink">{t("Logo and branding", "Logo et image de marque")}</Link>
         <form action={findOrderAction} className="flex gap-2">
           <input name="order" placeholder="RM-…" aria-label={t("Order number", "Numéro de commande")} className={`${inputClass} w-44`} />
           <button type="submit" className={`${buttonClass} whitespace-nowrap`}>{t("Open order", "Ouvrir la commande")}</button>
         </form>
+        </div>
       </header>
       {snapshot ? <Snapshot s={snapshot} cases={cases.length} critical={cases.filter((c) => c.severity === "critical" || c.severity === "high").length} t={t} /> : null}
       {n ? <p role={n.error ? "alert" : "status"} className={`enter rounded-xl px-4 py-3 text-ink ${n.error ? "bg-danger-soft" : "bg-kelp-soft"}`}>{fr ? n.fr : n.text}</p> : null}

@@ -6,13 +6,16 @@ import { siteSettings } from "@/modules/content/content";
 import { saveBrandTextAction, saveLogoAction } from "./actions";
 import { staffT } from "@/lib/staff-lang";
 
-export const metadata = { title: "Site editor", robots: { index: false } };
+export const metadata = { title: "Logo and branding", robots: { index: false } };
 
 type SP = Promise<{ notice?: string }>;
 const NOTICES: Record<string, [string, string]> = {
   saved: ["Saved. The header and footer use it now.", "Enregistré. L'en-tête et le pied de page l'utilisent maintenant."], logo_saved: ["New logo saved. It shows across the site now.", "Nouveau logo enregistré. Il s'affiche maintenant partout sur le site."],
   logo_removed: ["Logo removed. The site uses the built-in mark again.", "Logo retiré. Le site utilise de nouveau le symbole intégré."], logo_missing: ["Choose an image first.", "Choisissez d'abord une image."],
-  logo_too_big: ["That file is over 1 MB. Export a smaller PNG or WebP.", "Ce fichier dépasse 1 Mo. Exportez un PNG ou un WebP plus léger."], logo_type: ["Use a PNG, JPEG or WebP image (SVG isn't accepted for safety).", "Utilisez une image PNG, JPEG ou WebP (le SVG n'est pas accepté, par sécurité)."],
+  logo_too_big: ["That file is over 1 MB. Export a smaller PNG or WebP.", "Ce fichier dépasse 1 Mo. Exportez un PNG ou un WebP plus léger."], logo_type: ["Use an SVG, PNG, JPEG or WebP image.", "Utilisez une image SVG, PNG, JPEG ou WebP."],
+  logo_saved_svg: ["New logo saved. Your SVG was converted to a sharp PNG and shows across the site now.", "Nouveau logo enregistré. Votre SVG a été converti en PNG net et s'affiche maintenant partout sur le site."],
+  logo_unsafe: ["That SVG contains scripts or links to other files, so it wasn't accepted. Export it again as a plain SVG (or a PNG) from your design tool.", "Ce SVG contient des scripts ou des liens vers d'autres fichiers; il n'a donc pas été accepté. Exportez-le de nouveau en SVG simple (ou en PNG) depuis votre outil de conception."],
+  logo_unreadable: ["We couldn't read that SVG. Export it again from your design tool, or upload a PNG.", "Nous n'avons pas pu lire ce SVG. Exportez-le de nouveau depuis votre outil de conception, ou téléversez un PNG."],
   not_authorized: ["Only admins can change the site's brand.", "Seuls les administrateurs peuvent modifier l'image de marque."], needs_migration: ["The database needs migration 0074 first.", "La base de données a d'abord besoin de la migration 0074."], failed: ["That didn't work. Please try again.", "Ça n'a pas fonctionné. Veuillez réessayer."],
 };
 const field = "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-[15px]";
@@ -28,7 +31,7 @@ async function Editor({ searchParams }: { searchParams: SP }) {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <p className="text-sm"><Link href="/admin" className="text-zinc-600 underline">{t("Staff", "Personnel")}</Link></p>
-        <h1 className="text-3xl font-semibold tracking-tight">{t("Site editor", "Éditeur du site")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("Logo and branding", "Logo et image de marque")}</h1>
         <p className="max-w-3xl text-zinc-600">{t("Your logo, site name and tagline. Changes show in the header and footer on every page within a minute. Pages, banners, menus and FAQs are in", "Votre logo, le nom du site et le slogan. Les changements paraissent dans l'en-tête et le pied de page de chaque page d'ici une minute. Les pages, bannières, menus et FAQ se trouvent dans")} <Link href="/admin/content" className="font-semibold text-rent underline">{t("Site content", "Contenu du site")}</Link>.</p>
       </header>
       {notice && NOTICES[notice] ? <p role="status" className="rounded-xl border border-line bg-white p-4">{NOTICES[notice][fr ? 1 : 0]}</p> : null}
@@ -64,10 +67,10 @@ async function Editor({ searchParams }: { searchParams: SP }) {
             <h2 id="logo" className="text-lg font-semibold">{t("Logo", "Logo")}</h2>
             <form action={saveLogoAction} className="flex flex-col gap-3">
               <label className="flex flex-col gap-1.5 text-sm font-medium">{t("Upload a logo", "Téléverser un logo")}
-                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required
+                <input type="file" name="logo" accept="image/svg+xml,.svg,image/png,image/jpeg,image/webp" required
                   className="block w-full rounded-lg border border-dashed border-line-strong bg-fog p-3 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-ink file:px-3 file:py-2 file:font-semibold file:text-white" />
               </label>
-              <p className="text-sm text-zinc-600">{t("PNG, JPEG or WebP, up to 1 MB. A wide logo on a transparent background works best (about 400 × 100 pixels). It's shown at 32–40 pixels tall.", "PNG, JPEG ou WebP, jusqu'à 1 Mo. Un logo large sur fond transparent fonctionne le mieux (environ 400 × 100 pixels). Il est affiché à 32–40 pixels de haut.")}</p>
+              <p className="text-sm text-zinc-600">{t("SVG, PNG, JPEG or WebP, up to 1 MB. SVG is best: it's converted to a sharp image automatically, with empty margins trimmed. For a PNG, use a transparent background, about 800 × 240 pixels. It's shown 36–48 pixels tall.", "SVG, PNG, JPEG ou WebP, jusqu'à 1 Mo. Le SVG est idéal : il est converti automatiquement en image nette, sans les marges vides. Pour un PNG, utilisez un fond transparent, environ 800 × 240 pixels. Il est affiché à 36–48 pixels de haut.")}</p>
               <button className="press inline-flex h-11 w-fit items-center rounded-lg bg-ink px-5 font-semibold text-white hover:bg-zinc-800">{t("Save logo", "Enregistrer le logo")}</button>
             </form>
             {brand.logo_path ? (

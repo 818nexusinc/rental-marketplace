@@ -592,3 +592,12 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   Applied to Supabase 2026-12-13. The `spatial_ref_sys` revoke is a no-op on hosted Supabase: those
   grants were made by `supabase_admin`, so `postgres` cannot remove them (and cannot enable RLS on it);
   needs Supabase support. PostGIS can't be relocated without dropping the geography columns. Test 67 covers the views.
+
+## Logo upload accepts SVG (2026-12-13)
+
+- Admin → **Logo and branding** (`/admin/site-editor`, now second in the staff menu and linked from the
+  overview header) accepts SVG as well as PNG/JPEG/WebP, up to 1 MB.
+- `src/modules/admin/logo.ts`: SVGs are refused if they contain scripts, event handlers, entity
+  declarations, foreignObject, or links/url() to anything outside the file; otherwise converted to a
+  trimmed, transparent 240 px-tall PNG with sharp (now a direct dependency). No SVG is stored or served,
+  so the `site-assets` bucket stays PNG/JPEG/WebP only. Tests in `logo.test.ts`.
