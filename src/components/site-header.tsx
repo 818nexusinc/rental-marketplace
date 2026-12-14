@@ -67,9 +67,9 @@ async function HeaderBody() {
     <>
       <HtmlLang locale={locale} />
       {/* Wide screens: logo, search, account. */}
-      <div className="hidden h-[72px] items-center gap-6 lg:flex">
-        <Link href={home} className="flex shrink-0 items-center gap-2.5 rounded-lg text-lg font-bold tracking-tight">
-          <SiteLogo brand={settings.brand} fr={fr} />
+      <div className="hidden h-[84px] items-center gap-8 lg:flex">
+        <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="flex shrink-0 items-center rounded-lg">
+          <SiteLogo brand={settings.brand} fr={fr} size="xl" />
         </Link>
         <div className="flex max-w-2xl flex-1"><SearchForm fr={fr} /></div>
         <div className="ml-auto flex items-center gap-1">
@@ -105,7 +105,7 @@ async function HeaderBody() {
       </div>
       {/* Phones and tablets: logo and search; account lives in the bottom tab bar. */}
       <div className="flex items-center gap-3 pt-3 lg:hidden">
-        <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><SiteLogo brand={settings.brand} fr={fr} size="lg" nameless /></Link>
+        <Link href={home} aria-label={fr ? "Accueil" : "Home"} className="shrink-0 rounded-lg"><SiteLogo brand={settings.brand} fr={fr} size="lg" /></Link>
         <SearchForm fr={fr} compact />
         {user ? <Link href="/cart" aria-label={fr ? "Panier" : "Cart"} className="grid h-12 w-10 shrink-0 place-items-center rounded-lg hover:bg-fog"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.8l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></svg></Link> : null}
       </div>

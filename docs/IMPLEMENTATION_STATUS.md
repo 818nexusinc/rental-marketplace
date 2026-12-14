@@ -601,3 +601,18 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   declarations, foreignObject, or links/url() to anything outside the file; otherwise converted to a
   trimmed, transparent 240 px-tall PNG with sharp (now a direct dependency). No SVG is stored or served,
   so the `site-assets` bucket stays PNG/JPEG/WebP only. Tests in `logo.test.ts`.
+
+## Header logo, smooth sections, animated banner (2026-12-13)
+
+- Header shows the logo only (no name beside it): 64 px tall on computers, 48 px on phones, where the
+  full logo replaces the square mark. The site editor's "show name" option is gone; the name is still
+  used for alt text, SEO and emails.
+- Raster logo uploads: a solid background colour (same in all four corners) is made transparent with
+  soft edges, then margins are trimmed (`cleanRaster` in `modules/admin/logo.ts`). The logo uploaded
+  on 2026-12-13 has a grey background and should be uploaded again (ideally the SVG).
+- Home bands: soft colour wash per band blending into its neighbours (no hard borders); proximity
+  scroll-snap settles each section under the menu; content rises in with a CSS scroll-driven
+  animation (off for reduced motion).
+- Removed the "Protection, in plain words" and "Have things to rent out or sell?" home sections.
+- Footer "More possibilities" banner: the three waves drift and bob continuously (CSS, off for
+  reduced motion).

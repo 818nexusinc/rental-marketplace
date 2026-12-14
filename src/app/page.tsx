@@ -1,5 +1,3 @@
-import Image from "next/image";
-import Link from "next/link";
 import { HomeBanners, HomeCollections, HomeFeatured } from "./home-content";
 import { HomeModes } from "./home-modes";
 import { Suspense } from "react";
@@ -46,37 +44,9 @@ const ASSURANCES: Text[] = [
   { en: "Stores are paid after the hand-over", fr: "Les boutiques sont payées après la remise" },
 ];
 
-// Deposit, vendor insurance and an insured order are different things (see src/modules/protection).
-const PROTECTION: { term: Text; meaning: Text }[] = [
-  {
-    term: { en: "Security deposit", fr: "Dépôt de garantie" },
-    meaning: { en: "A refundable hold on your card. It is not insurance.", fr: "Une retenue remboursable sur votre carte. Ce n'est pas une assurance." },
-  },
-  {
-    term: { en: "Vendor insurance", fr: "Assurance du vendeur" },
-    meaning: { en: "The store's own policy. It does not automatically cover your order.", fr: "La police de la boutique. Elle ne couvre pas automatiquement votre commande." },
-  },
-  {
-    term: { en: "Insured order", fr: "Commande assurée" },
-    meaning: { en: "Shown only when an insurer has confirmed cover for that specific order.", fr: "Affiché seulement lorsqu'un assureur a confirmé la couverture de cette commande précise." },
-  },
-];
-
 const Tick = () => (
   <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-kelp" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>
 );
-
-function Section({ id, title, action, children }: { id: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="page-x pt-16 sm:pt-20">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <h2 id={id} className="text-2xl font-bold sm:text-[28px]">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 type Shelf = { items: Card[]; total: number };
 
@@ -99,43 +69,8 @@ function HomeView({ locale, rent, buy, free, wanted }: { locale: Locale; rent: S
       </section>
       <HomeModes locale={locale} rent={rent} buy={buy} free={free} wanted={wanted} />
       <Suspense fallback={null}><HomeBanners fr={fr} /></Suspense>
-
-
       <Suspense fallback={null}><HomeFeatured locale={locale} /></Suspense>
       <Suspense fallback={null}><HomeCollections locale={locale} /></Suspense>
-
-      <Section id="protection" title={fr ? "La protection, en mots simples" : "Protection, in plain words"}>
-        <dl className="grid gap-6 border-t border-line pt-6 md:grid-cols-3 md:gap-10">
-          {PROTECTION.map((p) => (
-            <div key={p.term.en}>
-              <dt className="font-semibold">{t(p.term)}</dt>
-              <dd className="mt-1 text-zinc-600">{t(p.meaning)}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
-      <section aria-labelledby="sell" className="page-x py-16 sm:py-20">
-        <div className="grid overflow-hidden rounded-2xl bg-ink text-white md:grid-cols-2">
-          <div className="flex flex-col items-start justify-center gap-4 p-7 sm:p-12">
-            <h2 id="sell" className="text-[28px] font-bold leading-tight sm:text-4xl">{fr ? "Des choses à louer ou à vendre?" : "Have things to rent out or sell?"}</h2>
-            <p className="max-w-md text-lg text-zinc-300">
-              {fr
-                ? "Prenez quelques photos et c'est en ligne en une minute. Partagez-le sur Facebook ou Instagram. Vous gardez 90 % de chaque commande."
-                : "Snap a few photos and it's live in a minute. Share it to Facebook or Instagram. You keep 90% of every order, paid to your bank."}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-4">
-              <Link href="/post" className="press inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-ink hover:bg-zinc-100">
-                {fr ? "Publier un article" : "Post an item"}
-              </Link>
-              <Link href="/sell/onboarding" className="font-semibold text-white underline underline-offset-4">{fr ? "Ou ouvrir une boutique d'entreprise" : "Or open a business store"}</Link>
-            </div>
-          </div>
-          <div className="relative order-first min-h-52 md:order-none md:min-h-80">
-            <Image src="/images/sell-store.webp" alt={fr ? "La vitrine d'une boutique locale" : "A local shop front"} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-          </div>
-        </div>
-      </section>
     </>
   );
 }

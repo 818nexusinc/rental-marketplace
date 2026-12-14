@@ -1,23 +1,24 @@
-import { BrandMark, PluvoLogo } from "@/components/brand-mark";
+import { PluvoLogo } from "@/components/brand-mark";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import type { Brand } from "@/modules/content/content";
 
-/**
- * The site's logo: one uploaded in the Site editor, else the Pluvo wordmark (which already says
- * the name). `nameless` is the compact square mark for phones.
- */
-export function SiteLogo({ brand, fr, size = "md", nameless = false }: { brand: Brand; fr: boolean; size?: "sm" | "md" | "lg"; nameless?: boolean }) {
+/** Height of the logo in each spot. The logo already carries the name, so no text is shown beside it. */
+const HEIGHT = {
+  sm: "h-10", // footer
+  md: "h-14", // site editor previews
+  lg: "h-12", // phone and tablet header
+  xl: "h-16", // desktop header
+} as const;
+
+/** The site's logo: the one uploaded under Logo and branding, else the built-in Pluvo wordmark. */
+export function SiteLogo({ brand, fr, size = "md" }: { brand: Brand; fr: boolean; size?: keyof typeof HEIGHT; nameless?: boolean }) {
   const name = fr ? brand.name_fr : brand.name_en;
-  const h = size === "lg" ? "h-10" : size === "sm" ? "h-9" : "h-12";
+  const h = HEIGHT[size];
   if (brand.logo_path) {
     return (
-      <>
-        {/* eslint-disable-next-line @next/next/no-img-element -- small logo from public storage */}
-        <img src={publicStorageUrl(brand.logo_path, "site-assets")} alt={nameless || !brand.show_name ? name : ""} className={`${h} w-auto max-w-[11rem] object-contain`} />
-        {!nameless && brand.show_name ? <span>{name}</span> : null}
-      </>
+      // eslint-disable-next-line @next/next/no-img-element -- small logo from public storage
+      <img src={publicStorageUrl(brand.logo_path, "site-assets")} alt={name} className={`${h} w-auto max-w-[15rem] object-contain object-left`} />
     );
   }
-  if (nameless) return <><BrandMark className={size === "lg" ? "h-10 w-10" : "h-8 w-8"} /><span className="sr-only">{name}</span></>;
   return <PluvoLogo className={`${h} w-auto`} title={name} />;
 }

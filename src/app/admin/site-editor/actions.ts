@@ -35,7 +35,7 @@ export async function saveBrandTextAction(form: FormData) {
     name_fr: clip(form.get("name_fr"), 40) || DEFAULT_BRAND.name_fr,
     tagline_en: clip(form.get("tagline_en"), 160) || DEFAULT_BRAND.tagline_en,
     tagline_fr: clip(form.get("tagline_fr"), 160) || DEFAULT_BRAND.tagline_fr,
-    show_name: form.get("show_name") === "on",
+    show_name: false, // the header shows the logo only
   };
   await saveBrand(next);
   done("saved");
@@ -48,7 +48,7 @@ export async function saveLogoAction(form: FormData) {
   const db = createSupabaseAdminClient();
   if (form.get("remove") === "1") {
     if (cur.logo_path) await db.storage.from("site-assets").remove([cur.logo_path]);
-    await saveBrand({ ...cur, logo_path: null, show_name: true });
+    await saveBrand({ ...cur, logo_path: null });
     done("logo_removed");
   }
   const file = form.get("logo");
@@ -60,5 +60,5 @@ export async function saveLogoAction(form: FormData) {
   if (up.error) done(/bucket/i.test(up.error.message) ? "needs_migration" : "failed");
   await saveBrand({ ...cur, logo_path: path });
   if (cur.logo_path) await db.storage.from("site-assets").remove([cur.logo_path]);
-  done(logo.converted ? "logo_saved_svg" : "logo_saved");
+  done(logo.converted ? "logo_saved_svg" : logo.backgroundRemoved ? "logo_saved_clean" : "logo_saved");
 }

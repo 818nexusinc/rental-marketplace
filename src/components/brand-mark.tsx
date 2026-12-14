@@ -46,10 +46,21 @@ export const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 export function BrandBanner({ fr = false, className = "" }: { fr?: boolean; className?: string }) {
   return (
     <div className={`relative isolate overflow-hidden rounded-3xl bg-ink text-white ${className}`}>
-      <svg viewBox="0 0 360 140" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[70%] w-full">
-        <path d="M0 95 Q90 40 180 95 T360 60 V140 H0Z" fill="#0C7A7B" />
-        <path d="M0 130 Q130 50 220 110 T360 80 V140 H0Z" fill="#22C55E" />
-        <path d="M170 140 Q270 80 360 95 V140Z" fill="#FACC15" />
+      {/* Living waves: each layer is two identical periods wide and drifts by one period, so the loop
+          is seamless. Speeds and directions differ for depth (keyframes in globals.css). */}
+      <svg viewBox="0 0 360 140" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[70%] w-full overflow-hidden">
+        <g className="wave-bob" style={{ animationDuration: "7s" }}>
+          <path className="wave" style={{ animationDuration: "22s" }} fill="#0C7A7B"
+            d="M0 78 C60 44 120 44 180 78 S300 112 360 78 S480 44 540 78 S660 112 720 78 V140 H0Z" />
+        </g>
+        <g className="wave-bob" style={{ animationDuration: "9s", animationDelay: "-3s" }}>
+          <path className="wave wave-reverse" style={{ animationDuration: "15s" }} fill="#22C55E"
+            d="M0 104 C60 128 120 128 180 104 S300 80 360 104 S480 128 540 104 S660 80 720 104 V140 H0Z" />
+        </g>
+        <g className="wave-bob" style={{ animationDuration: "6s", animationDelay: "-1.5s" }}>
+          <path className="wave" style={{ animationDuration: "11s" }} fill="#FACC15"
+            d="M0 122 C60 106 120 106 180 122 S300 138 360 122 S480 106 540 122 S660 138 720 122 V140 H0Z" />
+        </g>
       </svg>
       <div className="flex flex-col gap-1 px-6 pb-24 pt-7 sm:px-10 sm:pb-28 sm:pt-9">
         <p className="font-display text-2xl font-bold sm:text-3xl">{fr ? "Plus de possibilités." : "More possibilities."}</p>

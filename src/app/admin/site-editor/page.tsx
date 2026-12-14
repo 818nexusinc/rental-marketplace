@@ -13,6 +13,7 @@ const NOTICES: Record<string, [string, string]> = {
   saved: ["Saved. The header and footer use it now.", "Enregistré. L'en-tête et le pied de page l'utilisent maintenant."], logo_saved: ["New logo saved. It shows across the site now.", "Nouveau logo enregistré. Il s'affiche maintenant partout sur le site."],
   logo_removed: ["Logo removed. The site uses the built-in mark again.", "Logo retiré. Le site utilise de nouveau le symbole intégré."], logo_missing: ["Choose an image first.", "Choisissez d'abord une image."],
   logo_too_big: ["That file is over 1 MB. Export a smaller PNG or WebP.", "Ce fichier dépasse 1 Mo. Exportez un PNG ou un WebP plus léger."], logo_type: ["Use an SVG, PNG, JPEG or WebP image.", "Utilisez une image SVG, PNG, JPEG ou WebP."],
+  logo_saved_clean: ["New logo saved. Its plain background was removed and the empty margins trimmed, so it sits cleanly in the header.", "Nouveau logo enregistré. Son arrière-plan uni a été retiré et les marges vides rognées, pour qu'il s'intègre proprement à l'en-tête."],
   logo_saved_svg: ["New logo saved. Your SVG was converted to a sharp PNG and shows across the site now.", "Nouveau logo enregistré. Votre SVG a été converti en PNG net et s'affiche maintenant partout sur le site."],
   logo_unsafe: ["That SVG contains scripts or links to other files, so it wasn't accepted. Export it again as a plain SVG (or a PNG) from your design tool.", "Ce SVG contient des scripts ou des liens vers d'autres fichiers; il n'a donc pas été accepté. Exportez-le de nouveau en SVG simple (ou en PNG) depuis votre outil de conception."],
   logo_unreadable: ["We couldn't read that SVG. Export it again from your design tool, or upload a PNG.", "Nous n'avons pas pu lire ce SVG. Exportez-le de nouveau depuis votre outil de conception, ou téléversez un PNG."],
@@ -40,16 +41,12 @@ async function Editor({ searchParams }: { searchParams: SP }) {
         <h2 id="preview" className="text-lg font-semibold">{t("Preview", "Aperçu")}</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-zinc-600">{t("Header, English", "En-tête, anglais")}</p>
-            <div className="flex h-[72px] items-center gap-2.5 rounded-2xl border border-line bg-white px-5 text-lg font-bold tracking-tight"><SiteLogo brand={brand} fr={false} /></div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-zinc-600">{t("Header, French", "En-tête, français")}</p>
-            <div className="flex h-[72px] items-center gap-2.5 rounded-2xl border border-line bg-white px-5 text-lg font-bold tracking-tight"><SiteLogo brand={brand} fr /></div>
+            <p className="text-sm text-zinc-600">{t("Header on a computer", "En-tête sur ordinateur")}</p>
+            <div className="flex h-[84px] items-center rounded-2xl border border-line bg-white px-5"><SiteLogo brand={brand} fr={fr} size="xl" /></div>
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-sm text-zinc-600">{t("Phone header", "En-tête sur téléphone")}</p>
-            <div className="flex h-[72px] items-center rounded-2xl border border-line bg-white px-5"><SiteLogo brand={brand} fr={fr} size="lg" nameless /></div>
+            <div className="flex h-[72px] items-center rounded-2xl border border-line bg-white px-5"><SiteLogo brand={brand} fr={fr} size="lg" /></div>
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-sm text-zinc-600">{t("Footer", "Pied de page")}</p>
@@ -70,7 +67,7 @@ async function Editor({ searchParams }: { searchParams: SP }) {
                 <input type="file" name="logo" accept="image/svg+xml,.svg,image/png,image/jpeg,image/webp" required
                   className="block w-full rounded-lg border border-dashed border-line-strong bg-fog p-3 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-ink file:px-3 file:py-2 file:font-semibold file:text-white" />
               </label>
-              <p className="text-sm text-zinc-600">{t("SVG, PNG, JPEG or WebP, up to 1 MB. SVG is best: it's converted to a sharp image automatically, with empty margins trimmed. For a PNG, use a transparent background, about 800 × 240 pixels. It's shown 36–48 pixels tall.", "SVG, PNG, JPEG ou WebP, jusqu'à 1 Mo. Le SVG est idéal : il est converti automatiquement en image nette, sans les marges vides. Pour un PNG, utilisez un fond transparent, environ 800 × 240 pixels. Il est affiché à 36–48 pixels de haut.")}</p>
+              <p className="text-sm text-zinc-600">{t("SVG, PNG, JPEG or WebP, up to 1 MB. Empty margins are trimmed and a plain background colour is removed automatically. SVG gives the sharpest result. It's shown about 64 pixels tall on computers and 48 on phones.", "SVG, PNG, JPEG ou WebP, jusqu'à 1 Mo. Les marges vides sont rognées et un arrière-plan uni est retiré automatiquement. Le SVG donne le résultat le plus net. Il est affiché à environ 64 pixels de haut sur ordinateur et 48 sur téléphone.")}</p>
               <button className="press inline-flex h-11 w-fit items-center rounded-lg bg-ink px-5 font-semibold text-white hover:bg-zinc-800">{t("Save logo", "Enregistrer le logo")}</button>
             </form>
             {brand.logo_path ? (
@@ -88,7 +85,7 @@ async function Editor({ searchParams }: { searchParams: SP }) {
               <label className="flex flex-col gap-1.5 text-sm font-medium">Nom du site (français)<input name="name_fr" defaultValue={brand.name_fr} maxLength={40} required lang="fr-CA" className={field} /></label>
               <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2">{t("Tagline (English)", "Slogan (anglais)")}<input name="tagline_en" defaultValue={brand.tagline_en} maxLength={160} className={field} /></label>
               <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2">Slogan (français)<input name="tagline_fr" defaultValue={brand.tagline_fr} maxLength={160} lang="fr-CA" className={field} /></label>
-              <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2"><input type="checkbox" name="show_name" defaultChecked={brand.show_name} className="size-4" /> {t("Show the name next to the logo (turn off if the logo already contains the name)", "Afficher le nom à côté du logo (désactivez si le logo contient déjà le nom)")}</label>
+              <p className="text-sm text-zinc-600 sm:col-span-2">{t("The name is used for search engines, emails and screen readers. The header shows the logo only.", "Le nom sert aux moteurs de recherche, aux courriels et aux lecteurs d'écran. L'en-tête n'affiche que le logo.")}</p>
               <button className="press inline-flex h-11 w-fit items-center rounded-lg bg-ink px-5 font-semibold text-white hover:bg-zinc-800">{t("Save", "Enregistrer")}</button>
             </form>
           </section>

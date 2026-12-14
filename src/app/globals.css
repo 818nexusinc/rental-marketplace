@@ -290,6 +290,12 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
   --band-card-img: clamp(5.5rem, calc(var(--band-h) * 0.24), 12rem);
   height: var(--band-h);
   scroll-margin-top: var(--site-header-h);
+  /* A soft wash of the band's own colour that blends into the bands above and below, so moving
+     from Rent to Buy to Give away to Wanted is one continuous surface instead of hard edges. */
+  --wash: color-mix(in oklab, var(--tint, #fff) 55%, #fff);
+  --wash-top: color-mix(in oklab, color-mix(in oklab, var(--tint-prev, #fff) 55%, #fff), var(--wash));
+  --wash-bottom: color-mix(in oklab, color-mix(in oklab, var(--tint-next, #fff) 55%, #fff), var(--wash));
+  background: linear-gradient(180deg, var(--wash-top) 0%, var(--wash) 22%, var(--wash) 78%, var(--wash-bottom) 100%);
 }
 @media (min-width: 64rem) {
   .band {
@@ -298,3 +304,37 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
     --band-card-img: calc((var(--band-h) - 3rem - 3.75rem - 1.25rem - 10.5rem) / 2);
   }
 }
+
+/* Home: scrolling settles each full-screen section neatly under the menu. "proximity" only nudges
+   when a section is already close, so people are never trapped mid-scroll. */
+html:has(main .band) {
+  scroll-snap-type: y proximity;
+  scroll-padding-top: var(--site-header-h);
+  scroll-padding-bottom: var(--tab-bar-h, 0px);
+  scroll-behavior: smooth;
+}
+main .band, main .fit-screen { scroll-snap-align: start; }
+
+/* Bands rise gently into place as they scroll into view: the story panel first, the cards just after. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .band > div > * {
+      animation: band-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .band > div > *:nth-child(2) { animation-range: entry 10% entry 100%; }
+  }
+}
+@keyframes band-rise {
+  from { opacity: 0.25; transform: translateY(2.5rem) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Footer banner waves (BrandBanner): drift sideways forever and bob gently. */
+.wave { transform-box: fill-box; animation: wave-drift 20s linear infinite; will-change: transform; }
+.wave-reverse { animation-direction: reverse; }
+.wave-bob { transform-box: fill-box; animation: wave-bob 7s ease-in-out infinite; }
+@keyframes wave-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes wave-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .wave, .wave-bob { animation: none; } }

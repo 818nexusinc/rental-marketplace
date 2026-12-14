@@ -12,6 +12,9 @@ const PER_BAND = 12;
 /** Card photos sized so the band fits the screen: one row on phones and tablets, two on desktop (.band in globals.css). */
 const CARD_IMG = "w-full h-[var(--band-card-img)]";
 
+/** Soft colour each band is washed in. */
+const TINT: Record<string, string> = { rent: "var(--color-rent-soft)", buy: "var(--color-buy-soft)", free: "var(--color-give-soft)", want: "var(--color-want-soft)" };
+
 type Text = { en: string; fr: string };
 type Mode = "rent" | "buy" | "free" | "want";
 
@@ -158,7 +161,9 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
           : { text: "text-ink", soft: "text-ink/85", tag: "bg-white/55", step: "bg-white/45", num: "bg-ink text-white", solid: "bg-ink text-white hover:bg-zinc-800", dot: "bg-white text-ink", ghost: "border-ink/60 text-ink hover:border-ink hover:bg-white/25" };
         return (
           <section key={b.mode} aria-labelledby={id}
-            className={`band page-x flex items-stretch py-4 sm:py-5 lg:py-6 ${i > 0 ? "border-t border-line" : ""}`}>
+            // Each band is washed in its own soft colour and blends into its neighbours (.band in globals.css).
+            style={{ "--tint": TINT[b.mode], "--tint-prev": i > 0 ? TINT[BANDS[i - 1].mode] : "#fff", "--tint-next": i < BANDS.length - 1 ? TINT[BANDS[i + 1].mode] : "#fff" } as React.CSSProperties}
+            className="band page-x flex items-stretch py-4 sm:py-5 lg:py-6">
             <div className="grid h-full min-h-0 w-full grid-rows-[minmax(0,1fr)_auto] gap-4 sm:gap-5 lg:grid-cols-12 lg:grid-rows-1 lg:gap-10">
               {/* The story panel: always on the left, in the section's own colour. */}
               <article className={`flex min-h-0 flex-col overflow-hidden rounded-3xl shadow-card lg:col-span-5 lg:h-full ${p.text} ${b.panel}`}>
