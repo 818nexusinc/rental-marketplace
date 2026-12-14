@@ -32,7 +32,7 @@ const schema = z.object({
   /** Transactional email via Resend. sandbox = only EMAIL_TEST_RECIPIENTS get mail; production needs founder approval. */
   RESEND_MODE: mode,
   RESEND_API_KEY: z.string().optional(),
-  /** Sender, e.g. "Rental Marketplace <hello@yourdomain.ca>". Default onboarding@resend.dev only reaches the Resend account's own address. */
+  /** Sender, e.g. "Pluvo <hello@yourdomain.ca>". Default onboarding@resend.dev only reaches the Resend account's own address. */
   EMAIL_FROM: z.string().optional(),
   /** Comma-separated addresses allowed to receive email in sandbox mode. */
   EMAIL_TEST_RECIPIENTS: z.string().optional(),

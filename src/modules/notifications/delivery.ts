@@ -9,7 +9,7 @@ import type { IntegrationMode } from "@/modules/integrations/types";
  */
 export interface EmailConfig { mode: IntegrationMode; apiKey: string | null; from: string; testRecipients: Set<string> }
 
-export const DEFAULT_FROM = "Rental Marketplace <onboarding@resend.dev>";
+export const DEFAULT_FROM = "Pluvo <onboarding@resend.dev>";
 
 export function emailConfig(env: Record<string, string | undefined> = process.env): EmailConfig {
   const mode = modeFromEnv(env.RESEND_MODE);

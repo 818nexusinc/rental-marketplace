@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { SiteLogo } from "@/components/site-logo";
+import { BrandBanner } from "@/components/brand-mark";
 import { LanguageSwitch } from "@/components/language-switch";
 import { requestLocale } from "@/lib/locale";
 import type { Locale } from "@/modules/sharing/format";
@@ -14,6 +15,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {}, br
   const l = fr ? "&lang=fr" : "";
   return (
     <div className="page-x py-12 text-[15px]">
+      <BrandBanner fr={fr} className="mb-12" />
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
           <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><SiteLogo brand={brand} fr={fr} size="sm" /></span>

@@ -1,3 +1,4 @@
+import { LOGO_DATA_URL } from "@/components/brand-mark";
 import { ImageResponse } from "next/og";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { formatCad } from "@/modules/sharing/format";
@@ -25,13 +26,15 @@ export default async function Image({ params }: { params: Promise<{ code: string
         {photo ? (
           <img src={photo} alt="" width={630} height={630} style={{ objectFit: "cover" }} />
         ) : (
-          <div style={{ display: "flex", width: 630, height: 630, background: "#ecfdf5" }} />
+          <div style={{ display: "flex", width: 630, height: 630, background: "#E0F3F0" }} />
         )}
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: 48, width: 570, gap: 20 }}>
-          <div style={{ fontSize: 52, fontWeight: 700, color: "#18181b", lineHeight: 1.1 }}>{title}</div>
-          <div style={{ fontSize: 32, color: "#047857" }}>{prices}</div>
-          {l ? <div style={{ fontSize: 26, color: "#52525b" }}>{[l.vendor_name, l.vendor_city].filter(Boolean).join(" · ")}</div> : null}
-          {verified ? <div style={{ fontSize: 24, color: "#065f46" }}>✓ Verified vendor</div> : null}
+          <div style={{ fontSize: 52, fontWeight: 700, color: "#0B2636", lineHeight: 1.1 }}>{title}</div>
+          <div style={{ fontSize: 32, color: "#0C7A7B" }}>{prices}</div>
+          {l ? <div style={{ fontSize: 26, color: "#475569" }}>{[l.vendor_name, l.vendor_city].filter(Boolean).join(" · ")}</div> : null}
+          {verified ? <div style={{ fontSize: 24, color: "#15803D" }}>✓ Verified vendor</div> : null}
+          {/* eslint-disable-next-line @next/next/no-img-element -- rendered to an image, not a page */}
+          <img src={LOGO_DATA_URL} alt="Pluvo" width={168} height={100} style={{ marginTop: 12 }} />
         </div>
       </div>
     ),

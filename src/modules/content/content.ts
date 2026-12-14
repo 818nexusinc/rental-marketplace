@@ -14,14 +14,14 @@ export interface Brand { name_en: string; name_fr: string; tagline_en: string; t
 export interface SiteSettings { banners: Banner[]; theme: Theme; nav_header: NavLink[]; nav_footer: NavLink[]; social: Record<string, string>; seo: SeoDefaults; brand: Brand }
 
 export const DEFAULT_BRAND: Brand = {
-  name_en: "Rental Marketplace", name_fr: "Marché de location",
-  tagline_en: "Rent, buy or give away with checked members and local stores across New Brunswick.",
-  tagline_fr: "Louez, achetez ou donnez auprès de membres vérifiés et de boutiques locales partout au Nouveau-Brunswick.",
+  name_en: "Pluvo", name_fr: "Pluvo",
+  tagline_en: "Rent, buy, give away or ask for things with checked members and local stores across New Brunswick.",
+  tagline_fr: "Louez, achetez, donnez ou demandez auprès de membres vérifiés et de boutiques locales partout au Nouveau-Brunswick.",
   logo_path: null, show_name: true,
 };
 
 const DEFAULTS: SiteSettings = { banners: [], theme: "none", nav_header: [], nav_footer: [], social: {}, brand: DEFAULT_BRAND,
-  seo: { title_en: "Rental Marketplace", title_fr: "Marché de location", description_en: "", description_fr: "" } };
+  seo: { title_en: "Pluvo", title_fr: "Pluvo", description_en: "", description_fr: "" } };
 
 export async function siteSettings(): Promise<SiteSettings> {
   "use cache";
@@ -31,7 +31,10 @@ export async function siteSettings(): Promise<SiteSettings> {
   const out = { ...DEFAULTS } as Record<string, unknown>;
   if (error) return DEFAULTS; // database not migrated yet: plain defaults
   for (const r of data ?? []) out[r.key as string] = r.value;
-  out.brand = { ...DEFAULT_BRAND, ...((out.brand as Partial<Brand> | undefined) ?? {}) };
+  const saved = (out.brand as Partial<Brand> | undefined) ?? {};
+  // The pre-Pluvo working name (0074's starting row) counts as "not set": the Pluvo defaults apply.
+  const legacy = saved.name_en === "Rental Marketplace" && !saved.logo_path;
+  out.brand = legacy ? DEFAULT_BRAND : { ...DEFAULT_BRAND, ...saved };
   return out as unknown as SiteSettings;
 }
 

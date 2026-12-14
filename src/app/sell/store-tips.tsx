@@ -22,7 +22,7 @@ export async function StoreTips({ orgId, fr }: { orgId: string; fr: boolean }) {
     <section aria-labelledby="tips" className="flex flex-col gap-3 rounded-2xl border border-rent/25 bg-rent-soft p-5 sm:p-6">
       <h2 id="tips" className="flex items-center gap-2 font-semibold text-ink">
         <svg viewBox="0 0 20 20" className="size-5 text-rent" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9ZM8 16.5h4" /></svg>
-        {fr ? "Conseils de l'équipe" : "Tips from the marketplace team"}
+        {fr ? "Conseils de l'équipe Pluvo" : "Tips from the Pluvo team"}
       </h2>
       <ul className="flex flex-col gap-3">
         {tips.map((tip) => (

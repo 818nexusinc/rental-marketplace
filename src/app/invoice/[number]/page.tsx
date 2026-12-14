@@ -26,7 +26,7 @@ async function InvoicePage({ params }: { params: Params }) {
     <article className="mx-auto flex max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-white p-8 print:border-0 print:p-0">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-zinc-500">{t("Rental Marketplace", "Marché de location")}</p>
+          <p className="text-sm text-zinc-500">Pluvo</p>
           <h1 className="text-3xl font-semibold">{t("Invoice", "Facture")}</h1>
           {inv.isSandbox ? <p className="text-sm font-semibold text-warn">{t("Test order: not a real charge", "Commande test : aucun vrai paiement")}</p> : null}
         </div>

@@ -1,15 +1,50 @@
-# Design system: Marketplace
+# Design system: Pluvo
 
-Approved by the founder on 2026-12-09 (replaces "Buoy and Tide", which read as too playful).
-Prototype: https://claude.ai/artifact/HCy9aGFfLZRb1WB2vBQtJi
+Pluvo Brand Identity v1.0, from the founder on 2026-12-13 (replaces the "Marketplace" working design).
+Slogan: "More possibilities. Value never stands still." / « Plus de possibilités. La valeur ne reste jamais immobile. »
 
-A calm, trustworthy multi-vendor marketplace in the family people already know: search always in
-reach, the three ways to trade (Rent, Buy, Give away) always one tap away, real photos doing the
-talking, and little else competing with them.
+The same structure as before (search always in reach, the ways to trade one tap away, real photos
+doing the talking), now in Pluvo's colours, type and logo.
 
 Tokens live in `src/app/globals.css` (`@theme`). Use the names, never raw hex values.
 
+## Logo and icons
+
+- Wordmark: `PluvoLogo` in `src/components/brand-mark.tsx` ("pluvo", three rays in teal, green and
+  yellow, teal smile). The letters are outlines (Liberation Sans Bold, metric-identical to the Arial
+  in the supplied file), so it renders the same everywhere. Static copy: `public/images/pluvo-logo.svg`.
+- Mark: `BrandMark`, the favicon "p" with its rays on a navy tile; phone header, favicon
+  (`src/app/icon.svg`, `favicon.ico`) and app icon (`apple-icon.png`).
+- Banner: `BrandBanner`, navy band with the slogan and the three waves (top of the footer).
+- A logo uploaded in Staff › Site editor replaces the wordmark; with none, the Pluvo wordmark shows.
+
+## Type
+
+Headings (h1–h3, `.font-display`): Poppins 500–700. Body: Inter. Loaded with next/font.
+
 ## Colour
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `ink` | #0B2636 | Navy: text, dark buttons, dark panels |
+| `fog` | #F1F5F9 | Cloud: quiet panels, footer, empty photo slots |
+| `zinc-600` | #475569 | Slate: secondary text |
+| `line` / `line-strong` | #E2E8F0 / #CBD5E1 | Hairlines, card and input borders |
+| `rent` / `-dark` / `-soft` | #0C7A7B / #095F60 / #E0F3F0 | Rent; also links and the main action. Takes white text |
+| `buy` / `-dark` / `-soft` | #22C55E / #15803D / #DCFCE7 | Buy. Bright fill takes navy text; `-dark` is the text colour |
+| `give` / `-dark` / `-soft` | #FACC15 / #854D0E / #FEF9C3 | Give away. Navy text on the fill; `-dark` for words |
+| `want` / `-dark` / `-soft` | #FF6B6B / #BE3434 / #FFE4E6 | Requests ("Wanted"). Navy text on the fill; `-dark` for words |
+| `kelp` / `warn` / `danger` / `info` | #15803D / #854D0E / #B91C1C / #1D4ED8 | Success, warning, error, info |
+
+Contrast rules (enforced in globals.css): `text-buy`, `text-give` and `text-want` render in the
+`-dark` shade; `bg-buy|give|want` with `text-white` renders navy text; on Buy and Give pages the
+accent buttons carry navy text.
+
+Radii: 6 / 12 / 16 / 24 px (Tailwind `md`, `lg`–`xl`, `2xl`, `3xl`). Touch targets at least 44 px.
+Motion: 150 ms fast, 250 ms normal.
+
+## Previous working design (2026-12-09, superseded)
+
 
 | Token | Value | Role |
 | --- | --- | --- |

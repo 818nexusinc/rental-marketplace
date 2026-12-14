@@ -35,7 +35,7 @@ export async function buildDataExport(user: { id: string; email: string | null }
     data: {
       generated_at: new Date().toISOString(),
       account: { id: user.id, email: user.email },
-      note: "Your data on the marketplace. Card numbers are held by Stripe, not by us; ID images are held by Stripe Identity. Ask us if anything is missing or wrong.",
+      note: "Your data on Pluvo. Card numbers are held by Stripe, not by us; ID images are held by Stripe Identity. Ask us if anything is missing or wrong.",
       ...Object.fromEntries(sections),
     } as DataExport,
   };

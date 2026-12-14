@@ -151,36 +151,41 @@ export function HomeModes({ locale, rent, buy, free, wanted }: {
         const count = d.listings?.length ?? d.requests?.length ?? 0;
         const showAll = withLang(b.href);
         const id = `band-${b.mode}`;
+        // Teal takes white text; the bright brand colours (green, yellow, coral) take navy.
+        const light = b.mode === "rent";
+        const p = light
+          ? { text: "text-white", soft: "text-white/90", tag: "bg-white/20", step: "bg-white/12", num: `bg-white ${b.ink}`, solid: `bg-white hover:bg-zinc-100 ${b.ink}`, dot: "bg-rent text-white", ghost: "border-white/70 text-white hover:border-white hover:bg-white/10" }
+          : { text: "text-ink", soft: "text-ink/85", tag: "bg-white/55", step: "bg-white/45", num: "bg-ink text-white", solid: "bg-ink text-white hover:bg-zinc-800", dot: "bg-white text-ink", ghost: "border-ink/60 text-ink hover:border-ink hover:bg-white/25" };
         return (
           <section key={b.mode} aria-labelledby={id}
             className={`band page-x py-10 sm:py-14 lg:flex lg:h-[var(--band-h)] lg:items-stretch lg:py-6 ${i > 0 ? "border-t border-line" : ""}`}>
             <div className="grid w-full gap-6 lg:grid-cols-12 lg:gap-10">
               {/* The story panel: always on the left, in the section's own colour. */}
-              <article className={`flex flex-col overflow-hidden rounded-3xl text-white shadow-card lg:col-span-5 lg:h-full ${b.panel}`}>
+              <article className={`flex flex-col overflow-hidden rounded-3xl shadow-card lg:col-span-5 lg:h-full ${p.text} ${b.panel}`}>
                 <FeatureSlides label={t(b.title)} className="aspect-[16/11] lg:aspect-auto lg:min-h-0 lg:flex-1"
                   images={b.images.map((img) => ({ src: img.src, alt: t(img.alt), caption: t(img.caption) }))} />
                 <div className="flex shrink-0 flex-col gap-4 p-6 lg:gap-3 lg:p-6 xl:p-7 lg:[@media(max-height:820px)]:p-5">
                   <div className="flex flex-col gap-1.5">
-                    <span className="inline-flex w-fit items-center rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">{t(b.label)}</span>
+                    <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${p.tag}`}>{t(b.label)}</span>
                     <h2 id={id} className="text-3xl font-bold leading-tight lg:text-[1.75rem] xl:text-[2rem]">{t(b.title)}</h2>
-                    <p className="text-[17px] leading-relaxed text-white/90 lg:text-base lg:[@media(max-height:820px)]:hidden">{t(b.line)}</p>
+                    <p className={`text-[17px] leading-relaxed lg:text-base lg:[@media(max-height:820px)]:hidden ${p.soft}`}>{t(b.line)}</p>
                   </div>
                   <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label={fr ? "Comment ça marche" : "How it works"}>
                     {b.steps.map((step, n) => (
-                      <li key={n} className="flex items-start gap-2.5 rounded-xl bg-white/12 p-2.5">
-                        <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full bg-white text-sm font-bold ${b.ink}`}>{n + 1}</span>
+                      <li key={n} className={`flex items-start gap-2.5 rounded-xl p-2.5 ${p.step}`}>
+                        <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${p.num}`}>{n + 1}</span>
                         <span className="text-sm font-medium leading-snug lg:[@media(max-height:820px)]:text-[13px]">{t(step)}</span>
                       </li>
                     ))}
                   </ol>
                   <div className="flex flex-wrap gap-3">
-                    <Link href={showAll} className={`press inline-flex h-11 items-center gap-2 rounded-full bg-white pl-5 pr-1.5 font-semibold hover:bg-zinc-100 ${b.ink}`}>
+                    <Link href={showAll} className={`press inline-flex h-11 items-center gap-2 rounded-full pl-5 pr-1.5 font-semibold ${p.solid}`}>
                       {fr ? "Tout voir" : "Show all"}{d.total ? <span className="text-sm font-medium opacity-80">({d.total})</span> : null}
-                      <span aria-hidden="true" className={`grid size-8 place-items-center rounded-full text-white ${b.chip}`}>
+                      <span aria-hidden="true" className={`grid size-8 place-items-center rounded-full ${p.dot}`}>
                         <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>
                       </span>
                     </Link>
-                    <Link href={b.actionHref} className="press inline-flex h-11 items-center rounded-full border-2 border-white/70 px-5 font-semibold text-white hover:border-white hover:bg-white/10">
+                    <Link href={b.actionHref} className={`press inline-flex h-11 items-center rounded-full border-2 px-5 font-semibold ${p.ghost}`}>
                       {t(b.action)}
                     </Link>
                   </div>

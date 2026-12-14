@@ -24,11 +24,11 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ code: s
   const photo = listing.photo_paths?.[0] ? publicStorageUrl(listing.photo_paths[0]) : null;
   const html = `<!doctype html><html lang="${fr ? "fr" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${esc(listing.title)}</title>
-<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#18202b}
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0b2636}
 a{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid #e2e5ea;border-radius:12px;text-decoration:none;color:inherit;background:#fff}
-a:hover{border-color:#18202b}img{width:88px;height:88px;object-fit:cover;border-radius:8px;flex:none;background:#f3f4f6}
+a:hover{border-color:#0b2636}img{width:88px;height:88px;object-fit:cover;border-radius:8px;flex:none;background:#f1f5f9}
 .t{font-weight:600;font-size:15px;line-height:1.3;margin:0 0 4px}.m{font-size:13px;color:#566070;margin:0}.p{font-weight:700;font-size:15px;margin:6px 0 0}
-.c{margin-top:6px;display:inline-block;font-size:13px;font-weight:600;color:#1d4ed8}</style></head>
+.c{margin-top:6px;display:inline-block;font-size:13px;font-weight:600;color:#0c7a7b}</style></head>
 <body><a href="${esc(url)}" target="_blank" rel="noopener">${photo ? `<img src="${esc(photo)}" alt="">` : ""}<div>
 <p class="t">${esc(listing.title)}</p><p class="m">${esc(listing.vendor_name)}${listing.vendor_city ? ` · ${esc(listing.vendor_city)}` : ""}</p>
 <p class="p">${esc(price)}</p><span class="c">${listing.daily_rate_cents != null ? (fr ? "Voir les dates →" : "Check dates →") : (fr ? "Voir l'article →" : "View item →")}</span></div></a></body></html>`;

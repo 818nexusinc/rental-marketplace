@@ -26,7 +26,7 @@ export function BrowseMap({ points, fr }: { points: MapPoint[]; fr: boolean }) {
         const { lat, lng } = g[0];
         bounds.push([lat, lng]);
         const html = g.map((p) => `<a href="/l/${encodeURIComponent(p.code)}" style="display:block;font-weight:600">${escape(p.title)}</a><span>${escape(p.price)}</span>`).join("<hr style='margin:4px 0'/>");
-        L.circleMarker([lat, lng], { radius: 9 + Math.min(g.length, 6), color: "#1D4ED8", weight: 2, fillOpacity: 0.35 }).bindPopup(html).addTo(map);
+        L.circleMarker([lat, lng], { radius: 9 + Math.min(g.length, 6), color: "#0C7A7B", weight: 2, fillOpacity: 0.35 }).bindPopup(html).addTo(map);
       }
       if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
       else map.setView([46.09, -64.78], 10); // Moncton

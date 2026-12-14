@@ -1,75 +1,86 @@
 @import "tailwindcss";
 
 /*
- * "Marketplace" design system (approved by Dolly 2026-12-09). Values and roles are in DESIGN.md.
+ * Pluvo Brand Identity v1.0 (founder, 2026-12-13). Values and roles are in DESIGN.md.
  * Pages use these names (bg-rent, text-ink, border-line…), never raw hex values.
+ * The bright trade colours (buy green, give yellow, request coral) carry navy text; teal carries white.
+ * Text on white uses each colour's "-dark" (the brand's text colour); see the .text-* rules below.
  */
 @theme {
-  /* Text, dark buttons and dark panels. */
-  --color-ink: #18202b;
-  /* Page shell, quiet panels, input fills. */
-  --color-fog: #f3f4f6;
+  /* Navy: text, dark buttons and dark panels. */
+  --color-ink: #0b2636;
+  /* Cloud: page shell, quiet panels, input fills. */
+  --color-fog: #f1f5f9;
   /* Hairlines and borders. */
-  --color-line: #e2e5ea;
-  --color-line-strong: #cfd4dc;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
 
-  /* The three ways to trade. Each mark appears as a small coloured square or a soft pill. */
-  --color-rent: #1d4ed8; /* also links and primary actions */
-  --color-rent-dark: #1840b0;
-  --color-rent-soft: #eaf0fd;
-  --color-buy: #c2410c;
-  --color-buy-dark: #9a3412;
-  --color-buy-soft: #fdeee6;
-  --color-give: #0f766e;
-  --color-give-dark: #115e59;
-  --color-give-soft: #e2f4f1;
-  --color-want: #6d28d9; /* "Wanted" requests */
-  --color-want-dark: #5b21b6;
-  --color-want-soft: #f1eafd;
-  /* The colour of the section you're in: blue by default, set by .theme-rent/.theme-buy/.theme-give. */
-  --color-accent: #1d4ed8;
-  --color-accent-dark: #1840b0;
-  --color-accent-soft: #eaf0fd;
-  /* Verified, success, money in. */
-  --color-kelp: #0b7a55;
-  --color-kelp-soft: #e3f4ec;
-  --color-warn: #b45309;
-  --color-warn-soft: #fef3c7;
+  /* The ways to trade: rent (teal), buy (green), give (yellow), requests (coral). */
+  --color-rent: #0c7a7b; /* also links and primary actions */
+  --color-rent-dark: #095f60;
+  --color-rent-soft: #e0f3f0;
+  --color-buy: #22c55e;
+  --color-buy-dark: #15803d;
+  --color-buy-soft: #dcfce7;
+  --color-give: #facc15;
+  --color-give-dark: #854d0e;
+  --color-give-soft: #fef9c3;
+  --color-want: #ff6b6b; /* "Wanted" requests */
+  --color-want-dark: #be3434;
+  --color-want-soft: #ffe4e6;
+  /* The colour of the section you're in: teal by default, set by .theme-rent/.theme-buy/.theme-give. */
+  --color-accent: #0c7a7b;
+  --color-accent-dark: #095f60;
+  --color-accent-soft: #e0f3f0;
+  /* Semantic: success, warning, error, info. */
+  --color-kelp: #15803d;
+  --color-kelp-soft: #dcfce7;
+  --color-warn: #854d0e;
+  --color-warn-soft: #fef9c3;
   --color-danger: #b91c1c;
-  --color-danger-soft: #fdecec;
-  --color-focus: #1d4ed8;
+  --color-danger-soft: #fee2e2;
+  --color-info: #1d4ed8;
+  --color-focus: #0c7a7b;
+  --color-coral: #ff6b6b;
 
-  /* Neutral greys. Tailwind's zinc is re-pointed so older pages pick up the new greys. */
-  --color-zinc-50: #f7f8f9;
-  --color-zinc-100: #f3f4f6;
-  --color-zinc-200: #e2e5ea;
-  --color-zinc-300: #cfd4dc;
-  --color-zinc-400: #9aa1ac;
-  --color-zinc-500: #6b7380;
-  --color-zinc-600: #566070;
-  --color-zinc-700: #3d4654;
-  --color-zinc-800: #2a3240;
-  --color-zinc-900: #18202b;
-  --color-zinc-950: #0f141b;
-  /* Older pages used emerald for actions; it maps to the action blue. */
-  --color-emerald-50: #f2f6fe;
-  --color-emerald-100: #eaf0fd;
-  --color-emerald-200: #c9d8fa;
-  --color-emerald-300: #9bb6f4;
-  --color-emerald-400: #6690ea;
-  --color-emerald-500: #3a68e4;
-  --color-emerald-600: #2559de;
-  --color-emerald-700: #1d4ed8;
-  --color-emerald-800: #1840b0;
-  --color-emerald-900: #15348a;
-  --color-emerald-950: #0e2360;
+  /* Neutral greys (slate). Tailwind's zinc is re-pointed so older pages pick up the brand greys. */
+  --color-zinc-50: #f8fafc;
+  --color-zinc-100: #f1f5f9;
+  --color-zinc-200: #e2e8f0;
+  --color-zinc-300: #cbd5e1;
+  --color-zinc-400: #94a3b8;
+  --color-zinc-500: #64748b;
+  --color-zinc-600: #475569;
+  --color-zinc-700: #334155;
+  --color-zinc-800: #1e293b;
+  --color-zinc-900: #0b2636;
+  --color-zinc-950: #071a25;
+  /* Older pages used emerald for actions; it maps to the action teal. */
+  --color-emerald-50: #f0f9f8;
+  --color-emerald-100: #e0f3f0;
+  --color-emerald-200: #b9e3de;
+  --color-emerald-300: #86cdc8;
+  --color-emerald-400: #4fb0ad;
+  --color-emerald-500: #23928f;
+  --color-emerald-600: #0f8586;
+  --color-emerald-700: #0c7a7b;
+  --color-emerald-800: #095f60;
+  --color-emerald-900: #074a4b;
+  --color-emerald-950: #042f30;
+
+  /* Radii: brand sm 6 / md 12 / lg 16 / xl 24 (Tailwind md, lg–xl, 2xl, 3xl). */
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-ink: 0 10px 30px rgb(24 32 43 / 0.1);
-  --shadow-ink-sm: 0 1px 3px rgb(24 32 43 / 0.12);
-  --shadow-card: 0 1px 2px rgb(24 32 43 / 0.06), 0 8px 24px rgb(24 32 43 / 0.06);
+  --shadow-ink: 0 10px 30px rgb(11 38 54 / 0.1);
+  --shadow-ink-sm: 0 1px 3px rgb(11 38 54 / 0.12);
+  --shadow-card: 0 1px 2px rgb(11 38 54 / 0.06), 0 8px 24px rgb(11 38 54 / 0.06);
 
   --animate-enter: enter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
@@ -217,8 +228,11 @@
 
 /* Each way to trade has its own colour, so people can tell where they are. */
 .theme-rent { --color-accent: var(--color-rent); --color-accent-dark: var(--color-rent-dark); --color-accent-soft: var(--color-rent-soft); }
-.theme-buy { --color-accent: var(--color-buy); --color-accent-dark: var(--color-buy-dark); --color-accent-soft: var(--color-buy-soft); }
-.theme-give { --color-accent: var(--color-give); --color-accent-dark: var(--color-give-dark); --color-accent-soft: var(--color-give-soft); }
+.theme-buy { --color-accent: var(--color-buy); --color-accent-dark: #16a34a; --color-accent-soft: var(--color-buy-soft); --on-accent: var(--color-ink); --accent-text: var(--color-buy-dark); }
+.theme-give { --color-accent: var(--color-give); --color-accent-dark: #eab308; --color-accent-soft: var(--color-give-soft); --on-accent: var(--color-ink); --accent-text: var(--color-give-dark); }
+/* Bright accents (buy, give) carry navy text; words in the accent colour use its readable shade. */
+.bg-accent.text-white, .hover\:bg-accent-dark.text-white { color: var(--on-accent, #fff); }
+.text-accent { color: var(--accent-text, var(--color-accent)); }
 
 @layer components {
   /* The small square that says how an item is traded. */
@@ -274,3 +288,14 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
   --band-card-img: calc((var(--band-h) - 3rem - 3.75rem - 1.25rem - 10.5rem) / 2);
   scroll-margin-top: var(--site-header-h);
 }
+
+/* Pluvo: headings in Poppins, body in Inter. */
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+/* The bright trade colours are too light for words on white: text uses the brand's text colour. */
+.text-buy { color: var(--color-buy-dark); }
+.text-give { color: var(--color-give-dark); }
+.text-want { color: var(--color-want-dark); }
+/* Fills with bright colours carry navy text, even where older markup says text-white. */
+.bg-buy.text-white, .bg-give.text-white, .bg-want.text-white { color: var(--color-ink); }
+.peer:checked ~ .peer-checked\:bg-buy, .peer:checked ~ .peer-checked\:bg-give { color: var(--color-ink); }
+:root { --transition-fast: 150ms; --transition-normal: 250ms; --touch-target-min: 44px; }

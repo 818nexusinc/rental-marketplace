@@ -10,5 +10,5 @@ export type DataExport = {
 } & Record<(typeof EXPORT_SECTIONS)[number], unknown[]>;
 
 export function exportFilename(now = new Date()): string {
-  return `my-marketplace-data-${now.toISOString().slice(0, 10)}.json`;
+  return `my-pluvo-data-${now.toISOString().slice(0, 10)}.json`;
 }

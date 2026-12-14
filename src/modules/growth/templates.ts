@@ -222,25 +222,25 @@ export function outreachDrafts(ctx: GrowthContext): DraftInput[] {
   const out: DraftInput[] = [];
   const pitch: Record<string, string> = {
     rental_business: "You already rent things out. Listing here puts your catalogue in front of people searching nearby, with bookings, deposits and payouts handled in the app. There's no monthly fee: we keep 10% of completed orders.",
-    retailer: "Shoppers nearby use the marketplace to buy and rent locally. Listing your stock takes minutes, payments are handled in the app, and there's no monthly fee: we keep 10% of completed orders.",
+    retailer: "Shoppers nearby use Pluvo to buy and rent locally. Listing your stock takes minutes, payments are handled in the app, and there's no monthly fee: we keep 10% of completed orders.",
     community_group: "Your members could share, rent out and give away things to each other safely: payments, deposits and messages stay in the app, and giveaways are free.",
     school: "Families could pass on outgrown sports gear, instruments and uniforms, or rent them for a season, safely and locally.",
     event_venue: "Your guests often need tables, chairs, sound and decor. Local rental listings could make your venue easier to book.",
-    media: "We're a new New Brunswick marketplace where neighbours rent, buy and give away things locally. Happy to share numbers and stories.",
-    other: "We're a new New Brunswick marketplace where neighbours and local shops rent, sell and give away things, with payments handled safely in the app.",
+    media: "Pluvo is a new New Brunswick marketplace where neighbours rent, buy and give away things locally. Happy to share numbers and stories.",
+    other: "Pluvo is a new New Brunswick marketplace where neighbours and local shops rent, sell and give away things, with payments handled safely in the app.",
   };
   for (const p of ready) {
     out.push({
       kind: "outreach_email", channel: "email", meta: { prospect_id: p.id, to: p.email },
       title: `Invitation: ${p.name}`,
-      body: `Subject: ${p.name} on our local marketplace${p.city ? ` in ${p.city}` : ""}?\n\nHi ${p.name} team,\n\n${pitch[p.kind] ?? pitch.other}\n\nWould you like me to set up your store with you? It takes about ten minutes: ${new URL("/sell/onboarding", ctx.siteUrl).toString()}\n\nThanks,\n[Your name]\n\n—\nYou're receiving this because your contact details are published for business enquiries. Reply "no thanks" and we won't email again.`,
+      body: `Subject: ${p.name} on Pluvo${p.city ? ` in ${p.city}` : ""}?\n\nHi ${p.name} team,\n\n${pitch[p.kind] ?? pitch.other}\n\nWould you like me to set up your store with you? It takes about ten minutes: ${new URL("/sell/onboarding", ctx.siteUrl).toString()}\n\nThanks,\n[Your name]\n\n—\nYou're receiving this because your contact details are published for business enquiries. Reply "no thanks" and we won't email again.`,
     });
   }
   for (const p of followUps) {
     out.push({
       kind: "outreach_email", channel: "email", meta: { prospect_id: p.id, to: p.email, follow_up: true },
       title: `Follow-up: ${p.name}`,
-      body: `Subject: Re: ${p.name} on our local marketplace\n\nHi again,\n\nJust following up on my note last week. Happy to answer any questions or set things up together.\n\nThanks,\n[Your name]\n\n—\nReply "no thanks" and we won't email again.`,
+      body: `Subject: Re: ${p.name} on Pluvo\n\nHi again,\n\nJust following up on my note last week. Happy to answer any questions or set things up together.\n\nThanks,\n[Your name]\n\n—\nReply "no thanks" and we won't email again.`,
     });
   }
   const g = gaps(ctx)[0];

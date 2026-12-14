@@ -275,16 +275,17 @@ export function renderEmail(e: EmailTemplate, locale: Locale, opts: { sandbox: b
   const c = { ...base, subject: opts.override?.subject?.trim() || base.subject, lines: opts.override?.intro?.trim() ? [opts.override.intro.trim(), ...base.lines] : base.lines };
   const fr = locale === "fr-CA";
   const prefix = opts.sandbox ? (fr ? "[TEST] " : "[TEST] ") : "";
-  const footer = fr ? "Vous recevez ce courriel à propos d'une commande sur notre place de marché." : "You're getting this email about an order on our marketplace.";
+  const footer = fr ? "Vous recevez ce courriel à propos d'une commande sur Pluvo." : "You're getting this email about an order on Pluvo.";
   const testNote = opts.sandbox ? (fr ? "Mode test : aucun argent réel." : "Test mode: no real money moved.") : null;
   const text = [c.heading, "", ...c.lines, "", `${c.cta.label}: ${c.cta.url}`, "", ...(testNote ? [testNote] : []), footer].join("\n");
-  const html = `<!doctype html><html lang="${fr ? "fr" : "en"}"><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b">
-<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:24px">
+  const html = `<!doctype html><html lang="${fr ? "fr" : "en"}"><body style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0b2636">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:24px">
+<p style="margin:0 0 16px;font-size:24px;font-weight:800;letter-spacing:-1px;color:#0b2636">pluvo<span style="color:#0c7a7b">.</span></p>
 <h1 style="font-size:20px;margin:0 0 16px">${escape(c.heading)}</h1>
 ${c.lines.map((l) => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px">${escape(l)}</p>`).join("\n")}
-<p style="margin:20px 0"><a href="${escape(c.cta.url)}" style="background:#047857;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">${escape(c.cta.label)}</a></p>
-${testNote ? `<p style="font-size:13px;color:#92400e">${escape(testNote)}</p>` : ""}
-<p style="font-size:12px;color:#71717a;margin-top:24px">${escape(footer)}</p>
+<p style="margin:20px 0"><a href="${escape(c.cta.url)}" style="background:#0c7a7b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block">${escape(c.cta.label)}</a></p>
+${testNote ? `<p style="font-size:13px;color:#854d0e">${escape(testNote)}</p>` : ""}
+<p style="font-size:12px;color:#475569;margin-top:24px">${escape(footer)}</p>
 </div></body></html>`;
   return { subject: prefix + c.subject, text, html };
 }
