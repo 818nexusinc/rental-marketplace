@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
-import { listMyListings } from "@/modules/listings/service";
+import { countArchivedListings, deletableListings, listMyListings } from "@/modules/listings/service";
+import { listingStatusAction } from "./actions";
+import { DeleteListing } from "./delete-listing";
 import { formatCad } from "@/modules/sharing/format";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { buttonClass } from "@/components/form";
@@ -15,15 +17,17 @@ import { localTitle } from "@/lib/page-title";
 
 export const generateMetadata = localTitle("Your listings", "Vos annonces");
 
-type SP = Promise<{ store?: string; updated?: string }>;
+type SP = Promise<{ store?: string; updated?: string; view?: string }>;
 
 async function Listings({ searchParams }: { searchParams: SP }) {
   const user = await requireUser("/sell/listings");
-  const { store: storeId, updated } = await searchParams;
+  const { store: storeId, updated, view: viewParam } = await searchParams;
+  const view = viewParam === "archived" ? "archived" : "active";
   const active = await getActiveStore(user.id, storeId);
   if (!active) redirect("/sell/onboarding");
   const { store } = active;
-  const [listings, low] = await Promise.all([listMyListings(store.id), lowStock(store.id)]);
+  const [listings, low, archivedCount] = await Promise.all([listMyListings(store.id, view), lowStock(store.id), countArchivedListings(store.id)]);
+  const deletable = view === "archived" ? await deletableListings(listings.map((l) => l.id)) : new Set<string>();
   const canEdit = canManageListings(store.role);
   const fr = user.locale === "fr-CA";
   const t = translator(user.locale);
@@ -50,7 +54,15 @@ async function Listings({ searchParams }: { searchParams: SP }) {
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{saved}</p>
       ) : null}
 
-      {low.length ? (
+      {/* In use / Archived */}
+      <nav aria-label={t("Which listings", "Quelles annonces")} className="flex gap-1 border-b border-line">
+        {([["active", t("In use", "En cours")], ["archived", `${t("Archived", "Archivées")}${archivedCount ? ` (${archivedCount})` : ""}`]] as const).map(([key, label]) => (
+          <Link key={key} href={`/sell/listings?store=${store.id}${key === "archived" ? "&view=archived" : ""}`} aria-current={view === key ? "page" : undefined}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold ${view === key ? "border-ink text-ink" : "border-transparent text-zinc-500 hover:text-ink"}`}>{label}</Link>
+        ))}
+      </nav>
+
+      {view === "active" && low.length ? (
         <section role="status" className="rounded-xl border border-warn/40 bg-warn-soft p-4 text-sm">
           <p className="font-semibold">{t("Running low", "Stock bas")}</p>
           <ul className="mt-1 flex flex-col gap-0.5">
@@ -61,7 +73,9 @@ async function Listings({ searchParams }: { searchParams: SP }) {
 
       {listings.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">
-          <p>{t("No items yet. Add your first one: it takes a couple of minutes and you get a link to share right away.", "Aucun article pour l'instant. Ajoutez le premier : ça prend quelques minutes et vous obtenez tout de suite un lien à partager.")}</p>
+          <p>{view === "archived"
+            ? t("Nothing archived. Archived listings are hidden from everyone and can be restored any time.", "Rien d'archivé. Les annonces archivées sont masquées pour tout le monde et peuvent être restaurées en tout temps.")
+            : t("No items yet. Add your first one: it takes a couple of minutes and you get a link to share right away.", "Aucun article pour l'instant. Ajoutez le premier : ça prend quelques minutes et vous obtenez tout de suite un lien à partager.")}</p>
         </div>
       ) : (
         <ul className="flex flex-col divide-y divide-zinc-100 rounded-xl border border-zinc-200">
@@ -70,8 +84,8 @@ async function Listings({ searchParams }: { searchParams: SP }) {
             const sale = l.offers.find((o) => o.offer_type === "sale" && o.is_active);
             const status = statusLabel(l.status, user.locale);
             return (
-              <li key={l.id}>
-                <Link href={`/sell/listings/${l.id}?store=${store.id}`} className="flex items-center gap-4 p-4 hover:bg-zinc-50">
+              <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 hover:bg-zinc-50 sm:flex-nowrap">
+                <Link href={`/sell/listings/${l.id}?store=${store.id}`} className="flex min-w-0 flex-1 items-center gap-4">
                   {l.photo_paths[0] ? (
                     <FitImage src={publicStorageUrl(l.photo_paths[0])} alt="" className="h-16 w-16 shrink-0 rounded-lg" />
                   ) : (
@@ -85,8 +99,23 @@ async function Listings({ searchParams }: { searchParams: SP }) {
                       {l.category ? ` · ${fr ? l.category.name_fr : l.category.name_en}` : ""}
                     </span>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.label}</span>
                 </Link>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.label}</span>
+                  {canEdit && view === "active" ? (
+                    <Link href={`/sell/listings/${l.id}?store=${store.id}#edit`} className="rounded-lg border border-line-strong px-3 py-1.5 text-sm font-semibold hover:border-ink">{t("Edit", "Modifier")}</Link>
+                  ) : null}
+                  {canEdit && view === "archived" ? (
+                    <>
+                      <form action={listingStatusAction}>
+                        <input type="hidden" name="organizationId" value={store.id} />
+                        <input type="hidden" name="productId" value={l.id} />
+                        <button type="submit" name="action" value="restore" className="rounded-lg border border-line-strong px-3 py-1.5 text-sm font-semibold hover:border-ink">{t("Restore", "Restaurer")}</button>
+                      </form>
+                      {deletable.has(l.id) ? <DeleteListing storeId={store.id} productId={l.id} view="archived" fr={fr} /> : null}
+                    </>
+                  ) : null}
+                </div>
               </li>
             );
           })}

@@ -41,7 +41,7 @@ async function Post({ searchParams }: { searchParams: SP }) {
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-semibold text-ink">{t("Already listed on Facebook Marketplace?", "Déjà en vente sur Facebook Marketplace?")}</span>
-            <span className="text-sm text-zinc-700">{t("Bring your listings over with a screenshot: no retyping.", "Apportez vos annonces avec une simple capture d'écran : rien à retaper.")}</span>
+            <span className="text-sm text-zinc-700">{t("Bring them all over in one click, photos included: no retyping.", "Apportez-les toutes en un clic, photos comprises : rien à retaper.")}</span>
           </span>
           <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-rent text-white transition-transform group-hover:translate-x-0.5">
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" /></svg>

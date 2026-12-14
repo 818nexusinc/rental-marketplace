@@ -32,6 +32,7 @@ function FooterBody({ locale, languageSwitch = true, links = [], social = {}, br
         <nav aria-label={fr ? "Vendre" : "Selling"}>
           <h2 className={head}>{fr ? "Vendre" : "Selling"}</h2>
           <Link href="/post" className={link}>{fr ? "Publier un article" : "Post an item"}</Link>
+          <Link href="/sell/import" className={link}>{fr ? "Importer de Facebook en un clic" : "Import from Facebook in one click"}</Link>
           <Link href="/sell/onboarding" className={link}>{fr ? "Ouvrir une boutique" : "Open a store"}</Link>
           <Link href="/sell" className={link}>{fr ? "Gérer votre boutique" : "Manage your store"}</Link>
           <Link href="/give" className={link}>{fr ? "Donner un article" : "Give something away"}</Link>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { HomeBanners, HomeCollections, HomeFeatured } from "./home-content";
 import { HomeModes } from "./home-modes";
@@ -78,6 +79,8 @@ function HomeView({ locale, rent, buy, free, wanted }: { locale: Locale; rent: S
           ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
         <div className="shrink-0 border-b border-line">
           <ul className="page-x no-scrollbar flex gap-x-6 overflow-x-auto py-3 text-[13px] font-medium whitespace-nowrap text-zinc-600 sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:py-4 sm:text-[15px] lg:px-8">
+            {/* The selling point for people already on Facebook Marketplace. */}
+            <li><Link href="/sell/import" className="flex items-center gap-2 font-semibold text-[#1877F2] hover:underline"><svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z" /></svg><span className="sm:hidden">{t({ en: "Bring your Facebook listings →", fr: "Apportez vos annonces Facebook →" })}</span><span className="hidden sm:inline">{t({ en: "On Facebook Marketplace? Bring your listings in one click", fr: "Sur Facebook Marketplace? Apportez vos annonces en un clic" })}</span></Link></li>
             {ASSURANCES.map((a) => <li key={a.en} className="flex items-start gap-2"><span className="mt-0.5"><Tick /></span>{t(a)}</li>)}
           </ul>
         </div>

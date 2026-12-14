@@ -36,7 +36,10 @@ const SAVED: Record<string, { en: string; fr: string }> = {
   },
   draft: { en: "Saved as a draft. Publish it when you're ready.", fr: "Enregistré comme brouillon. Publiez-le quand vous serez prêt." },
   paused: { en: "Paused. It's hidden until you resume it.", fr: "En pause. L'annonce est masquée jusqu'à ce que vous la réactiviez." },
-  archived: { en: "Listing archived.", fr: "Annonce archivée." },
+  archived: { en: "Listing archived. Find it under Archived, where you can restore it.", fr: "Annonce archivée. Retrouvez-la sous Archivées, où vous pouvez la restaurer." },
+  restored: { en: "Restored as a draft. Check it, then publish it when you're ready.", fr: "Restaurée en brouillon. Vérifiez-la, puis publiez-la quand vous serez prêt." },
+  deleted: { en: "Listing deleted.", fr: "Annonce supprimée." },
+  has_history: { en: "This item has been rented, bought or given away here, so it can't be deleted (the record protects both sides). Archive it to hide it.", fr: "Cet article a déjà été loué, acheté ou donné ici; il ne peut donc pas être supprimé (le dossier protège les deux parties). Archivez-le pour le masquer." },
   error: { en: "That didn't work. Please try again.", fr: "Ça n'a pas fonctionné. Veuillez réessayer." },
 };
 

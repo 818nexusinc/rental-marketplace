@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { MAX_PHOTO_BYTES, sniffPhotoType } from "@/modules/listings/photos";
 import { listingSchema } from "@/modules/listings/schema";
-import { getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
+import { deleteListing, getMyListing, removeListingPhotos, saveListing, setListingStatus, uploadListingPhoto, type StatusAction } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 import { tiersFromForm } from "@/modules/pricing/store-pricing";
 import { refuseContact } from "@/modules/messages/guard";
@@ -92,7 +92,7 @@ export async function listingStatusAction(form: FormData): Promise<void> {
   const organizationId = String(form.get("organizationId") ?? "");
   const productId = String(form.get("productId") ?? "");
   const action = String(form.get("action") ?? "") as StatusAction;
-  if (!["pause", "resume", "archive"].includes(action)) return;
+  if (!["pause", "resume", "archive", "restore"].includes(action)) return;
   const store = await managedStore(user.id, organizationId);
   if (!store) return;
   const listing = await getMyListing(store.id, productId);
@@ -102,7 +102,24 @@ export async function listingStatusAction(form: FormData): Promise<void> {
   refreshPublicPages(listing.share_code, store.handle);
   redirect(action === "archive" || !result.ok
     ? `/sell/listings?store=${store.id}&updated=${outcome}`
-    : `/sell/listings/${productId}?store=${store.id}&saved=${outcome}`);
+    : `/sell/listings/${productId}?store=${store.id}&saved=${action === "restore" ? "restored" : outcome}`);
+}
+
+/** Deletes a listing that was never rented, bought or given away (the database checks). */
+export async function deleteListingAction(form: FormData): Promise<void> {
+  const user = await requireUser("/sell/listings");
+  const organizationId = String(form.get("organizationId") ?? "");
+  const productId = String(form.get("productId") ?? "");
+  const back = form.get("view") === "archived" ? "&view=archived" : "";
+  const store = await managedStore(user.id, organizationId);
+  if (!store) return;
+  const listing = await getMyListing(store.id, productId);
+  if (!listing) redirect(`/sell/listings?store=${store.id}${back}`);
+  const result = await deleteListing(productId);
+  if (result.ok) refreshPublicPages(listing.share_code, store.handle);
+  redirect(result.ok
+    ? `/sell/listings?store=${store.id}${back}&updated=deleted`
+    : `/sell/listings/${productId}?store=${store.id}&saved=${result.reason === "has_history" ? "has_history" : "error"}`);
 }
 
 /** AI draft from the photos already uploaded and the vendor's notes. Nothing is saved. */

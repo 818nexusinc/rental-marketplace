@@ -10,7 +10,8 @@ import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
 import { publicStorageUrl } from "@/lib/supabase/public";
 import { centsToDollars } from "@/modules/listings/schema";
-import { getMyListing, listCategories } from "@/modules/listings/service";
+import { deletableListings, getMyListing, listCategories } from "@/modules/listings/service";
+import { DeleteListing } from "../delete-listing";
 import { defaultShareText } from "@/modules/sharing/links";
 import { canManageListings, getActiveStore } from "@/modules/vendors/service";
 import { listingStatusAction } from "../actions";
@@ -49,8 +50,10 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
   const baseUrl = siteUrl();
   const isLive = listing.status === "published";
   const locked = listing.status === "rejected" || listing.status === "archived";
+  const archived = listing.status === "archived";
+  const canDelete = canEdit && (await deletableListings([listing.id])).has(listing.id);
 
-  const statusButton = (action: "pause" | "resume" | "archive", label: string) => (
+  const statusButton = (action: "pause" | "resume" | "archive" | "restore", label: string) => (
     <form action={listingStatusAction}>
       <input type="hidden" name="organizationId" value={store.id} />
       <input type="hidden" name="productId" value={listing.id} />
@@ -66,12 +69,23 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{listing.title}</h1>
           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.label}</span>
         </div>
+        {canEdit && archived ? (
+          <div className="flex flex-col gap-3 rounded-xl bg-fog p-4 text-sm">
+            <p>{t("Archived: hidden from everyone. Restore it as a draft to edit and publish it again.", "Archivée : masquée pour tout le monde. Restaurez-la en brouillon pour la modifier et la republier.")}{canDelete ? "" : t(" It has been rented, bought or given away here, so it's kept for the record and can't be deleted.", " Elle a déjà été louée, achetée ou donnée ici; elle est donc conservée au dossier et ne peut pas être supprimée.")}</p>
+            <div className="flex flex-wrap gap-2">
+              {statusButton("restore", t("Restore as a draft", "Restaurer en brouillon"))}
+              {canDelete ? <DeleteListing storeId={store.id} productId={listing.id} view="archived" fr={fr} /> : null}
+            </div>
+          </div>
+        ) : null}
         {canEdit && !locked ? (
           <div className="flex flex-wrap gap-2">
+            <a href="#edit" className="inline-flex items-center rounded-lg bg-ink px-3 py-1.5 text-sm font-semibold text-white">{t("Edit listing", "Modifier l'annonce")}</a>
             {isLive ? <a href={`/l/${listing.share_code}`} className={smallButton}>{t("View public page", "Voir la page publique")}</a> : null}
             {isLive || listing.status === "pending_review" ? statusButton("pause", t("Pause", "Mettre en pause")) : null}
             {listing.status === "paused" ? statusButton("resume", t("Resume", "Réactiver")) : null}
             {statusButton("archive", t("Archive", "Archiver"))}
+            {canDelete ? <DeleteListing storeId={store.id} productId={listing.id} fr={fr} /> : null}
           </div>
         ) : null}
       </header>
@@ -218,6 +232,8 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
       ) : null}
 
       {canEdit && !locked ? (
+        <section id="edit" className="flex scroll-mt-40 flex-col gap-4">
+        <h2 className="text-xl font-semibold">{t("Edit listing", "Modifier l'annonce")}</h2>
         <ListingForm
           organizationId={store.id}
           categories={categories}
@@ -244,6 +260,7 @@ async function EditListing({ params, searchParams }: { params: Params; searchPar
           }}
           fr={user.locale === "fr-CA"}
         />
+        </section>
       ) : (
         <p className="text-zinc-600">{locked ? t("This listing can no longer be changed.", "Cette annonce ne peut plus être modifiée.") : t("Only the store's owner or a manager can edit listings.", "Seuls le propriétaire ou un gestionnaire de la boutique peuvent modifier les annonces.")}</p>
       )}

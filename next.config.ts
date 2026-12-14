@@ -21,7 +21,7 @@ function csp(frameAncestors: string): string {
     `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}${turnstile}`,
     "worker-src 'self' blob:",
     `style-src 'self' 'unsafe-inline'${vercelLive}`,
-    `img-src 'self' blob: data: https://*.supabase.co https://tile.openstreetmap.org${vercelLive} https://vercel.com`,
+    `img-src 'self' blob: data: https://*.supabase.co https://*.fbcdn.net https://tile.openstreetmap.org${vercelLive} https://vercel.com`, // fbcdn: previews of listings arriving from Facebook
     `font-src 'self'${vercelLive}`,
     `connect-src 'self'${isDev ? " ws: wss:" : ""}${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}${turnstile}`,
     `frame-src 'self'${vercelLive}${turnstile}`,

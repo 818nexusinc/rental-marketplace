@@ -167,6 +167,14 @@ export function socialDrafts(ctx: GrowthContext): DraftInput[] {
       body: `That pressure washer, tent or party speaker you use twice a year could pay for itself. List it in a minute, set your price, and keep 90% of every rental. Payments and deposits are handled in the app.\n\nVous avez des choses qui dorment au garage? Louez-les et gardez 90 % de chaque location.\n\n${link(ctx, "/post?mode=rent", "facebook")}`,
     });
   }
+  // The selling point for people already on Facebook Marketplace.
+  if (ctx.team?.priority === "supply" || ctx.team?.priority === "activation" || ctx.listings.length < 20) {
+    out.push({
+      kind: "social_post", channel: "facebook", meta: { from_agent: "social", angle: "facebook_import" },
+      title: "Already on Facebook Marketplace? Bring it all in one click",
+      body: `Selling on Facebook Marketplace? Bring every listing to Pluvo in one click: descriptions, prices and photos come over, nothing to retype. Your listings stay on Facebook too, and here buyers pay safely in the app.\n\nVous vendez sur Facebook Marketplace? Apportez toutes vos annonces sur Pluvo en un clic : descriptions, prix et photos compris.\n\n${link(ctx, "/sell/import", "facebook")}`,
+    });
+  }
   const picks = ctx.listings.slice(0, 3);
   for (const l of picks) {
     const url = link(ctx, `/l/${l.share_code}`, "facebook");
@@ -233,7 +241,7 @@ export function outreachDrafts(ctx: GrowthContext): DraftInput[] {
     out.push({
       kind: "outreach_email", channel: "email", meta: { prospect_id: p.id, to: p.email },
       title: `Invitation: ${p.name}`,
-      body: `Subject: ${p.name} on Pluvo${p.city ? ` in ${p.city}` : ""}?\n\nHi ${p.name} team,\n\n${pitch[p.kind] ?? pitch.other}\n\nWould you like me to set up your store with you? It takes about ten minutes: ${new URL("/sell/onboarding", ctx.siteUrl).toString()}\n\nThanks,\n[Your name]\n\n—\nYou're receiving this because your contact details are published for business enquiries. Reply "no thanks" and we won't email again.`,
+      body: `Subject: ${p.name} on Pluvo${p.city ? ` in ${p.city}` : ""}?\n\nHi ${p.name} team,\n\n${pitch[p.kind] ?? pitch.other}\n\nAlready selling on Facebook Marketplace? Your listings come over in one click, with descriptions, prices and photos, so there's nothing to retype.\n\nWould you like me to set up your store with you? It takes about ten minutes: ${new URL("/sell/onboarding", ctx.siteUrl).toString()}\n\nThanks,\n[Your name]\n\n—\nYou're receiving this because your contact details are published for business enquiries. Reply "no thanks" and we won't email again.`,
     });
   }
   for (const p of followUps) {

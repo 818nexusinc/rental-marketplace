@@ -71,11 +71,11 @@ const LISTING_COLUMNS = `id, title, description, condition, brand, model, status
   pools:inventory_pools(quantity_on_hand)`;
 
 /** A store's listings, newest first (archived ones left out). RLS limits this to members. */
-export async function listMyListings(organizationId: string): Promise<MyListing[]> {
+/** The store's listings: everything in use, or the archived ones. Deleted listings never show. */
+export async function listMyListings(organizationId: string, view: "active" | "archived" = "active"): Promise<MyListing[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("products").select(LISTING_COLUMNS)
-    .eq("organization_id", organizationId).neq("status", "archived")
+  const base = supabase.from("products").select(LISTING_COLUMNS).eq("organization_id", organizationId).is("deleted_at", null);
+  const { data, error } = await (view === "archived" ? base.eq("status", "archived") : base.neq("status", "archived"))
     .order("updated_at", { ascending: false });
   if (error) throw new Error(`could not load listings: ${error.message}`);
   return (data ?? []) as unknown as MyListing[];
@@ -85,7 +85,7 @@ export async function getMyListing(organizationId: string, productId: string): P
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("products").select(LISTING_COLUMNS)
-    .eq("organization_id", organizationId).eq("id", productId).maybeSingle();
+    .eq("organization_id", organizationId).eq("id", productId).is("deleted_at", null).maybeSingle();
   if (error) throw new Error(`could not load listing: ${error.message}`);
   return (data as unknown as MyListing | null) ?? null;
 }
@@ -112,7 +112,37 @@ export async function saveListing(v: ListingInput): Promise<SaveResult> {
   return { ok: true, productId: row.product_id, shareCode: row.share_code, status: row.status };
 }
 
-export type StatusAction = "pause" | "resume" | "archive";
+export type StatusAction = "pause" | "resume" | "archive" | "restore";
+
+/** How many archived listings a store has (for the Archived tab). */
+export async function countArchivedListings(organizationId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const { count } = await supabase.from("products").select("id", { count: "exact", head: true })
+    .eq("organization_id", organizationId).eq("status", "archived").is("deleted_at", null);
+  return count ?? 0;
+}
+
+/** Which of these listings can be deleted (never rented, bought or given away). Checked in the database. */
+export async function deletableListings(productIds: string[]): Promise<Set<string>> {
+  if (!productIds.length) return new Set();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("deletable_listings", { p_ids: productIds });
+  if (error) { console.error("deletable_listings failed", error.code, error.message); return new Set(); }
+  return new Set((data ?? []) as string[]);
+}
+
+/** Deletes a listing with no history, then removes its photo files. */
+export async function deleteListing(productId: string): Promise<{ ok: true } | { ok: false; reason: "has_history" | "error" }> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("delete_listing", { p_product_id: productId });
+  if (error) {
+    if (error.message.includes("listing_has_history")) return { ok: false, reason: "has_history" };
+    console.error("delete_listing failed", error.code, error.message);
+    return { ok: false, reason: "error" };
+  }
+  await removeListingPhotos((data ?? []) as string[]);
+  return { ok: true };
+}
 
 export async function setListingStatus(productId: string, action: StatusAction): Promise<{ ok: true; status: ListingStatus } | { ok: false; message: string }> {
   const supabase = await createSupabaseServerClient();

@@ -199,6 +199,18 @@ async function Overview({ searchParams }: { searchParams: SP }) {
         </div>
       </header>
 
+      {listings.length < 5 ? (
+        <Link href={`/sell/import?${q}`} className="group flex items-center gap-4 rounded-2xl bg-[#1877F2]/10 p-4 ring-1 ring-[#1877F2]/20 transition hover:ring-[#1877F2]/50">
+          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1877F2] text-white">
+            <svg viewBox="0 0 24 24" className="size-6" fill="currentColor"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z" /></svg>
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-semibold text-ink">{t("Selling on Facebook Marketplace? Bring it all here in one click", "Vous vendez sur Facebook Marketplace? Apportez tout ici en un clic")}</span>
+            <span className="text-sm text-zinc-700">{t("Every listing, with its description, price and photos, arrives as a draft you check.", "Chaque annonce, avec sa description, son prix et ses photos, arrive en brouillon à vérifier.")}</span>
+          </span>
+          <span aria-hidden="true" className="font-semibold text-[#1877F2] transition-transform group-hover:translate-x-0.5">→</span>
+        </Link>
+      ) : null}
       <Suspense fallback={null}><StoreTips orgId={org.id} fr={fr} /></Suspense>
       <Suspense fallback={null}><StoreRequests orgId={org.id} fr={fr} /></Suspense>
 

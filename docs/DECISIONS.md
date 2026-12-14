@@ -141,3 +141,19 @@ Choices made while completing the buildable parts of every phase; each can be ch
   imports. Chosen over an AI vision model because it costs nothing per use and needs no API key;
   an AI clean-up could be layered on later when the assistant is switched on. CSP gains
   `'wasm-unsafe-eval'` (WebAssembly only, not eval) and `worker-src 'self' blob:`.
+- **One-click Facebook import runs in the seller's own browser (founder request, 2026-12-14).**
+  Supersedes "no automated reading" for the seller's *own* listings: the "Pluvo: import from
+  Facebook" bookmark (`modules/listings/facebook-collector.ts`) runs on facebook.com in the
+  seller's signed-in tab, reads only their own listings (viewer-is-seller / c_user / owner buttons),
+  at about one per second, up to 60 per click, and moves the tab to `/import/facebook#…` (fragment:
+  never sent to a server). Pluvo never crawls Facebook from its servers, never asks for Facebook
+  credentials, and copies photos server-side only from `https://*.fbcdn.net` (no redirects, 12 MB,
+  sniffed, re-encoded). Risk accepted by the founder: Facebook's terms on automated collection are
+  restrictive and its page data can change without notice; the collector falls back to share
+  previews and link data, and screenshots / the download file remain as alternatives. Field names
+  (marketplace_listing_title, redacted_description, listing_price, listing_photos…) are verified
+  only against a mock; confirm on a real account and adjust if Facebook differs.
+- **Deleting a listing retires it instead of removing the row** (0077): stock_movements is
+  append-only and references the listing. `delete_listing` refuses anything with history (orders,
+  reservations, inspections, non-opening stock movements, reviews), then hides it (deleted_at),
+  clears text and photos, switches offers off and freezes the row. Archived listings restore as drafts.

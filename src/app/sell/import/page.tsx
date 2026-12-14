@@ -30,7 +30,7 @@ async function ImportPage({ searchParams }: { searchParams: SP }) {
       <header className="flex flex-col gap-1">
         <p className="text-sm text-zinc-500"><Link href={`/sell/listings?store=${store.id}`} className="underline">{store.display_name}</Link></p>
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{t("Bring your Facebook Marketplace listings", "Apportez vos annonces Facebook Marketplace")}</h1>
-        <p className="max-w-3xl text-zinc-600">{t("No retyping. Screenshot your listings, and we fill in the title, price, condition, description and photo. Everything comes in as a draft for you to check before it goes live.", "Rien à retaper. Faites une capture de vos annonces, et nous remplissons le titre, le prix, l'état, la description et la photo. Tout arrive en brouillon à vérifier avant la mise en ligne.")}</p>
+        <p className="max-w-3xl text-zinc-600">{t("Nothing to retype: your descriptions, prices and photos come across as drafts you check before they go live.", "Rien à retaper : vos descriptions, prix et photos arrivent en brouillons à vérifier avant la mise en ligne.")}</p>
       </header>
       <Importer organizationId={store.id} categories={categories} fr={fr} />
       <p className="max-w-3xl text-xs text-zinc-500">{t("We never ask for your Facebook password and don't connect to your Facebook account. Your listings stay on Facebook too; take them down there if you sell here.", "Nous ne demandons jamais votre mot de passe Facebook et ne nous connectons pas à votre compte. Vos annonces restent aussi sur Facebook; retirez-les là-bas si vous vendez ici.")}</p>

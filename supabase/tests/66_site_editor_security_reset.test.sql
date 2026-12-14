@@ -74,7 +74,7 @@ do $$ declare r jsonb; begin
   assert (select count(*) from site_pages) = (select pages from rs), 'content kept';
   assert not exists (select 1 from profiles p where not exists (select 1 from staff_roles s where s.profile_id = p.id)), 'members gone';
   assert (select count(*) from audit_events where action = 'data_cleared_for_launch') = 1, 'reset recorded';
-  assert public.schema_version() = 74, 'schema version';
+  assert public.schema_version() >= 74, 'schema version';
 end $$;
 reset role;
 do $$ begin

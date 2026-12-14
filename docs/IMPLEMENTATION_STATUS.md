@@ -640,3 +640,16 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
   file remain as options 2 and 3. `/post` links to it ("Already listed on Facebook Marketplace?").
 - Tests: `screenshot-import.test.ts` (OCR output fixtures from phone and desktop mock screenshots,
   photo detection on synthetic pages). Verified end to end in Chromium with the real CSP.
+
+## Listing management; one-click Facebook import (2026-12-14, migration 0077)
+
+- Your listings: "In use" / "Archived" tabs; Edit button on every live listing (jumps to the form);
+  archived rows have Restore (as draft) and Delete; detail page adds Edit listing, Restore and Delete.
+  Delete is offered only when the database confirms no rental, sale or giveaway ever happened
+  (`deletable_listings`, `delete_listing`; test 65a). Needs migration 0077 on Supabase (schema 77).
+- Facebook: "Bring every Facebook listing over in one click" on /sell/import (computers): drag the
+  bookmark once, open Your listings on Facebook, click it; drafts arrive with descriptions, prices,
+  condition and photos (photos copied on import via `importFacebookPhotoAction`). Phones keep the
+  screenshot reader. Promoted on the home strip, footer, /post, the seller dashboard, How it works,
+  FAQ and the growth team's outreach and social drafts. Verified end to end against a mock
+  Facebook (Playwright route interception); needs a real-account check.

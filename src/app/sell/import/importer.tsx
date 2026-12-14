@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { unzipSync } from "fflate";
 import { buttonClass, inputClass } from "@/components/form";
-import { conditionFrom, dedupe, listingsFromJson, parsePastedListing, priceToCents, type ImportedListing } from "@/modules/listings/facebook-import";
+import { conditionFrom, dedupe, guessCategory, listingsFromJson, parsePastedListing, priceToCents, stripContact, type ImportedListing } from "@/modules/listings/facebook-import";
+import { FB_IMPORT_KEY, readCollected, type CollectedListing } from "@/modules/listings/facebook-collector";
 import { preparePhoto } from "../listings/photo-picker";
 import { uploadPhoto } from "../listings/actions";
-import { importListingsAction, type ImportItem } from "./actions";
+import { importFacebookPhotoAction, importListingsAction, type ImportItem } from "./actions";
 import { prepareReader, readScreenshot, stopReader } from "./screenshot-reader";
+import { OneClickImport } from "./one-click";
 
 type Mode = "sell" | "rent" | "give";
 type Condition = "new" | "like_new" | "good" | "fair";
@@ -20,6 +22,8 @@ interface Row extends ImportedListing {
   price: string;
   /** Photos for this row: from the ZIP, or added by hand for pasted items. */
   blobs: Blob[];
+  /** Photo addresses on Facebook's image servers (one-click import); copied over on import. */
+  remote: string[];
   status?: { ok: true; productId: string } | { ok: false; error: string } | "working";
 }
 export interface CategoryChoice { slug: string; name: string }
@@ -30,7 +34,7 @@ let nextId = 1;
 
 function toRow(it: ImportedListing, blobs: Blob[] = []): Row {
   return {
-    ...it, id: nextId++, selected: it.likelyOwn, blobs,
+    ...it, id: nextId++, selected: it.likelyOwn, blobs, remote: [],
     mode: it.priceCents === 0 ? "give" : "sell",
     condition: conditionFrom(it.description),
     price: it.priceCents ? (it.priceCents / 100).toFixed(it.priceCents % 100 ? 2 : 0) : "",
@@ -44,6 +48,19 @@ function findPhoto(files: Record<string, Uint8Array>, uri: string): Uint8Array |
   return key ? files[key] : null;
 }
 
+/** A listing read by the "Pluvo: import from Facebook" bookmark → a draft row. */
+function fromCollected(c: CollectedListing): Row {
+  const t = stripContact(c.title);
+  const d = stripContact(c.description);
+  const title = (t.text || "Item from Facebook").slice(0, 120);
+  const priceCents = c.price == null ? priceToCents(c.priceText) : Math.round(c.price * 100);
+  const row = toRow({
+    source: "facebook", title, description: d.text.slice(0, 4000), priceCents, photos: [],
+    category: guessCategory(d.text, undefined, title), likelyOwn: !c.sold, removed: t.removed + d.removed,
+  });
+  return { ...row, remote: c.photos, condition: c.condition ?? conditionFrom(`${c.conditionText} ${c.description}`) };
+}
+
 export function Importer({ organizationId, categories, fr }: { organizationId: string; categories: CategoryChoice[]; fr: boolean }) {
   const t = (en: string, frText: string) => (fr ? frText : en);
   const [rows, setRows] = useState<Row[]>([]);
@@ -55,6 +72,23 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
   const [dragging, setDragging] = useState(false);
   useEffect(() => () => { void stopReader(); }, []);
   const known = useMemo(() => new Set(categories.map((c) => c.slug)), [categories]);
+  /** How many listings just arrived from the Facebook bookmark (for the welcome line). */
+  const [arrived, setArrived] = useState(0);
+  useEffect(() => {
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(FB_IMPORT_KEY); localStorage.removeItem(FB_IMPORT_KEY); } catch { /* storage off */ }
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw) as { at?: number; items?: unknown };
+      if (!saved.at || Date.now() - saved.at > 24 * 3600_000) return; // stale
+      const got = readCollected(saved).map((c) => { const r = fromCollected(c); return { ...r, category: known.has(r.category) ? r.category : categories[0]?.slug ?? r.category }; });
+      if (!got.length) return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hand-over from the bookmark
+      setRows((rs) => [...got, ...rs]);
+      setArrived(got.length);
+      requestAnimationFrame(() => document.getElementById("import-list")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } catch { /* unreadable: ignore */ }
+  }, [known, categories]);
 
   // Thumbnails for photos read from the ZIP.
   const thumbs = useMemo(() => new Map(rows.map((r) => [r.id, r.blobs[0] ? URL.createObjectURL(r.blobs[0]) : null])), [rows]);
@@ -144,7 +178,11 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
       for (const r of batch) {
         update(r.id, { status: "working" });
         const photoPaths: string[] = [];
-        for (const blob of r.blobs.slice(0, 10)) {
+        // Photos from Facebook are copied by the server (Facebook's image servers only).
+        for (const url of r.remote.slice(0, 10)) {
+          try { const up = await importFacebookPhotoAction(organizationId, url); if (up.ok) photoPaths.push(up.path); } catch { /* skipped; the draft still saves */ }
+        }
+        for (const blob of r.blobs.slice(0, Math.max(0, 10 - photoPaths.length))) {
           try {
             const form = new FormData();
             form.set("organizationId", organizationId);
@@ -171,12 +209,15 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
 
   return (
     <div className="flex flex-col gap-8">
+      {/* Computers: every listing in one click (bookmark). Phones: screenshots, below. */}
+      <OneClickImport fr={fr} />
+
       {/* 1. Screenshots: the quickest way, especially on a phone. */}
       <section className="flex flex-col gap-5 rounded-3xl bg-rent-soft/60 p-5 ring-1 ring-rent/15 sm:p-7">
         {/* On phones the button comes right after the heading, the how-to after it. */}
         <div className="order-1 flex flex-col gap-2">
-          <span className="w-fit rounded-full bg-rent px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">{t("Easiest", "Le plus simple")}</span>
-          <h2 className="text-2xl font-bold tracking-tight">{t("1. Screenshot your Facebook listings", "1. Faites une capture de vos annonces Facebook")}</h2>
+          <span className="w-fit rounded-full bg-rent px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">{t("On your phone", "Sur votre téléphone")}</span>
+          <h2 className="text-2xl font-bold tracking-tight">{t("Screenshot your Facebook listings", "Faites une capture de vos annonces Facebook")}</h2>
           <p className="max-w-2xl text-zinc-700">{t("We read the title, price, condition and description, and cut out the item's photo. Add as many screenshots as you like, one per listing.", "Nous lisons le titre, le prix, l'état et la description, et découpons la photo de l'article. Ajoutez autant de captures que vous voulez, une par annonce.")}</p>
         </div>
         <ol className="order-3 grid gap-3 sm:order-2 sm:grid-cols-3">
@@ -221,18 +262,18 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
-          <h2 className="text-lg font-semibold">{t("2. Paste the text", "2. Collez le texte")}</h2>
+          <h2 className="text-lg font-semibold">{t("Paste the text", "Collez le texte")}</h2>
           <p className="text-sm text-zinc-600">{t("On a computer: open your listing, select the title, price and description, copy and paste here. Add the photos after.", "Sur un ordinateur : ouvrez votre annonce, sélectionnez le titre, le prix et la description, copiez et collez ici. Ajoutez les photos ensuite.")}</p>
           <textarea value={paste} onChange={(e) => setPaste(e.currentTarget.value)} rows={6} className={inputClass} placeholder={t("Coleman 6-person tent\nCA$120\nUsed twice, all poles included.", "Tente Coleman 6 personnes\n120 $\nUtilisée deux fois, piquets inclus.")} />
           {pastedLink ? (
             <p role="status" className="rounded-lg bg-give-soft p-3 text-sm text-ink">
-              {t("Facebook doesn't let other apps open its listing links. Take a screenshot of the listing and add it in step 1 instead: it's quicker, and the photo comes too.", "Facebook ne permet pas aux autres applications d'ouvrir ses liens d'annonces. Faites plutôt une capture de l'annonce et ajoutez-la à l'étape 1 : c'est plus rapide, et la photo suit.")}
+              {t("Facebook doesn't let other apps open its listing links. Use the one-click import above on a computer, or add a screenshot of the listing: the photo comes too.", "Facebook ne permet pas aux autres applications d'ouvrir ses liens d'annonces. Utilisez l'importation en un clic ci-dessus sur un ordinateur, ou ajoutez une capture de l'annonce : la photo suit.")}
             </p>
           ) : null}
           <button type="button" onClick={addPasted} disabled={!paste.trim() || (pastedLink && !paste.replace(/^\s*https?:\/\/\S+\s*$/gim, "").trim())} className={`${buttonClass} w-fit disabled:opacity-50`}>{t("Add to the list", "Ajouter à la liste")}</button>
         </div>
         <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
-          <h2 className="text-lg font-semibold">{t("3. Everything at once", "3. Tout d'un coup")}</h2>
+          <h2 className="text-lg font-semibold">{t("Facebook's download file", "Le fichier de téléchargement Facebook")}</h2>
           <p className="text-sm text-zinc-600">{t("Many listings? Facebook can send you a file with all of them and their photos. It can take Facebook a few hours to prepare.", "Beaucoup d'annonces? Facebook peut vous envoyer un fichier avec toutes vos annonces et leurs photos. Sa préparation peut prendre quelques heures.")}</p>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-600">
             <li>{t("On Facebook, open Settings, then Accounts Centre, then Your information and permissions, then Download your information.", "Sur Facebook, ouvrez Paramètres, puis Espace Comptes, puis Vos informations et autorisations, puis Télécharger vos informations.")}</li>
@@ -250,7 +291,15 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
       {note ? <p role="status" className="rounded-lg bg-zinc-50 p-3 text-sm">{note}</p> : null}
 
       {rows.length ? (
-        <section className="flex flex-col gap-3">
+        <section id="import-list" className="flex scroll-mt-40 flex-col gap-3">
+          {arrived ? (
+            <p role="status" className="flex items-center gap-3 rounded-2xl bg-[#1877F2]/10 p-4 text-ink">
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1877F2] text-white">
+                <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>
+              </span>
+              <span>{t(`${arrived} listing${arrived > 1 ? "s" : ""} arrived from Facebook, with descriptions, prices and photos. Check them, then import as drafts.`, `${arrived} annonce${arrived > 1 ? "s" : ""} reçue${arrived > 1 ? "s" : ""} de Facebook, avec descriptions, prix et photos. Vérifiez-les, puis importez-les en brouillon.`)}</span>
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{t(`${rows.length} found`, `${rows.length} trouvée(s)`)}{saved ? t(` · ${saved} saved as drafts`, ` · ${saved} enregistrée(s) en brouillon`) : ""}</h2>
             <button type="button" onClick={() => void importSelected()} disabled={busy || !selected} className={`${buttonClass} disabled:opacity-50`}>
@@ -260,7 +309,7 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
           <p className="text-sm text-zinc-600">{t("Drafts aren't shown to anyone. Check each one, then publish it from your listings. Phone numbers, emails, links and payment outside the app are taken out: all contact stays in the app.", "Les brouillons ne sont visibles par personne. Vérifiez chacun, puis publiez-le depuis vos annonces. Les numéros, courriels, liens et paiements hors de l'application sont retirés : tous les échanges restent dans l'application.")}</p>
           <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line">
             {rows.map((r) => {
-              const thumb = thumbs.get(r.id);
+              const thumb = thumbs.get(r.id) ?? r.remote[0] ?? null;
               const done = r.status && r.status !== "working" && r.status.ok ? r.status : null;
               return (
                 <li key={r.id} className="grid gap-3 p-4 md:grid-cols-[auto_72px_minmax(0,1fr)] md:items-start">
@@ -268,7 +317,7 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
                     aria-label={t(`Import ${r.title}`, `Importer ${r.title}`)} className="mt-2 size-5" />
                   <div className="size-[72px] overflow-hidden rounded-lg bg-fog">
                     {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-                    {thumb ? <img src={thumb} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-xs text-zinc-500">{r.blobs.length ? "" : t("No photo", "Sans photo")}</span>}
+                    {thumb ? <img src={thumb} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-xs text-zinc-500">{r.blobs.length ? "" : t("No photo", "Sans photo")}</span>}
                   </div>
                   <div className="flex flex-col gap-2">
                     <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -294,15 +343,16 @@ export function Importer({ organizationId, categories, fr }: { organizationId: s
                     </div>
                     {r.description ? <p className="line-clamp-2 text-sm text-zinc-600">{r.description}</p> : null}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
-                      <span>{t(`${r.blobs.length} photo(s)`, `${r.blobs.length} photo(s)`)}</span>
-                      {r.source === "pasted" || r.source === "screenshot" ? (
+                      <span>{t(`${r.blobs.length + r.remote.length} photo(s)`, `${r.blobs.length + r.remote.length} photo(s)`)}</span>
+                      {r.source === "facebook" ? <span className="font-semibold text-[#1877F2]">{t("From Facebook", "De Facebook")}</span> : null}
+                      {r.source === "pasted" || r.source === "screenshot" || r.source === "facebook" ? (
                         <label className="cursor-pointer font-semibold text-rent underline">
                           {r.blobs.length ? t("Add more photos", "Ajouter d'autres photos") : t("Add photos", "Ajouter des photos")}
                           <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const f = e.currentTarget.files; if (f) update(r.id, { blobs: [...r.blobs, ...f].slice(0, 10) }); }} />
                         </label>
                       ) : null}
                       {r.removed ? <span className="text-warn">{t(`Contact details taken out (${r.removed})`, `Coordonnées retirées (${r.removed})`)}</span> : null}
-                      {!r.likelyOwn ? <span>{t("Looks like something you bought or saved", "Semble être un achat ou un article enregistré")}</span> : null}
+                      {!r.likelyOwn ? <span>{r.source === "facebook" ? t("Sold on Facebook: not ticked", "Vendu sur Facebook : non coché") : t("Looks like something you bought or saved", "Semble être un achat ou un article enregistré")}</span> : null}
                       {r.status === "working" ? <span>{t("Saving…", "Enregistrement…")}</span> : null}
                       {done ? <Link href={`/sell/listings/${done.productId}?store=${organizationId}`} className="font-semibold text-kelp underline">{t("Draft saved: review and publish", "Brouillon enregistré : vérifier et publier")}</Link> : null}
                       {r.status && r.status !== "working" && !r.status.ok ? <span role="alert" className="text-red-700">{r.status.error}</span> : null}

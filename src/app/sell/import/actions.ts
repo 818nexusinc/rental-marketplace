@@ -5,7 +5,11 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { frMessage } from "@/lib/i18n";
 import { listingSchema } from "@/modules/listings/schema";
-import { saveListing } from "@/modules/listings/service";
+import sharp from "sharp";
+import { rateLimit } from "@/lib/security/guard";
+import { isFacebookPhotoUrl } from "@/modules/listings/facebook-collector";
+import { sniffPhotoType } from "@/modules/listings/photos";
+import { saveListing, uploadListingPhoto } from "@/modules/listings/service";
 import { canManageListings, listMyOrganizations } from "@/modules/vendors/service";
 
 const item = z.object({
@@ -53,4 +57,45 @@ export async function importListingsAction(organizationId: string, items: Import
   updateTag("listings");
   revalidatePath("/sell/listings");
   return results;
+}
+
+const PHOTO_MAX_BYTES = 12_000_000;
+
+/**
+ * Copies one photo of the seller's Facebook listing into their store. Only Facebook's image
+ * servers (https, *.fbcdn.net) are fetched, without following redirects, with a size and time
+ * cap; the bytes must really be a photo, and are re-encoded (which also drops hidden metadata).
+ */
+export async function importFacebookPhotoAction(organizationId: string, url: string): Promise<{ ok: true; path: string } | { ok: false }> {
+  const user = await requireUser("/sell/import");
+  const store = (await listMyOrganizations(user.id)).find((s) => s.id === organizationId);
+  if (!store || !canManageListings(store.role) || !isFacebookPhotoUrl(url)) return { ok: false };
+  if (!(await rateLimit("fb_photo", user.id, 400, 3600))) return { ok: false };
+  try {
+    const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15_000), cache: "no-store", headers: { accept: "image/avif,image/webp,image/jpeg,image/png,*/*;q=0.5" } });
+    if (!res.ok || !res.body) return { ok: false };
+    if (Number(res.headers.get("content-length") ?? 0) > PHOTO_MAX_BYTES) return { ok: false };
+    // Read with a hard cap, whatever the headers claim.
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > PHOTO_MAX_BYTES) { await reader.cancel(); return { ok: false }; }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) { bytes.set(c, at); at += c.byteLength; }
+    if (!sniffPhotoType(bytes)) return { ok: false };
+    const jpeg = await sharp(bytes, { limitInputPixels: 50_000_000 }).rotate()
+      .resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    const up = await uploadListingPhoto(organizationId, new Uint8Array(jpeg), "jpg");
+    return up.ok ? { ok: true, path: up.path } : { ok: false };
+  } catch {
+    return { ok: false };
+  }
 }
