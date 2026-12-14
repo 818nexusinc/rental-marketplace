@@ -616,3 +616,15 @@ collections, featured listings), and oversight (approvals, suspensions, reports,
 - Removed the "Protection, in plain words" and "Have things to rent out or sell?" home sections.
 - Footer "More possibilities" banner: the three waves drift and bob continuously (CSS, off for
   reduced motion).
+
+## Home SEO, one-section scrolling, clearer calls to action (2026-12-13)
+
+- SEO: one stable keyword h1 in the hero ("Rent, buy & give away locally in New Brunswick" / FR);
+  slide titles are h2 subheads. Home metadata: absolute title "Pluvo | Rent, Buy & Give Away Locally
+  in New Brunswick", 150-char description with NB cities, canonical + en-CA/fr-CA alternates, OG.
+- One scroll = one section: CSS `scroll-snap-type: y mandatory` with `scroll-snap-stop: always`
+  (touch, keyboard) plus `components/home/section-scroller.tsx` for wheels/trackpads (one gesture per
+  section, inertia swallowed, sideways swipes and inner scrollers untouched).
+- Bands: removed the "See all … / Got something …" line under the cards. Main button now names its
+  destination with the count (e.g. "Browse rentals 12"); the secondary action is a quiet "+ …" link.
+  Phones hide the tag, steps, secondary link and carousel arrows so everything fits one screen.

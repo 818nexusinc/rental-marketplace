@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { HomeBanners, HomeCollections, HomeFeatured } from "./home-content";
 import { HomeModes } from "./home-modes";
+import { SectionScroller } from "@/components/home/section-scroller";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { requestLocale } from "@/lib/locale";
@@ -14,29 +16,41 @@ type Text = { en: string; fr: string };
 const WAYS: { mode: "rent" | "buy" | "free"; mark: string; text: string; line: Text; label: Text; title: Text; cta: Text; img: string; alt: Text }[] = [
   {
     mode: "rent", mark: "mark-rent", text: "text-rent", img: "/images/hero-rent.webp",
-    line: { en: "Tents, tools and gear, right nearby.", fr: "Tentes, outils et équipement, tout près." },
+    line: { en: "Tools, tents and gear from neighbours near you.", fr: "Outils, tentes et équipement de vos voisins." },
     label: { en: "Rent", fr: "Louer" },
-    title: { en: "Rent it. Return it.", fr: "Louez. Rapportez." },
+    title: { en: "Rent anything nearby.", fr: "Louez tout, tout près." },
     cta: { en: "Browse rentals", fr: "Voir les locations" },
     alt: { en: "A tent and two camp chairs set up in the forest", fr: "Une tente et deux chaises de camping installées en forêt" },
   },
   {
     mode: "buy", mark: "mark-buy", text: "text-buy", img: "/images/hero-buy.webp",
-    line: { en: "New and used, from neighbours.", fr: "Neuf ou usagé, entre voisins." },
+    line: { en: "New and pre-loved finds from local sellers.", fr: "Trouvailles neuves ou usagées de vendeurs d'ici." },
     label: { en: "Buy", fr: "Acheter" },
-    title: { en: "Buy local. Pay less.", fr: "Achetez local. Payez moins." },
+    title: { en: "Buy local. Save more.", fr: "Achetez local. Économisez." },
     cta: { en: "Shop now", fr: "Magasiner" },
     alt: { en: "Neighbours looking over used things at an outdoor sale", fr: "Des voisins regardent des objets usagés à une vente en plein air" },
   },
   {
     mode: "free", mark: "mark-give", text: "text-give", img: "/images/hero-give.webp",
-    line: { en: "Free stuff from neighbours.", fr: "Des trucs gratuits, entre voisins." },
+    line: { en: "Furniture, toys and more, given away by neighbours.", fr: "Meubles, jouets et plus, donnés par vos voisins." },
     label: { en: "Give away", fr: "Donner" },
-    title: { en: "Free. Just ask.", fr: "Gratuit. Demandez." },
+    title: { en: "Free stuff near you.", fr: "Du gratuit, tout près." },
     cta: { en: "See free things", fr: "Voir les articles gratuits" },
     alt: { en: "One neighbour handing a box of things to another", fr: "Une voisine remet une boîte d'objets à une autre personne" },
   },
 ];
+
+/** Search title and description for the home page (the layout's template is skipped here). */
+export const metadata: Metadata = {
+  title: { absolute: "Pluvo | Rent, Buy & Give Away Locally in New Brunswick" },
+  description: "Rent tools and gear, buy pre-loved finds and get free stuff from verified neighbours in Moncton, Saint John, Fredericton and all of New Brunswick.",
+  alternates: { canonical: "/", languages: { "en-CA": "/", "fr-CA": "/?lang=fr" } },
+  openGraph: {
+    title: "Pluvo | Rent, Buy & Give Away Locally in New Brunswick",
+    description: "Rent, buy, give away or ask for things with verified neighbours and local stores across New Brunswick.",
+    url: "/", siteName: "Pluvo", locale: "en_CA", type: "website",
+  },
+};
 
 const ASSURANCES: Text[] = [
   { en: "Every member is checked", fr: "Chaque membre est vérifié" },
@@ -57,9 +71,10 @@ function HomeView({ locale, rent, buy, free, wanted }: { locale: Locale; rent: S
 
   return (
     <>
+      <SectionScroller />
       {/* The hero and its strip fill exactly the screen under the menu (see .fit-screen). */}
-      <section aria-labelledby="hero" className="fit-screen flex flex-col">
-        <HeroCycle fr={fr}
+      <section aria-labelledby="home-title" className="fit-screen flex flex-col">
+        <HeroCycle fr={fr} headline={fr ? "Louez, achetez et donnez localement au Nouveau-Brunswick" : "Rent, buy & give away locally in New Brunswick"}
           ways={WAYS.map((w) => ({ mode: w.mode, label: t(w.label), title: t(w.title), line: t(w.line), cta: t(w.cta), img: w.img, alt: t(w.alt), href: `/browse?mode=${w.mode}${l}` }))} />
         <div className="shrink-0 border-b border-line">
           <ul className="page-x no-scrollbar flex gap-x-6 overflow-x-auto py-3 text-[13px] font-medium whitespace-nowrap text-zinc-600 sm:flex-wrap sm:justify-center sm:gap-x-10 sm:px-6 sm:py-4 sm:text-[15px] lg:px-8">

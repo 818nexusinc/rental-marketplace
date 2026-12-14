@@ -41,7 +41,7 @@ function subscribeMotion(onChange: () => void) {
  * turning under the pointer; back, pause/play and forward buttons give control. Reduced motion
  * starts it paused (play still works).
  */
-export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
+export function HeroCycle({ ways, fr, headline }: { ways: HeroWay[]; fr: boolean; headline: string }) {
   const [active, setActive] = useState(0);
   const [below, setBelow] = useState<number | null>(null); // the photo the new one opens over
   const [origin, setOrigin] = useState({ x: "50%", y: "100%" });
@@ -120,15 +120,17 @@ export function HeroCycle({ ways, fr }: { ways: HeroWay[]; fr: boolean }) {
 
       <div className="page-x relative flex h-full flex-col justify-end">
         <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${now.mode}`} className="max-w-3xl pb-10 sm:pb-14">
+          {/* The page's one stable, keyword-rich heading; the slide titles below are catchy subheads. */}
+          <h1 id="home-title" className="mb-4 inline-flex max-w-full rounded-full bg-black/30 px-3.5 py-1.5 text-sm font-semibold tracking-wide text-white backdrop-blur-sm sm:mb-5 sm:text-base">{headline}</h1>
           {/* Each word rises out of its own line, one after another. */}
-          <h1 id="hero" key={now.mode} aria-label={now.title}
+          <h2 id="hero" key={now.mode} aria-label={now.title}
             className="text-[40px] leading-[1.04] font-bold tracking-tight sm:text-[68px] lg:text-[84px]">
             {now.title.split(" ").map((word, n) => (
               <span key={n} aria-hidden="true" className="inline-block overflow-hidden pb-[0.08em] align-bottom">
                 <span className="hero-rise inline-block" style={{ animationDelay: `${180 + n * 70}ms` }}>{word}&nbsp;</span>
               </span>
             ))}
-          </h1>
+          </h2>
           <p key={`${now.mode}-line`} className="enter mt-4 max-w-xl text-lg text-white/85 [animation-delay:450ms] sm:text-xl">{now.line}</p>
           <Link key={`${now.mode}-cta`} href={now.href} draggable={false}
             className="enter press group mt-8 inline-flex min-h-13 items-center gap-3 rounded-full bg-white pr-2 pl-6 text-[17px] font-semibold text-ink [animation-delay:550ms] hover:bg-white/90">

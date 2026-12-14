@@ -67,7 +67,8 @@ export function CardCarousel({ children, header, footer, label, fr = false, rows
         ))}
       </ul>
       {footer || (!header && arrows) ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        // Without a footer this row only holds the arrows; phones swipe instead, so it's hidden there.
+        <div className={`flex-wrap items-center justify-between gap-3 ${footer ? "flex" : "hidden sm:flex"}`}>
           <div className="min-w-0 flex-1">{footer}</div>
           {header ? null : arrows}
         </div>

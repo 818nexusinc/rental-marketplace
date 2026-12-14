@@ -23,7 +23,7 @@ const heading = Poppins({
 export const metadata: Metadata = {
   // Absolute URLs for share previews (og:image) on every platform.
   metadataBase: new URL(siteUrl()),
-  title: { default: "Pluvo: rent, buy or get it free near you", template: "%s · Pluvo" },
+  title: { default: "Pluvo | Rent, Buy & Give Away Locally in New Brunswick", template: "%s · Pluvo" },
   description: "Pluvo: rent, buy, give away or ask for things with verified people and local stores across New Brunswick. More possibilities.",
   applicationName: "Pluvo",
 };

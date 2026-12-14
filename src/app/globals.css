@@ -305,15 +305,19 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
   }
 }
 
-/* Home: scrolling settles each full-screen section neatly under the menu. "proximity" only nudges
-   when a section is already close, so people are never trapped mid-scroll. */
+/* Home: one scroll = one section. Each full-screen section is a hard stop under the menu
+   (scroll-snap-stop: always), so a wheel turn, key press or swipe moves exactly one section.
+   Everything after the sections, and the footer, are snap points too, so nothing is unreachable;
+   anything taller than the screen still scrolls freely inside. */
 html:has(main .band) {
-  scroll-snap-type: y proximity;
+  scroll-snap-type: y mandatory;
   scroll-padding-top: var(--site-header-h);
   scroll-padding-bottom: var(--tab-bar-h, 0px);
   scroll-behavior: smooth;
 }
-main .band, main .fit-screen { scroll-snap-align: start; }
+html:has(main .band) main > * { scroll-snap-align: start; }
+main .band, main .fit-screen { scroll-snap-align: start; scroll-snap-stop: always; }
+html:has(main .band) body > footer, html:has(main .band) footer:last-of-type { scroll-snap-align: end; }
 
 /* Bands rise gently into place as they scroll into view: the story panel first, the cards just after. */
 @supports (animation-timeline: view()) {
